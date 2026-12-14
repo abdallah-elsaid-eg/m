@@ -49,7 +49,8 @@
   .bar{display:flex;gap:8px;border-top:1px solid var(--line);margin-top:9px;padding-top:7px}
   .act{border:0;background:transparent;font:inherit;font-size:13.5px;color:#6d666a;padding:7px 10px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px}
   .act:active{background:#f6f3f1}
-  .act.loved{color:var(--accent);font-weight:800}
+  .act.loved{color:var(--accent);font-weight:800;background:var(--accent-soft)}
+  .act.loved:active{background:#f6d9e2}
   .cmts{margin-top:6px;border-top:1px solid var(--line);padding-top:9px;display:flex;flex-direction:column;gap:9px}
   .cmt{display:flex;gap:8px;align-items:flex-start}
   .cmt .av{width:28px;height:28px;font-size:11.5px}
@@ -178,26 +179,38 @@ function initial(uid){ return nameOf(uid).charAt(0); }
 function avClass(uid){ return isMe(uid) ? 'me' : 'her'; }
 
 /* ---------- الوقت النسبي ---------- */
+function arNum(n){
+  var d = '٠١٢٣٤٥٦٧٨٩';
+  return String(n).split('').map(function(c){ return /[0-9]/.test(c) ? d[+c] : c; }).join('');
+}
 function relTime(iso){
   if(!iso) return '';
   var t = new Date(iso).getTime(), d = Date.now() - t;
   var m = Math.floor(d/60000);
   if(m < 1) return 'دلوقتي';
-  if(m < 60) return 'من ' + m + ' دقيقة';
+  if(m === 1) return 'من دقيقة';
+  if(m === 2) return 'من دقيقتين';
+  if(m <= 10) return 'من ' + arNum(m) + ' دقايق';
+  if(m < 60) return 'من ' + arNum(m) + ' دقيقة';
   var h = Math.floor(m/60);
-  if(h < 24) return 'من ' + h + ' ساعة';
+  if(h === 1) return 'من ساعة';
+  if(h === 2) return 'من ساعتين';
+  if(h <= 10) return 'من ' + arNum(h) + ' ساعات';
+  if(h < 24) return 'من ' + arNum(h) + ' ساعة';
   var days = Math.floor(h/24);
   if(days === 1) return 'امبارح';
-  if(days < 7) return 'من ' + days + ' يوم';
+  if(days === 2) return 'من يومين';
+  if(days <= 10) return 'من ' + arNum(days) + ' أيام';
+  if(days < 30) return 'من ' + arNum(days) + ' يوم';
   var dt = new Date(iso);
-  return dt.getDate() + '/' + (dt.getMonth()+1) + '/' + dt.getFullYear();
+  return arNum(dt.getDate()) + '/' + arNum(dt.getMonth()+1) + '/' + arNum(dt.getFullYear());
 }
 function clock(iso){
   var d = new Date(iso);
   var h = d.getHours(), m = d.getMinutes();
   var ap = h < 12 ? 'ص' : 'م';
   var hh = h % 12; if(hh === 0) hh = 12;
-  return hh + ':' + (m<10?'0':'') + m + ' ' + ap;
+  return arNum(hh) + ':' + arNum(m < 10 ? '0' + m : m) + ' ' + ap;
 }
 function refreshTimes(){
   document.querySelectorAll('[data-rel]').forEach(function(el){
