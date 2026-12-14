@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ذكرياتنا</title>
+<meta name="theme-color" content="#b0304d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ذكرياتنا">
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap");
   :root{
@@ -3396,12 +3401,7 @@ $('chatInput').addEventListener('input', function(){
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.getRegistrations().then(function(rs){
-    rs.forEach(function(r){ r.unregister(); });
-  }).catch(function(){});
-}
-if(window.caches && caches.keys){
-  caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); }).catch(function(){});
+  navigator.serviceWorker.register('service-worker.js').catch(function(){});
 }
 
 /* ---------- الإقلاع ---------- */
