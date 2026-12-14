@@ -126,6 +126,30 @@
   .confirm-actions button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
   #confirmYes{background:#b0304d;color:#fff}
   #confirmNo{background:#f3f0ee;color:#5c5459}
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#151213; --card:#211c1e; --ink:#f3eef0; --muted:#a89ea3; --accent:#e2607f; --accent-soft:#3b2129; --line:#342d30; }
+    .top{background:rgba(21,18,19,.94)}
+    .tabs{background:#2a2427}
+    .tab{color:#b3a9ae}
+    .tab.on{background:var(--accent-soft);color:#f0a9bd}
+    .composer textarea,.cmt-in input,.chat-in input,.bubble,.edit-area,.prof-in,#uplPanel input{background:#2a2427;color:var(--ink);border-color:var(--line)}
+    .chat-body{background:#191517}
+    .chat-in,.chat-head{background:var(--card);border-color:var(--line)}
+    .hers{background:#2a2427;border-color:#3a3235}
+    .mine{background:var(--accent)}
+    .reply-bar{background:#241f21;border-color:var(--line)}
+    .thumbs .t button{background:rgba(0,0,0,.75)}
+    .confirm-card,.prof-card,.gate-card{background:var(--card)}
+    #confirmNo{background:#2a2427;color:#d6ccd1}
+    .prof-close{background:#2a2427;color:#d6ccd1}
+    .gate-card input{background:#2a2427;color:var(--ink);border-color:var(--line)}
+    .imgph{background:#2a2427}
+    .act.loved{background:var(--accent-soft)}
+    .act.loved:active{background:#4a2733}
+    .counts,.when,.prof-msg,.empty{color:var(--muted)}
+    .act,.post-mine button,.prof-link{color:#b3a9ae}
+    .upl button{background:#2a2427;color:#d6ccd1;border-color:var(--line)}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -156,14 +180,14 @@
     <div class="card composer">
       <div class="av me" id="myAv">ع</div>
       <textarea id="postBody" rows="1" placeholder="اكتب حاجة…"></textarea>
-      <button class="att" id="postPick" type="button" aria-label="ضيف صور">📷</button>
+      <button class="att" id="postPick" type="button" aria-label="ضيف صور"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h2.3l1.4-2.1h8.6l1.4 2.1H20a1.4 1.4 0 0 1 1.4 1.4v8A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18v-8A1.4 1.4 0 0 1 4 8.6Z"/><circle cx="12" cy="13.6" r="3.2"/></svg></button>
       <button class="send" id="postBtn" type="button" disabled>انشر</button>
       <input type="file" id="postFiles" accept="image/*" multiple hidden>
       <div class="thumbs" id="postThumbs"></div>
     </div>
     <div class="card" id="uploadCard">
       <div class="upl">
-        <button type="button" id="pickBtn">📷 صورة أو فيديو</button>
+        <button type="button" id="pickBtn">صورة أو فيديو</button>
         <span class="state" id="uplState"></span>
       </div>
       <div id="uplPanel">
@@ -190,7 +214,7 @@
       <div class="chat-body" id="chatBody"></div>
       <div class="reply-bar" id="replyBar"><span id="replyText"></span><button class="x" id="replyCancel" type="button">✕</button></div>
       <div class="chat-in">
-        <button class="att" id="chatPick" type="button" aria-label="ابعت صورة">📷</button>
+        <button class="att" id="chatPick" type="button" aria-label="ابعت صورة"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h2.3l1.4-2.1h8.6l1.4 2.1H20a1.4 1.4 0 0 1 1.4 1.4v8A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18v-8A1.4 1.4 0 0 1 4 8.6Z"/><circle cx="12" cy="13.6" r="3.2"/></svg></button>
         <input id="chatInput" placeholder="اكتب رسالة…" autocomplete="off">
         <button class="send" id="chatBtn" type="button">➤</button>
         <input type="file" id="chatFile" accept="image/*" hidden>
@@ -535,7 +559,7 @@ function postCard(p){
     bodyBlock + postImagesHtml(p) + counts +
     '<div class="bar">' +
       '<button class="act ' + (mine?'loved':'') + '" data-love="' + esc(p.id) + '">' + (mine?'❤️':'🤍') + ' لاڤ</button>' +
-      '<button class="act" data-cfocus="' + esc(p.id) + '">💬 تعليق</button>' +
+      '<button class="act" data-cfocus="' + esc(p.id) + '">تعليق</button>' +
     '</div>' +
     '<div class="cmts">' + cmts +
       '<div class="cmt-in">' + avatarHtml(me, avClass(me) + ' small') +
