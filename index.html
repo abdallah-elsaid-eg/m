@@ -287,6 +287,43 @@
     .dm-score b{color:#f3eef0}
     .dm-actions button{color:#b3a9ae;border-color:#342d30}
   }
+  /* الدومنة */
+  .dom-card{padding:8px}
+  #domPanel{margin-inline:-12px}
+  .dom-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:0 4px}
+  .dom-turn{font-size:14px;font-weight:800;color:var(--ink)}
+  .dom-turn.you{color:var(--accent)}
+  .dom-scores{display:flex;gap:8px;margin-bottom:10px;padding:0 4px}
+  .dom-score{flex:1;background:#f7f4f2;border-radius:14px;padding:7px 6px;text-align:center;font-size:12px;color:var(--muted);line-height:1.35}
+  .dom-score b{display:block;font-size:17px;color:var(--ink);margin-top:1px}
+  .dom-score.p1 b{color:#d93b3b}
+  .dom-score.p2 b{color:#2f6fd0}
+  .dom-info{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px 8px}
+  .dom-chain{display:flex;direction:ltr;gap:4px;overflow-x:auto;padding:10px 6px;background:#efe3d8;border-radius:14px;min-height:56px;align-items:center;scrollbar-width:none}
+  .dom-chain::-webkit-scrollbar{display:none}
+  .dom-empty{font-size:12.5px;color:#8b8489;margin:auto}
+  .dom-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;padding:0 4px}
+  .dom-t{display:flex;background:#fff;border:1px solid #d8cfc8;border-radius:8px;overflow:hidden;padding:0;cursor:default;appearance:none;-webkit-appearance:none;flex:0 0 auto}
+  .dom-t.play{border-color:#2e7d32;box-shadow:0 0 0 2px rgba(46,125,50,.25);cursor:pointer}
+  .dom-t.play:active{transform:scale(.97)}
+  .dh{width:28px;height:28px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:1px;padding:3px;box-sizing:border-box}
+  .dh + .dh{border-left:1px solid #d8cfc8}
+  .dh i{display:block;border-radius:50%;background:#221d1f;visibility:hidden}
+  .dh i.on{visibility:visible}
+  .dom-chain .dh{width:22px;height:22px;padding:2px}
+  .dom-actions{display:flex;gap:8px;margin-top:12px;padding:0 4px}
+  .dom-actions button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:11px;font:inherit;font-size:13.5px;color:#6d666a;cursor:pointer}
+  .dom-actions button[disabled]{opacity:.45}
+  .dom-over{margin-top:10px;text-align:center;font-size:12.5px;color:var(--muted)}
+  @media (prefers-color-scheme: dark){
+    .dom-chain{background:#231f22}
+    .dom-t{background:#2f282c;border-color:#3d3438}
+    .dh i{background:#f3eef0}
+    .dh + .dh{border-left-color:#3d3438}
+    .dom-score{background:#2a2427}
+    .dom-score b{color:#f3eef0}
+    .dom-actions button{color:#b3a9ae;border-color:#342d30}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -312,6 +349,7 @@
       <button class="tab" id="tabXo" type="button">إكس أو<span class="badge" id="xoBadge" hidden>!</span></button>
       <button class="tab" id="tabC4" type="button">الأربعة<span class="badge" id="c4Badge" hidden>!</span></button>
       <button class="tab" id="tabDm" type="button">الداما<span class="badge" id="dmBadge" hidden>!</span></button>
+      <button class="tab" id="tabDom" type="button">الدومنة<span class="badge" id="domBadge" hidden>!</span></button>
     </div>
   </div>
 </header>
@@ -407,6 +445,25 @@
       <div class="dm-board" id="dmBoard"></div>
       <div class="dm-actions"><button id="dmNew" type="button">لعبة جديدة</button></div>
       <div class="dm-over" id="dmOver" hidden></div>
+    </div>
+  </section>
+
+  <section id="domPanel" style="display:none">
+    <div class="card dom-card">
+      <div class="dom-head"><span class="dom-turn" id="domTurn">…</span></div>
+      <div class="dom-scores">
+        <div class="dom-score p1"><span id="domNameP1">عبدالله</span><b id="domScoreP1">٠</b></div>
+        <div class="dom-score p2"><span id="domNameP2">منة</span><b id="domScoreP2">٠</b></div>
+      </div>
+      <div class="dom-info"><span id="domStock">في السحب: ٠</span><span id="domOther">—</span></div>
+      <div class="dom-chain" id="domChain"></div>
+      <div class="dom-hand" id="domHand"></div>
+      <div class="dom-actions">
+        <button id="domDraw" type="button" hidden>اسحب بلاطة</button>
+        <button id="domPass" type="button" hidden>مش عندي — دوّر</button>
+        <button id="domNew" type="button">لعبة جديدة</button>
+      </div>
+      <div class="dom-over" id="domOver" hidden></div>
     </div>
   </section>
 
@@ -575,6 +632,7 @@ async function boot(){
   xoLoad();
   c4Load();
   dmLoad();
+  domLoad();
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
@@ -988,6 +1046,13 @@ function subscribe(){
       var r = await sb.from('dama_games').select('*').order('updated_at', { ascending:false }).limit(1);
       var rows = r.data || [];
       if(rows.length){ D = rows[0]; D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false; renderDm(); }
+    })
+    .subscribe();
+  sb.channel('dom')
+    .on('postgres_changes', { event:'*', schema:'public', table:'dom_games' }, async function(){
+      var r = await sb.from('dom_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ DOM = rows[0]; renderDom(); }
     })
     .subscribe();
   sb.channel('chat')
@@ -1875,7 +1940,7 @@ var C4 = null, C4_BUSY = false;
 var C4_ROWS = 6, C4_COLS = 7;
 var C4_DIRS = [[0,1],[1,0],[1,1],[1,-1]];
 function c4Empty(){ var out=''; for(var i=0;i<42;i++){ out += '.'; } return out; }
-var C4_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','dmPanel'];
+var C4_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','dmPanel','domPanel'];
 /* كل ضغطة على تاب تخفي كل البانلات الأول، وكل هاندلر بيوري بتاعه */
 document.addEventListener('click', function(e){
   var t = e.target.closest ? e.target.closest('.tab') : null;
@@ -2303,6 +2368,257 @@ $('dmNew').addEventListener('click', function(){
   askConfirm('نبدأ لعبة داما جديدة؟', function(){ dmNewGame(); }, 'ابدأ');
 });
 
+/* ---------- الدومنة ---------- */
+var DOM = null, DOM_BUSY = false;
+
+function domPips(n){
+  var map = { 0:[], 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+  var on = map[n] || [];
+  var out = '';
+  for(var i = 0; i < 9; i++) out += '<i class="' + (on.indexOf(i) >= 0 ? 'on' : '') + '"></i>';
+  return out;
+}
+function domHalf(n){ return '<span class="dh">' + domPips(n) + '</span>'; }
+function domTileHtml(a, b, attrs, cls){
+  return '<button class="dom-t ' + (cls || '') + '" type="button" ' + (attrs || '') + '>' + domHalf(a) + domHalf(b) + '</button>';
+}
+function domSet(str){ return (str || '').trim() ? str.trim().split(/\s+/) : []; }
+function domFullSet(){
+  var out = [];
+  for(var a = 0; a <= 6; a++) for(var b = a; b <= 6; b++) out.push('' + a + b);
+  return out;
+}
+function domShuffle(arr){
+  for(var i = arr.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function domMySlot(){ return me === DOM.p1 ? 1 : 2; }
+function domMyHand(){ return domSet(domMySlot() === 1 ? DOM.hand1 : DOM.hand2); }
+function domHandKey(){ return domMySlot() === 1 ? 'hand1' : 'hand2'; }
+function domOtherHand(){ return domSet(domMySlot() === 1 ? DOM.hand2 : DOM.hand1); }
+function domNameOfSlot(slot){ return nameOf(slot === 1 ? DOM.p1 : DOM.p2); }
+function domPipsOf(tile){ return Number(tile.charAt(0)) + Number(tile.charAt(1)); }
+function domHandPips(hand){ var n = 0; for(var i = 0; i < hand.length; i++) n += domPipsOf(hand[i]); return n; }
+function domChainList(){ return domSet(DOM.chain); }
+function domCanPlayWith(tile){
+  var a = Number(tile.charAt(0)), b = Number(tile.charAt(1));
+  var chain = domChainList();
+  if(!chain.length) return true;
+  return a === DOM.open_left || b === DOM.open_left || a === DOM.open_right || b === DOM.open_right;
+}
+function domPlayableIdx(hand){
+  var out = [];
+  for(var i = 0; i < hand.length; i++) if(domCanPlayWith(hand[i])) out.push(i);
+  return out;
+}
+
+function renderDom(){
+  if(!DOM) return;
+  var mySlot = domMySlot();
+  var hand = domMyHand();
+  var active = DOM.status === 'active';
+  var myTurn = active && DOM.turn === mySlot && !DOM_BUSY;
+  var playable = myTurn ? domPlayableIdx(hand) : [];
+
+  $('domNameP1').textContent = domNameOfSlot(1);
+  $('domNameP2').textContent = domNameOfSlot(2);
+  $('domScoreP1').textContent = arNum(DOM.wins_p1 || 0);
+  $('domScoreP2').textContent = arNum(DOM.wins_p2 || 0);
+  $('domStock').textContent = 'في السحب: ' + arNum(domSet(DOM.stock).length);
+  $('domOther').textContent = domNameOfSlot(mySlot === 1 ? 2 : 1) + ' عندها ' + arNum(domOtherHand().length);
+
+  var chain = domChainList();
+  $('domChain').innerHTML = chain.length
+    ? chain.map(function(t){ var p = t.split('-'); return domTileHtml(p[0], p[1]); }).join('')
+    : '<span class="dom-empty">لسه مفيش بلاطة على الطاولة</span>';
+
+  $('domHand').innerHTML = hand.length
+    ? hand.map(function(t, i){
+        var a = Number(t.charAt(0)), b = Number(t.charAt(1));
+        var cls = playable.indexOf(i) >= 0 ? 'play' : '';
+        return domTileHtml(a, b, 'data-dom="' + i + '"', cls);
+      }).join('')
+    : '<span class="dom-empty">إيدك فاضية</span>';
+
+  var line, cls2 = 'dom-turn';
+  if(DOM.status === 'win'){
+    line = (DOM.winner === me) ? 'كسبت! 🎉' : (nameOf(DOM.winner) + ' كسب');
+    if(DOM.winner === me) cls2 += ' you';
+  } else if(DOM.turn === mySlot){
+    line = 'دورك';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + domNameOfSlot(DOM.turn);
+  }
+  $('domTurn').textContent = line;
+  $('domTurn').className = cls2;
+
+  var noMove = myTurn && playable.length === 0;
+  var stockLeft = domSet(DOM.stock).length;
+  $('domDraw').hidden = !(noMove && stockLeft > 0);
+  $('domPass').hidden = !(noMove && stockLeft === 0);
+  $('domNew').hidden = active;
+  $('domOver').hidden = active;
+  $('domOver').textContent = active ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintDomBadge();
+}
+
+function paintDomBadge(){
+  var b = $('domBadge');
+  if(!b) return;
+  var open = $('domPanel') && $('domPanel').style.display !== 'none';
+  var show = !!(DOM && DOM.status === 'active' && me && DOM.turn === domMySlot() && !open);
+  b.hidden = !show;
+  if(show) b.textContent = '!';
+}
+
+async function domPlay(idx){
+  if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
+  if(DOM.turn !== domMySlot()) return;
+  var hand = domMyHand();
+  var tile = hand[idx];
+  if(!tile || !domCanPlayWith(tile)) return;
+  var a = Number(tile.charAt(0)), b = Number(tile.charAt(1));
+  var chain = domChainList();
+  var patch = {};
+  var newHand = hand.slice();
+  newHand.splice(idx, 1);
+
+  if(!chain.length){
+    patch.chain = a + '-' + b;
+    patch.open_left = a;
+    patch.open_right = b;
+  } else {
+    var L = DOM.open_left, R = DOM.open_right;
+    var placed = false;
+    if(a === R || b === R){
+      var right = (a === R) ? (a + '-' + b) : (b + '-' + a);
+      chain.push(right);
+      patch.open_right = (a === R) ? b : a;
+      placed = true;
+    } else if(a === L || b === L){
+      var left = (b === L) ? (a + '-' + b) : (b + '-' + a);
+      chain.unshift(left);
+      patch.open_left = (b === L) ? a : b;
+      placed = true;
+    }
+    if(!placed) return;
+    patch.chain = chain.join(' ');
+  }
+
+  var mySlot = domMySlot();
+  patch[domHandKey()] = newHand.join(' ');
+  patch.updated_at = new Date().toISOString();
+  patch.moves = (DOM.moves || 0) + 1;
+  patch.passes = 0;
+
+  if(!newHand.length){
+    patch.status = 'win';
+    patch.winner = me;
+    if(mySlot === 1) patch.wins_p1 = (DOM.wins_p1 || 0) + 1; else patch.wins_p2 = (DOM.wins_p2 || 0) + 1;
+  } else {
+    patch.turn = mySlot === 1 ? 2 : 1;
+  }
+
+  DOM_BUSY = true;
+  Object.assign(DOM, patch);
+  renderDom();
+  var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
+  DOM_BUSY = false;
+  if(r.error){ alert('مش قدرت ألعب البلاطة: ' + r.error.message); await domLoad(); }
+}
+
+async function domDraw(){
+  if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
+  if(DOM.turn !== domMySlot()) return;
+  var stock = domSet(DOM.stock);
+  if(!stock.length) return;
+  var tile = stock.shift();
+  var hand = domMyHand().concat([tile]);
+  var patch = { stock: stock.join(' '), updated_at: new Date().toISOString() };
+  patch[domHandKey()] = hand.join(' ');
+  DOM_BUSY = true;
+  Object.assign(DOM, patch);
+  renderDom();
+  var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
+  DOM_BUSY = false;
+  if(r.error){ alert('مش قدرت أسحب: ' + r.error.message); await domLoad(); }
+}
+
+async function domPass(){
+  if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
+  if(DOM.turn !== domMySlot()) return;
+  if(domSet(DOM.stock).length) return;
+  var mySlot = domMySlot();
+  var passes = (DOM.passes || 0) + 1;
+  var patch = { turn: mySlot === 1 ? 2 : 1, passes: passes, updated_at: new Date().toISOString() };
+  if(passes >= 2){
+    var mine = domHandPips(domMyHand());
+    var theirs = domHandPips(domOtherHand());
+    patch.status = 'win';
+    patch.winner = (mine <= theirs) ? me : (mySlot === 1 ? DOM.p2 : DOM.p1);
+    if(patch.winner === DOM.p1) patch.wins_p1 = (DOM.wins_p1 || 0) + 1; else patch.wins_p2 = (DOM.wins_p2 || 0) + 1;
+  }
+  DOM_BUSY = true;
+  Object.assign(DOM, patch);
+  renderDom();
+  var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
+  DOM_BUSY = false;
+  if(r.error){ alert('مش قدرت أدوّر: ' + r.error.message); await domLoad(); }
+}
+
+async function domLoad(){
+  var r = await sb.from('dom_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  if(r.error){ $('domTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await domNewGame(); return; }
+  DOM = rows[0];
+  renderDom();
+}
+
+async function domNewGame(){
+  var set = domShuffle(domFullSet());
+  var h1 = set.slice(0, 7), h2 = set.slice(7, 14), stock = set.slice(14);
+  var row = {
+    p1: ME_ID, p2: HER_ID,
+    hand1: h1.join(' '), hand2: h2.join(' '), stock: stock.join(' '),
+    chain: '', open_left: -1, open_right: -1,
+    turn: 1, status: 'active', winner: null, moves: 0, passes: 0
+  };
+  if(DOM){
+    row.wins_p1 = DOM.wins_p1 || 0;
+    row.wins_p2 = DOM.wins_p2 || 0;
+    var u = await sb.from('dom_games').update(row).eq('id', DOM.id);
+    if(!u.error){ DOM = Object.assign({}, DOM, row); renderDom(); return; }
+  }
+  var r = await sb.from('dom_games').insert(row).select().maybeSingle();
+  if(r.error){ $('domTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  DOM = r.data;
+  renderDom();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-dom]') : null;
+  if(c){ domPlay(Number(c.getAttribute('data-dom'))); }
+});
+
+$('tabDom').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabDom').classList.add('on');
+  $('domPanel').style.display = 'block';
+  if(!DOM){ domLoad(); } else { renderDom(); }
+  paintDomBadge();
+});
+$('domNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة دومنة جديدة؟', function(){ domNewGame(); }, 'ابدأ');
+});
+$('domDraw').addEventListener('click', domDraw);
+$('domPass').addEventListener('click', domPass);
+
 /* ---------- تنظيف الـservice worker القديم ---------- */
 if('serviceWorker' in navigator){
   navigator.serviceWorker.getRegistrations().then(function(rs){
@@ -2320,4 +2636,4 @@ if(window.caches && caches.keys){
 })();
 </script>
 </body>
-           </html>
+  </html>
