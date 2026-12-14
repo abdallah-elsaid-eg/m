@@ -1589,7 +1589,7 @@ $('tabChess').addEventListener('click', function(){
   if(!CH_GAME){ chLoad(); } else { renderChess(); }
 });
 $('chNew').addEventListener('click', function(){
-  askConfirm('نبدأ لعبة جديدة من الأول؟', function(){ chNewGame(); });
+  askConfirm('نبدأ لعبة جديدة من الأول؟', function(){ chNewGame(); }, 'ابدأ');
 });
 $('chResign').addEventListener('click', chResign);
 
