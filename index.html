@@ -158,14 +158,17 @@
   .qday{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#6d666a;padding:8px 4px 0;line-height:1.5}
   .qday button{border:0;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;cursor:pointer;flex:0 0 auto}
   /* chess */
-  .ch-card{padding:12px}
+  .ch-card{padding:10px}
+  #chessPanel{margin-inline:-12px}
+  #chessPanel .ch-card{padding:8px;border-radius:14px}
+  .ch-board{width:100%}
   .ch-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
   .ch-turn{font-size:14px;font-weight:800;color:var(--ink)}
   .ch-turn.you{color:var(--accent)}
   .ch-turn.chk{color:#c0392b}
   .ch-moves{font-size:12px;color:var(--muted)}
   .ch-board{direction:ltr;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;border-radius:10px;overflow:hidden;background:var(--line);touch-action:manipulation}
-  .ch-board .sq{aspect-ratio:1/1;border:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:clamp(26px,9.6vw,42px);line-height:1;cursor:pointer;position:relative}
+  .ch-board .sq{aspect-ratio:1/1;border:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,10.4vw,46px);line-height:1;cursor:pointer;position:relative}
   .ch-board .lt{background:#f0e6d2}
   .ch-board .dk{background:#b58863}
   .ch-board .pc{font-weight:400;line-height:1}
@@ -2315,4 +2318,4 @@ if(window.caches && caches.keys){
 })();
 </script>
 </body>
-                                                                                                                           </html>
+           </html>
