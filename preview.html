@@ -62,6 +62,13 @@
   .media img,.media video{display:block;width:100%;height:auto;max-height:420px;object-fit:cover}
   .cap{font-size:14px;color:#4a4348;margin-top:8px;line-height:1.6}
   .empty{text-align:center;color:var(--muted);font-size:14px;padding:34px 12px}
+  .upl{display:flex;gap:8px;align-items:center;margin:0}
+  .upl button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font:inherit;font-size:13.5px;color:#5c5459;cursor:pointer}
+  .upl .state{font-size:12.5px;color:var(--muted)}
+  #uplPanel{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+  #uplPanel.on{display:block}
+  #uplPanel input[type=text],#uplPanel input[type=date]{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:13.5px;margin-bottom:8px}
+  .preview-thumb{max-width:100%;border-radius:12px;margin-bottom:8px;display:block}
   /* chat */
   #chatPanel{display:none}
   .chat-box{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 3px rgba(0,0,0,.07);overflow:hidden;margin:12px 0;display:flex;flex-direction:column;height:calc(100vh - 190px);min-height:380px}
@@ -103,6 +110,20 @@
       <div class="av me" id="myAv">ع</div>
       <textarea id="postBody" rows="1" placeholder="اكتب حاجة…"></textarea>
       <button class="send" id="postBtn" type="button" disabled>انشر</button>
+    </div>
+    <div class="card" id="uploadCard">
+      <div class="upl">
+        <button type="button" id="pickBtn">📷 صورة أو فيديو</button>
+        <span class="state" id="uplState"></span>
+      </div>
+      <div id="uplPanel">
+        <img id="uplThumb" class="preview-thumb" alt="" hidden>
+        <input type="text" id="uplCap" placeholder="سطر صغير عن الذكرى">
+        <input type="date" id="uplDate">
+        <button class="send" type="button" id="uplGo">ارفع</button>
+        <button type="button" id="uplCancel" style="border:0;background:transparent;font:inherit;font-size:13px;color:#8b8489;margin-inline-start:8px">إلغاء</button>
+      </div>
+      <input type="file" id="uplFile" accept="image/*,video/*" hidden>
     </div>
     <div id="feed"></div>
   </section>
@@ -211,6 +232,7 @@ async function boot(){
   $('herAv').textContent = initial(other);
   await Promise.all([loadMemories(), loadPosts(), loadLoves(), loadComments(), loadMessages()]);
   renderFeed(); renderChat(); refreshTimes();
+  hydrateSigned();
   subscribe();
   if(seenTick) clearInterval(seenTick);
   seenTick = setInterval(refreshTimes, 30000);
@@ -301,7 +323,7 @@ function memoryCard(m){
     media + (cap ? '<div class="cap">' + esc(cap) + '</div>' : '') + '</div>';
 }
 function mediaUrl(m){
-  if(m.storage_backend === 'b2') return ''; /* بيتولد من الفانكشن وقت العرض */
+  if(m.storage_backend === 'b2') return signedCache[m.storage_path] || '';
   var p = sb.storage.from('photos').getPublicUrl(m.storage_path);
   return p.data ? p.data.publicUrl : '';
 }
@@ -444,6 +466,88 @@ function subscribe(){
     })
     .subscribe();
 }
+
+/* ---------- رفع الصور والفيديو (ضغط + B2) ---------- */
+var pendingFile = null, signedCache = {};
+var FN_URL = CFG.url + '/functions/v1/b2-sign';
+
+async function signUrl(action, key){
+  var s = await sb.auth.getSession();
+  var tok = (s.data && s.data.session) ? s.data.session.access_token : '';
+  var r = await fetch(FN_URL, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + tok }, body: JSON.stringify({ action:action, key:key }) });
+  if(!r.ok) throw new Error('sign ' + r.status);
+  var j = await r.json();
+  return j.url;
+}
+
+async function compressImage(file){
+  var maxDim = 1600, quality = 0.82;
+  var bmp = await createImageBitmap(file);
+  var w = bmp.width, h = bmp.height;
+  if(w > maxDim || h > maxDim){ var k = Math.min(maxDim/w, maxDim/h); w = Math.round(w*k); h = Math.round(h*k); }
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  var out = await new Promise(function(res){ c.toBlob(res, 'image/jpeg', quality); });
+  return out || file;
+}
+
+function resetUpload(){
+  pendingFile = null; $('uplFile').value = '';
+  $('uplPanel').classList.remove('on');
+  $('uplThumb').hidden = true; $('uplThumb').removeAttribute('src');
+  $('uplCap').value = '';
+}
+
+async function uploadPending(){
+  if(!pendingFile) return;
+  var st = $('uplState');
+  try{
+    var file = pendingFile, isImg = /^image\//.test(file.type);
+    st.textContent = isImg ? 'بضغط الصورة…' : 'بجهّز الفيديو…';
+    var blob = isImg ? await compressImage(file) : file;
+    var ext = isImg ? 'jpg' : ((file.name.split('.').pop() || 'mp4').toLowerCase());
+    var key = 'm/' + crypto.randomUUID() + '.' + ext;
+    st.textContent = 'برفع…';
+    var url = await signUrl('put', key);
+    var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type': isImg ? 'image/jpeg' : (file.type || 'application/octet-stream') } });
+    if(!put.ok) throw new Error('upload ' + put.status);
+    st.textContent = 'بحفظ…';
+    var row = { owner:me, storage_path:key, storage_backend:'b2', kind: isImg ? 'photo' : 'video',
+                caption: $('uplCap').value.trim() || null, taken_on: $('uplDate').value || null };
+    var ins = await sb.from('memories').insert(row).select().maybeSingle();
+    if(ins.error) throw ins.error;
+    signedCache[key] = URL.createObjectURL(blob);
+    memories.unshift(ins.data);
+    resetUpload();
+    st.textContent = 'تم ✓';
+    renderFeed();
+    setTimeout(function(){ st.textContent = ''; }, 2500);
+  } catch(e){
+    st.textContent = 'فشل: ' + (e.message || e);
+  }
+}
+
+async function hydrateSigned(){
+  var todo = memories.filter(function(m){ return m.storage_backend === 'b2' && m.storage_path && !signedCache[m.storage_path]; });
+  if(!todo.length) return;
+  for(var i=0;i<todo.length;i++){
+    try{ signedCache[todo[i].storage_path] = await signUrl('get', todo[i].storage_path); }catch(e){}
+  }
+  renderFeed();
+}
+
+$('pickBtn').addEventListener('click', function(){ $('uplFile').click(); });
+$('uplFile').addEventListener('change', function(){
+  var f = this.files && this.files[0];
+  if(!f) return;
+  pendingFile = f;
+  $('uplPanel').classList.add('on');
+  $('uplDate').value = new Date().toISOString().slice(0,10);
+  if(/^image\//.test(f.type)){ $('uplThumb').src = URL.createObjectURL(f); $('uplThumb').hidden = false; }
+  else { $('uplThumb').hidden = true; }
+});
+$('uplGo').addEventListener('click', uploadPending);
+$('uplCancel').addEventListener('click', resetUpload);
 
 /* ---------- الإقلاع ---------- */
 (async function(){
