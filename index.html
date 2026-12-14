@@ -272,7 +272,6 @@
       <button class="tab" id="tabChess" type="button">شطرنج<span class="badge" id="chessBadge" hidden>!</span></button>
       <button class="tab" id="tabXo" type="button">إكس أو<span class="badge" id="xoBadge" hidden>!</span></button>
       <button class="tab" id="tabC4" type="button">الأربعة<span class="badge" id="c4Badge" hidden>!</span></button>
-      <button class="tab" id="tabQz" type="button">تعرفني؟<span class="badge" id="qzBadge" hidden>!</span></button>
     </div>
   </div>
 </header>
@@ -522,7 +521,6 @@ async function boot(){
   chLoad();
   xoLoad();
   c4Load();
-  qzLoad();
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
@@ -930,10 +928,6 @@ function subscribe(){
       var rows = r.data || [];
       if(rows.length){ C4 = rows[0]; renderC4(); }
     })
-    .subscribe();
-  sb.channel('quiz')
-    .on('postgres_changes', { event:'*', schema:'public', table:'quiz_answers' }, async function(){ await qzLoad(); })
-    .on('postgres_changes', { event:'*', schema:'public', table:'quiz_questions' }, async function(){ await qzLoad(); })
     .subscribe();
   sb.channel('chat')
     .on('postgres_changes', { event:'*', schema:'public', table:'messages' }, async function(payload){
@@ -1996,129 +1990,6 @@ document.querySelectorAll('.tab').forEach(function(t){
   t.addEventListener('click', function(){
     try{ t.scrollIntoView({ inline:'center', block:'nearest' }); }catch(e){}
   });
-});
-
-/* ---------- قد إيه تعرفني ---------- */
-var QZ = { qs: [], ans: {}, busy: false };
-var QZ_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','qzPanel'];
-
-function qzAns(qid){ return QZ.ans[qid] || {}; }
-function qzPartnerOf(u){ return u === ME_ID ? HER_ID : ME_ID; }
-
-/* التابات: نخفي كل البانلات الأول، وكل هاندلر بيوري بتاعه */
-document.addEventListener('click', function(e){
-  var t = e.target.closest ? e.target.closest('.tab') : null;
-  if(!t) return;
-  QZ_PANELS.forEach(function(id){ var el = $(id); if(el) el.style.display = 'none'; });
-}, true);
-document.addEventListener('click', function(e){
-  var t = e.target.closest ? e.target.closest('.tab') : null;
-  if(t) setTimeout(function(){ paintQzBadge(); paintXoBadge(); paintC4Badge(); paintChessBadge(); }, 0);
-});
-
-function qzScore(){
-  var s = {};
-  s[ME_ID] = { ok:0, tot:0 };
-  s[HER_ID] = { ok:0, tot:0 };
-  QZ.qs.forEach(function(q){
-    var a = qzAns(q.id);
-    var guesser = qzPartnerOf(q.about);
-    if(a[q.about] === undefined || a[guesser] === undefined) return;
-    s[guesser].tot++;
-    if(a[guesser] === a[q.about]) s[guesser].ok++;
-  });
-  return s;
-}
-
-function qzItem(q, isMine){
-  var a = qzAns(q.id);
-  var myChoice = a[me];
-  var otherId = qzPartnerOf(me);
-  var theirChoice = a[otherId];
-  var both = (myChoice !== undefined && theirChoice !== undefined);
-  var opts = (q.options || []).map(function(txt, i){
-    var cls = 'qz-opt' + (myChoice === i ? ' mine' : '') + (both && theirChoice === i && myChoice !== i ? ' theirs' : '');
-    var dis = (myChoice !== undefined) ? ' disabled' : '';
-    return '<button class="' + cls + '" type="button" data-qz="' + esc(q.id) + '" data-i="' + i + '"' + dis + '>' + esc(txt) + '</button>';
-  }).join('');
-  var res = '';
-  if(both){
-    var ok = (myChoice === theirChoice);
-    var label = isMine
-      ? ('توقع ' + esc(nameOf(otherId)) + ': ' + esc((q.options || [])[theirChoice] || ''))
-      : ('الإجابة الصح: ' + esc((q.options || [])[theirChoice] || ''));
-    res = '<div class="qz-res ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '✗ ') + label + '</div>';
-  } else if(myChoice !== undefined){
-    res = '<div class="qz-meta">مستني ' + esc(nameOf(otherId)) + ' يجاوب</div>';
-  }
-  return '<div class="qz-item"><div class="qz-q">' + esc(q.prompt) + '</div><div class="qz-opts">' + opts + '</div>' + res + '</div>';
-}
-
-function renderQz(){
-  var list = $('qzList');
-  if(!QZ.qs.length){ list.innerHTML = '<div class="empty">لسه مفيش أسئلة.</div>'; $('qzScore').innerHTML = ''; paintQzBadge(); return; }
-  var otherId = qzPartnerOf(me);
-  var s = qzScore();
-  $('qzScore').innerHTML =
-    '<div class="qz-srow"><span>' + esc(nameOf(me)) + ' يعرف ' + esc(nameOf(otherId)) + '</span><b>' + arNum(s[me].ok) + ' من ' + arNum(s[me].tot) + '</b></div>' +
-    '<div class="qz-srow"><span>' + esc(nameOf(otherId)) + ' يعرف ' + esc(nameOf(me)) + '</span><b>' + arNum(s[otherId].ok) + ' من ' + arNum(s[otherId].tot) + '</b></div>';
-  var mine = QZ.qs.filter(function(q){ return q.about === me; });
-  var theirs = QZ.qs.filter(function(q){ return q.about !== me; });
-  var doneMine = mine.filter(function(q){ return qzAns(q.id)[me] !== undefined; }).length;
-  var doneTheirs = theirs.filter(function(q){ return qzAns(q.id)[me] !== undefined; }).length;
-  var html = '';
-  html += '<div class="qz-sec">الإجابة الصح عنك (' + arNum(doneMine) + ' من ' + arNum(mine.length) + ')</div>';
-  html += mine.map(function(q){ return qzItem(q, true); }).join('') || '<div class="empty">مفيش أسئلة عنك لسه</div>';
-  html += '<div class="qz-sec">توقعاتك عن ' + esc(nameOf(otherId)) + ' (' + arNum(doneTheirs) + ' من ' + arNum(theirs.length) + ')</div>';
-  html += theirs.map(function(q){ return qzItem(q, false); }).join('') || '<div class="empty">مفيش أسئلة عنها لسه</div>';
-  list.innerHTML = html;
-  paintQzBadge();
-}
-
-function paintQzBadge(){
-  var b = $('qzBadge');
-  if(!b) return;
-  var open = $('qzPanel') && $('qzPanel').style.display !== 'none';
-  var left = (me && QZ.qs.length) ? QZ.qs.filter(function(q){ return qzAns(q.id)[me] === undefined; }).length : 0;
-  b.hidden = !(left > 0 && !open);
-  if(!b.hidden) b.textContent = '!';
-}
-
-async function qzLoad(){
-  var q = await sb.from('quiz_questions').select('*').eq('active', true).order('ord', { ascending:true });
-  if(q.error){ $('qzList').innerHTML = '<div class="empty">مش قادر أجيب الأسئلة: ' + esc(q.error.message) + '</div>'; return; }
-  QZ.qs = q.data || [];
-  var a = await sb.from('quiz_answers').select('*');
-  QZ.ans = {};
-  (a.data || []).forEach(function(r){
-    if(!QZ.ans[r.question_id]) QZ.ans[r.question_id] = {};
-    QZ.ans[r.question_id][r.answerer] = r.choice;
-  });
-  renderQz();
-}
-
-async function qzPick(qid, i){
-  if(QZ.busy || !me) return;
-  if(qzAns(qid)[me] !== undefined) return;
-  QZ.busy = true;
-  var r = await sb.from('quiz_answers').upsert({ question_id: qid, answerer: me, choice: i, updated_at: new Date().toISOString() }, { onConflict: 'question_id,answerer' });
-  QZ.busy = false;
-  if(r.error){ alert('مش قدرت أسجل إجابتك: ' + r.error.message); return; }
-  await qzLoad();
-}
-
-document.addEventListener('click', function(e){
-  var c = e.target.closest ? e.target.closest('[data-qz]') : null;
-  if(c){ qzPick(c.getAttribute('data-qz'), Number(c.getAttribute('data-i'))); }
-});
-
-$('tabQz').addEventListener('click', function(){
-  chatOpen = false;
-  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
-  $('tabQz').classList.add('on');
-  $('qzPanel').style.display = 'block';
-  if(!QZ.qs.length){ qzLoad(); } else { renderQz(); }
-  paintQzBadge();
 });
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
