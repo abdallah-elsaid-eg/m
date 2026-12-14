@@ -715,6 +715,16 @@ $('profSave').addEventListener('click', saveProfile);
 $('pwGo').addEventListener('click', changePassword);
 $('profOther').addEventListener('click', function(){ openProfile(profTarget === me ? (isMe(me) ? HER_ID : ME_ID) : me); });
 
+/* ---------- تنظيف الـservice worker القديم ---------- */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.getRegistrations().then(function(rs){
+    rs.forEach(function(r){ r.unregister(); });
+  }).catch(function(){});
+}
+if(window.caches && caches.keys){
+  caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); }).catch(function(){});
+}
+
 /* ---------- الإقلاع ---------- */
 (async function(){
   var r = await sb.auth.getSession();
