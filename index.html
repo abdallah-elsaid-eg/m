@@ -377,6 +377,35 @@
     .bg-die{background:#2f282c;border-color:#3d3438}
     .bg-die i{background:#f3eef0}
   }
+
+  /* ---------- أوتيلو ---------- */
+  .ot-card{padding:8px}
+  #otPanel{margin-inline:-12px}
+  .ot-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:0 4px}
+  .ot-turn{font-size:14px;font-weight:800;color:var(--ink)}
+  .ot-turn.you{color:var(--accent)}
+  .ot-scores{display:flex;gap:8px;margin-bottom:10px;padding:0 4px}
+  .ot-score{flex:1;background:#f7f4f2;border-radius:14px;padding:7px 6px;text-align:center;font-size:12px;color:var(--muted);line-height:1.35}
+  .ot-score b{display:block;font-size:17px;color:var(--ink);margin-top:1px}
+  .ot-score .dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:-1px;margin-inline-end:4px}
+  .ot-score .dot.b{background:#141113;border:1px solid #555}
+  .ot-score .dot.w{background:#faf7f2;border:1px solid #b9b1a6}
+  .ot-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;aspect-ratio:1/1;background:#2b6446;border-radius:14px;padding:3px;gap:2px;box-sizing:border-box;touch-action:manipulation}
+  .ot-sq{position:relative;background:#357a55;border:0;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;appearance:none;-webkit-appearance:none}
+  .ot-sq:active{background:#3f8a61}
+  .ot-disc{display:block;width:86%;height:86%;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .ot-disc.b{background:radial-gradient(circle at 35% 30%,#4d454b,#141113 72%);border:1px solid #0b0a0b}
+  .ot-disc.w{background:radial-gradient(circle at 35% 30%,#ffffff,#e3ddd2 72%);border:1px solid #b9b1a6}
+  .ot-sq .hint{width:24%;height:24%;border-radius:50%;background:rgba(255,255,255,.5)}
+  .ot-sq.last{box-shadow:inset 0 0 0 2px #f2c14e}
+  .ot-actions{display:flex;gap:8px;margin-top:12px;padding:0 4px}
+  .ot-actions button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:11px;font:inherit;font-size:13.5px;color:#6d666a;cursor:pointer}
+  .ot-over{margin-top:10px;text-align:center;font-size:12.5px;color:var(--muted)}
+  @media (prefers-color-scheme: dark){
+    .ot-score{background:#2a2427}
+    .ot-score b{color:#f3eef0}
+    .ot-actions button{color:#b3a9ae;border-color:#342d30}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -404,6 +433,7 @@
       <button class="tab" id="tabDm" type="button">الداما<span class="badge" id="dmBadge" hidden>!</span></button>
       <button class="tab" id="tabDom" type="button">الدومنة<span class="badge" id="domBadge" hidden>!</span></button>
       <button class="tab" id="tabBg" type="button">الطاولة<span class="badge" id="bgBadge" hidden>!</span></button>
+      <button class="tab" id="tabOt" type="button">أوتيلو<span class="badge" id="otBadge" hidden>!</span></button>
     </div>
   </div>
 </header>
@@ -537,6 +567,22 @@
       <div class="bg-over" id="bgOver" hidden></div>
     </div>
   </section>
+
+  <section id="otPanel" style="display:none">
+    <div class="card ot-card">
+      <div class="ot-head"><span class="ot-turn" id="otTurn">…</span></div>
+      <div class="ot-scores">
+        <div class="ot-score"><span><i class="dot b"></i><span id="otNameP1">عبدالله</span></span><b id="otScoreP1">٠</b></div>
+        <div class="ot-score"><span><i class="dot w"></i><span id="otNameP2">منة</span></span><b id="otScoreP2">٠</b></div>
+      </div>
+      <div class="ot-board" id="otBoard"></div>
+      <div class="ot-actions">
+        <button id="otNew" type="button">لعبة جديدة</button>
+      </div>
+      <div class="ot-over" id="otOver" hidden></div>
+    </div>
+  </section>
+
 
 
   <section id="chatPanel">
@@ -706,6 +752,7 @@ async function boot(){
   dmLoad();
   domLoad();
   bgLoad();
+  otLoad();
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
@@ -1133,6 +1180,13 @@ function subscribe(){
       var r = await sb.from('bg_games').select('*').order('updated_at', { ascending:false }).limit(1);
       var rows = r.data || [];
       if(rows.length){ BG = rows[0]; BG_SEL = -1; renderBg(); }
+    })
+    .subscribe();
+  sb.channel('ot')
+    .on('postgres_changes', { event:'*', schema:'public', table:'ot_games' }, async function(){
+      var r = await sb.from('ot_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ OT = rows[0]; renderOt(); }
     })
     .subscribe();
   sb.channel('chat')
@@ -2020,7 +2074,7 @@ var C4 = null, C4_BUSY = false;
 var C4_ROWS = 6, C4_COLS = 7;
 var C4_DIRS = [[0,1],[1,0],[1,1],[1,-1]];
 function c4Empty(){ var out=''; for(var i=0;i<42;i++){ out += '.'; } return out; }
-var C4_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel'];
+var C4_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel'];
 /* كل ضغطة على تاب تخفي كل البانلات الأول، وكل هاندلر بيوري بتاعه */
 document.addEventListener('click', function(e){
   var t = e.target.closest ? e.target.closest('.tab') : null;
@@ -3040,6 +3094,183 @@ $('bgNew').addEventListener('click', function(){
 });
 $('bgRoll').addEventListener('click', bgRoll);
 $('bgPass').addEventListener('click', bgPass);
+
+/* ---------- أوتيلو ---------- */
+var OT = null, OT_BUSY = false;
+var OT_DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+
+function otCells(){ return (OT && OT.board || '').split(''); }
+function otOpp(p){ return p === 'b' ? 'w' : 'b'; }
+function otMySlot(){ return me === OT.p1 ? 1 : 2; }
+function otMyColor(){ return otMySlot() === 1 ? 'b' : 'w'; }
+function otColorOfSlot(s){ return s === 1 ? 'b' : 'w'; }
+function otNameOfSlot(s){ return nameOf(s === 1 ? OT.p1 : OT.p2); }
+function otStartBoard(){
+  var b = [];
+  for(var i = 0; i < 64; i++) b.push('.');
+  b[27] = 'w'; b[28] = 'b'; b[35] = 'b'; b[36] = 'w';
+  return b;
+}
+function otFlips(b, i, p){
+  if(b[i] !== '.') return [];
+  var r = Math.floor(i / 8), c = i % 8, out = [];
+  for(var d = 0; d < 8; d++){
+    var dr = OT_DIRS[d][0], dc = OT_DIRS[d][1];
+    var rr = r + dr, cc = c + dc, line = [];
+    while(rr >= 0 && rr < 8 && cc >= 0 && cc < 8){
+      var v = b[rr * 8 + cc];
+      if(v === otOpp(p)){ line.push(rr * 8 + cc); rr += dr; cc += dc; continue; }
+      if(v === p && line.length) out = out.concat(line);
+      break;
+    }
+  }
+  return out;
+}
+function otLegal(b, p){
+  var out = [];
+  for(var i = 0; i < 64; i++) if(otFlips(b, i, p).length) out.push(i);
+  return out;
+}
+function otCount(b, p){
+  var n = 0;
+  for(var i = 0; i < 64; i++) if(b[i] === p) n++;
+  return n;
+}
+
+function renderOt(){
+  if(!OT) return;
+  var mySlot = otMySlot(), myColor = otMyColor();
+  var active = OT.status === 'active';
+  var myTurn = active && OT.turn === myColor && !OT_BUSY;
+  var b = otCells();
+  var legal = myTurn ? otLegal(b, myColor) : [];
+
+  $('otNameP1').textContent = otNameOfSlot(1);
+  $('otNameP2').textContent = otNameOfSlot(2);
+  $('otScoreP1').textContent = arNum(otCount(b, 'b'));
+  $('otScoreP2').textContent = arNum(otCount(b, 'w'));
+
+  var html = '';
+  for(var i = 0; i < 64; i++){
+    var cls = 'ot-sq';
+    if(OT.last === i) cls += ' last';
+    html += '<button class="' + cls + '" type="button" data-ot="' + i + '">';
+    if(b[i] === 'b') html += '<i class="ot-disc b"></i>';
+    else if(b[i] === 'w') html += '<i class="ot-disc w"></i>';
+    else if(legal.indexOf(i) >= 0) html += '<i class="hint"></i>';
+    html += '</button>';
+  }
+  $('otBoard').innerHTML = html;
+
+  var line, cls2 = 'ot-turn';
+  if(OT.status === 'done'){
+    var cb = otCount(b, 'b'), cw = otCount(b, 'w');
+    if(cb === cw) line = 'تعادل ' + arNum(cb) + ' - ' + arNum(cw);
+    else {
+      var winnerColor = cb > cw ? 'b' : 'w';
+      line = (winnerColor === myColor) ? 'كسبت! 🎉 ' + arNum(Math.max(cb, cw)) + ' - ' + arNum(Math.min(cb, cw)) : otNameOfSlot(winnerColor === 'b' ? 1 : 2) + ' كسب ' + arNum(Math.max(cb, cw)) + ' - ' + arNum(Math.min(cb, cw));
+      if(winnerColor === myColor) cls2 += ' you';
+    }
+  } else if(OT.turn === myColor){
+    line = 'دورك — حط قرص';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + otNameOfSlot(OT.turn === 'b' ? 1 : 2);
+  }
+  $('otTurn').textContent = line;
+  $('otTurn').className = cls2;
+
+  $('otNew').hidden = active;
+  $('otOver').hidden = active;
+  $('otOver').textContent = active ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintOtBadge();
+}
+
+function paintOtBadge(){
+  var b = $('otBadge');
+  if(!b || !OT) return;
+  var open = $('otPanel') && $('otPanel').style.display !== 'none';
+  var show = !!(OT.status === 'active' && me && OT.turn === otMyColor() && !open);
+  b.hidden = !show;
+  if(show) b.textContent = '!';
+}
+
+async function otPlay(i){
+  if(!OT || OT.status !== 'active' || OT_BUSY || !me) return;
+  var p = otMyColor();
+  if(OT.turn !== p) return;
+  var b = otCells();
+  var flips = otFlips(b, i, p);
+  if(!flips.length) return;
+  b[i] = p;
+  for(var k = 0; k < flips.length; k++) b[flips[k]] = p;
+  var next = otOpp(p);
+  var patch = { board: b.join(''), last: i, updated_at: new Date().toISOString() };
+  if(!otLegal(b, next).length){
+    if(!otLegal(b, p).length){
+      patch.status = 'done';
+      patch.turn = next;
+      var cb = otCount(b, 'b'), cw = otCount(b, 'w');
+      if(cb > cw){ patch.winner = OT.p1; patch.wins_p1 = (OT.wins_p1 || 0) + 1; }
+      else if(cw > cb){ patch.winner = OT.p2; patch.wins_p2 = (OT.wins_p2 || 0) + 1; }
+      else patch.winner = null;
+    } else {
+      patch.turn = p;
+    }
+  } else {
+    patch.turn = next;
+  }
+  OT_BUSY = true;
+  Object.assign(OT, patch);
+  renderOt();
+  var r = await sb.from('ot_games').update(patch).eq('id', OT.id);
+  OT_BUSY = false;
+  if(r.error){ alert('مش قدرت ألعب: ' + r.error.message); await otLoad(); }
+}
+
+async function otLoad(){
+  var r = await sb.from('ot_games').select('*').order('updated_at', { ascending: false }).limit(1);
+  if(r.error){ $('otTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await otNewGame(); return; }
+  OT = rows[0];
+  renderOt();
+}
+
+async function otNewGame(){
+  var row = {
+    p1: ME_ID, p2: HER_ID, board: otStartBoard().join(''),
+    turn: 'b', status: 'active', winner: null, last: -1
+  };
+  if(OT){
+    row.wins_p1 = OT.wins_p1 || 0;
+    row.wins_p2 = OT.wins_p2 || 0;
+    var u = await sb.from('ot_games').update(row).eq('id', OT.id);
+    if(!u.error){ OT = Object.assign({}, OT, row); renderOt(); return; }
+  }
+  var r = await sb.from('ot_games').insert(row).select().maybeSingle();
+  if(r.error){ $('otTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  OT = r.data;
+  renderOt();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-ot]') : null;
+  if(c) otPlay(Number(c.getAttribute('data-ot')));
+});
+
+$('tabOt').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabOt').classList.add('on');
+  $('otPanel').style.display = 'block';
+  if(!OT){ otLoad(); } else { renderOt(); }
+  paintOtBadge();
+});
+$('otNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة أوتيلو جديدة؟', function(){ otNewGame(); }, 'ابدأ');
+});
+
 
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
