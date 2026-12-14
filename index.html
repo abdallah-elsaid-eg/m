@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ذكرياتنا</title>
 <style>
+@import url("https://fonts.googleapis.com/css2?family=Noto+Color+Emoji&display=swap");
   :root{
     --bg:#f4f1ee; --card:#fff; --ink:#221d1f; --muted:#8b8489;
     --accent:#b0304d; --accent-soft:#fbe9ee; --line:#ece7e4; --radius:18px;
@@ -13,7 +14,7 @@
   [hidden]{display:none!important}
   html,body{margin:0;padding:0}
   body{
-    background:var(--bg); color:var(--ink); font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-family:"Noto Color Emoji","Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
     padding:0 0 88px; min-height:100vh;
   }
   .wrap{max-width:520px;margin:0 auto;padding:0 12px}
@@ -406,6 +407,24 @@
     .ot-score b{color:#f3eef0}
     .ot-actions button{color:#b3a9ae;border-color:#342d30}
   }
+
+  /* ---------- الإيموجي ---------- */
+  .emoji-panel{background:#fff;border-top:1px solid var(--line);display:flex;flex-direction:column;max-height:258px}
+  .emoji-grid{overflow-y:auto;padding:2px 8px 8px;-webkit-overflow-scrolling:touch}
+  .emoji-sec h4{margin:8px 2px 2px;font-size:11px;color:var(--muted);font-weight:700}
+  .emoji-row{display:grid;grid-template-columns:repeat(8,1fr);gap:1px}
+  .emoji-row button{font-size:24px;line-height:1.2;background:transparent;border:0;padding:3px 0;cursor:pointer;border-radius:8px;appearance:none;-webkit-appearance:none}
+  .emoji-row button:active{background:#f1ebe7}
+  .emoji-empty{font-size:12.5px;color:var(--muted);padding:10px 4px}
+  .emoji-cats{display:flex;gap:1px;padding:3px 4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  .emoji-cats::-webkit-scrollbar{display:none}
+  .emoji-cats button{flex:1 0 auto;font-size:17px;background:transparent;border:0;padding:3px 6px;cursor:pointer;border-radius:8px;opacity:.5;appearance:none;-webkit-appearance:none}
+  .emoji-cats button.on{opacity:1;background:var(--accent-soft)}
+  .emoji-btn{font-size:20px;line-height:1}
+  @media (prefers-color-scheme: dark){
+    .emoji-panel{background:#241f22;border-top-color:var(--line)}
+    .emoji-row button:active{background:#332c30}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -596,7 +615,13 @@
       </div>
       <div class="chat-body" id="chatBody"></div>
       <div class="reply-bar" id="replyBar"><span id="replyText"></span><button class="x" id="replyCancel" type="button">✕</button></div>
+
+      <div class="emoji-panel" id="emojiPanel" hidden>
+        <div class="emoji-cats" id="emojiCats"></div>
+        <div class="emoji-grid" id="emojiGrid"></div>
+      </div>
       <div class="chat-in">
+        <button class="att emoji-btn" id="chatEmoji" type="button" aria-label="إيموجي">🙂</button>
         <button class="att" id="chatPick" type="button" aria-label="ابعت صورة"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h2.3l1.4-2.1h8.6l1.4 2.1H20a1.4 1.4 0 0 1 1.4 1.4v8A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18v-8A1.4 1.4 0 0 1 4 8.6Z"/><circle cx="12" cy="13.6" r="3.2"/></svg></button>
         <input id="chatInput" placeholder="اكتب رسالة…" autocomplete="off">
         <button class="send" id="chatBtn" type="button">➤</button>
@@ -3272,6 +3297,102 @@ $('otNew').addEventListener('click', function(){
 });
 
 
+
+
+/* ---------- لوحة الإيموجي ---------- */
+var EMOJI_DATA = {"recents": "", "smileys": "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 🤡 💩 👻 💀 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾", "hands": "👋 🤚 🖐 ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 👂 👃 🧠 🦷 👀 👅 👄 👶 🧒 👦 👧 🧑 👨 🧔 👩 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🙇 🤦 🤷 👮 🕵 💂 👷 🤴 👸 👳 👲 🧕 🤵 👰 🤰 🤱 👼 🎅 🤶 🦸 🦹 🧙 🧚 🧛 🧜 🧝 💆 💇 🚶 🧍 🧎 🏃 💃 🕺 👯 🧖 🧗 🤺 🏇 🏂 🏌 🏄 🚣 🏊 ⛹ 🏋 🚴 🚵 🤸 🤼 🤽 🤾 🤹 🧘 🛀 🛌 👭 👫 👬 💏 💑 👪", "hearts": "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 🥰 😍 😘 🌹 💐", "animals": "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🐣 🐥 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐜 🦟 🕷 🕸 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🦍 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🐈 🐓 🦃 🦚 🦜 🦢 🦩 🕊 🐇 🦝 🦔 🐾 🐉 🌵 🎄 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🍃 🍂 🍁 🍄 🌾 💐 🌷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌚 🌙 ⭐ 🌟 ✨ ⚡ 🔥 💥 ☄️ 🌈 ☀️ 🌤 ⛅ ☁️ 🌧 ⛈ ❄️ ☃️ ⛄ 💧 💦 ☔ 🌊", "food": "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶 🌽 🥕 🧄 🧅 🥔 🍠 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🥙 🌮 🌯 🥗 🥘 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🍤 🍙 🍚 🍘 🍥 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 🍼 ☕ 🍵 🧃 🥤 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊", "symbols": "☮️ ✝️ ☪️ 🕉 ☸️ ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⚛️ ☢️ ☣️ ❌ ⭕ 🛑 ⛔ 📛 🚫 💯 💢 ♨️ 🔞 📵 🚭 ❗ ❕ ❓ ❔ ‼️ ⁉️ ⚠️ ♻️ ✅ ❎ ✳️ ❇️ ➕ ➖ ➗ ✖️ ♾️ 💲 💱 ™️ ©️ ®️ 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 🔺 🔻 🔸 🔹 🔶 🔷 🔈 🔉 🔊 🔔 🔕 📣 📢 💬 💭 ♠️ ♣️ ♥️ ♦️ 🎵 🎶 ⭐ 🌟 ✨ ⚡ 🔥 💥 🌈 ☀️ 🌙 ⛄ 🌊 🎉 🎊 🎁 🎂 🏆 🥇 ⏰ ⌛ 🎈 🎀"};
+var EMOJI_CATS = [["recents", "🕘", "الأخيرة"], ["smileys", "😀", "وشوش"], ["hands", "👋", "إيدين"], ["hearts", "❤️", "قلوب"], ["animals", "🐻", "حيوانات"], ["food", "🍔", "أكل"], ["symbols", "✴️", "رموز"]];
+var EMOJI_TARGET = null, EMOJI_RECENT_KEY = 'm.emoji.recent';
+
+function emojiRecents(){
+  try{ var v = JSON.parse(localStorage.getItem(EMOJI_RECENT_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+}
+function emojiPushRecent(ch){
+  if(!ch) return;
+  var r = emojiRecents().filter(function(x){ return x !== ch; });
+  r.unshift(ch);
+  r = r.slice(0, 24);
+  try{ localStorage.setItem(EMOJI_RECENT_KEY, JSON.stringify(r)); }catch(e){}
+}
+function emojiGridHtml(){
+  var html = '';
+  for(var c = 0; c < EMOJI_CATS.length; c++){
+    var key = EMOJI_CATS[c][0], label = EMOJI_CATS[c][2];
+    var list = key === 'recents' ? emojiRecents() : (EMOJI_DATA[key] || '').trim().split(/\s+/);
+    html += '<div class="emoji-sec" data-cat="' + key + '"><h4>' + label + '</h4>';
+    if(!list.length) html += '<div class="emoji-empty">لسه ماستخدمتش إيموجي</div>';
+    else html += '<div class="emoji-row">' + list.map(function(e){ return '<button type="button" data-emo="' + e + '">' + e + '</button>'; }).join('') + '</div>';
+    html += '</div>';
+  }
+  return html;
+}
+function emojiOpen(target){
+  EMOJI_TARGET = target;
+  var p = $('emojiPanel');
+  p.hidden = false;
+  $('emojiGrid').innerHTML = emojiGridHtml();
+  $('emojiGrid').scrollTop = 0;
+  emojiMarkCat('recents');
+}
+function emojiClose(){
+  var p = $('emojiPanel');
+  if(p) p.hidden = true;
+  EMOJI_TARGET = null;
+}
+function emojiMarkCat(key){
+  var btns = $('emojiCats').querySelectorAll('button');
+  for(var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-cat') === key);
+}
+function emojiInsert(ch){
+  var el = EMOJI_TARGET;
+  if(!el) return;
+  var s = (el.selectionStart === null || el.selectionStart === undefined) ? el.value.length : el.selectionStart;
+  var e2 = (el.selectionEnd === null || el.selectionEnd === undefined) ? el.value.length : el.selectionEnd;
+  el.value = el.value.slice(0, s) + ch + el.value.slice(e2);
+  var pos = s + ch.length;
+  el.focus();
+  try{ el.setSelectionRange(pos, pos); }catch(e){}
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  emojiPushRecent(ch);
+}
+
+$('emojiCats').innerHTML = EMOJI_CATS.map(function(c){
+  return '<button type="button" data-cat="' + c[0] + '" aria-label="' + c[2] + '">' + c[1] + '</button>';
+}).join('');
+
+$('emojiCats').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-cat]') : null;
+  if(!b) return;
+  var key = b.getAttribute('data-cat');
+  emojiMarkCat(key);
+  if(key === 'recents'){ $('emojiGrid').innerHTML = emojiGridHtml(); $('emojiGrid').scrollTop = 0; return; }
+  var sec = $('emojiGrid').querySelector('[data-cat="' + key + '"]');
+  if(sec) $('emojiGrid').scrollTop = sec.offsetTop - 4;
+});
+
+$('emojiGrid').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-emo]') : null;
+  if(!b) return;
+  emojiInsert(b.getAttribute('data-emo'));
+});
+
+$('chatEmoji').addEventListener('click', function(){
+  var p = $('emojiPanel');
+  if(p.hidden){ emojiOpen($('chatInput')); } else { emojiClose(); }
+});
+
+document.addEventListener('click', function(e){
+  var p = $('emojiPanel');
+  if(!p || p.hidden) return;
+  if(e.target.closest && (e.target.closest('#emojiPanel') || e.target.closest('#chatEmoji'))) return;
+  emojiClose();
+});
+
+$('chatInput').addEventListener('input', function(){
+  var v = $('chatInput').value;
+  var m = v.match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{2B00}-\u{2BFF}]/gu);
+  if(m) emojiPushRecent(m[m.length - 1]);
+});
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
 if('serviceWorker' in navigator){
