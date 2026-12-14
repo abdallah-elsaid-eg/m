@@ -114,7 +114,7 @@
   .reply-bar.on{display:flex}
   .reply-bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .reply-bar .x{border:0;background:transparent;font-size:15px;color:#8b8489;cursor:pointer}
-  .msg .quote{font-size:12px;opacity:.85;border-inline-start:3px solid currentColor;padding-inline-start:6px;margin-bottom:5px;line-height:1.4;max-height:38px;overflow:hidden}
+  .msg .quote{font-size:12px;opacity:.85;border-inline-start:3px solid currentColor;padding-inline-start:6px;margin-bottom:5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .msg img.chatimg{max-width:100%;border-radius:12px;display:block;margin-top:4px}
   .msg .re{border:0;background:transparent;color:inherit;opacity:.75;font:inherit;font-size:10.5px;cursor:pointer;margin-inline-start:6px;padding:0}
   .chat-in .att{border:0;background:transparent;font-size:19px;cursor:pointer;padding:0 4px;color:#8b8489}
@@ -590,7 +590,7 @@ function renderChat(){
     var q = '';
     if(m.reply_to){
       var o = msgById(m.reply_to);
-      if(o) q = '<div class="quote">' + esc(nameOf(o.sender)) + ': ' + esc((o.body || 'صورة').slice(0, 70)) + '</div>';
+      if(o) q = '<div class="quote">' + esc(nameOf(o.sender)) + ': ' + esc((o.body || 'صورة').slice(0, 45)) + '</div>';
     }
     var img = (m.image_path && signedCache[m.image_path]) ? '<img class="chatimg" src="' + esc(signedCache[m.image_path]) + '" alt="">' : '';
     return '<div class="msg ' + (mine?'mine':'hers') + '" data-msg="' + esc(m.id) + '">' + q +
