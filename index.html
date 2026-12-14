@@ -1813,6 +1813,7 @@ $('xoNew').addEventListener('click', function(){
 var C4 = null, C4_BUSY = false;
 var C4_ROWS = 6, C4_COLS = 7;
 var C4_DIRS = [[0,1],[1,0],[1,1],[1,-1]];
+function c4Empty(){ var out=''; for(var i=0;i<42;i++){ out += '.'; } return out; }
 
 function c4MySlot(){ return me === C4.p1 ? 1 : 2; }
 function c4NameOfSlot(slot){ return nameOf(slot === 1 ? C4.p1 : C4.p2); }
@@ -1865,7 +1866,7 @@ function paintC4Line(wl){
 
 function renderC4(){
   if(!C4) return;
-  var board = C4.board || '......................................'.slice(0, 42);
+  var board = C4.board || c4Empty();
   var mySlot = c4MySlot();
   var wl = (C4.win_line && C4.win_line.length === 4) ? C4.win_line : null;
   var html = '';
@@ -1914,7 +1915,7 @@ async function c4Play(col){
   if(!C4 || C4.status !== 'active' || C4_BUSY || !me) return;
   var slot = c4MySlot();
   if(C4.turn !== slot) return;
-  var board = C4.board || '......................................'.slice(0, 42);
+  var board = C4.board || c4Empty();
   var row = c4DropRow(board, col);
   if(row < 0) return;
   var idx = row * C4_COLS + col;
@@ -1955,7 +1956,7 @@ async function c4Load(){
 }
 
 async function c4NewGame(){
-  var row = { p1: ME_ID, p2: HER_ID, board: '......................................'.slice(0, 42), turn: 1, status: 'active', winner: null, win_line: null, moves: 0 };
+  var row = { p1: ME_ID, p2: HER_ID, board: c4Empty(), turn: 1, status: 'active', winner: null, win_line: null, moves: 0 };
   if(C4){
     row.wins_p1 = C4.wins_p1 || 0;
     row.wins_p2 = C4.wins_p2 || 0;
