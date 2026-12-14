@@ -250,6 +250,37 @@
     .c4-score b{color:#f3eef0}
     .c4-actions button{color:#b3a9ae;border-color:#342d30}
   }
+  /* الداما */
+  .dm-card{padding:12px}
+  .dm-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .dm-turn{font-size:14px;font-weight:800;color:var(--ink)}
+  .dm-turn.you{color:var(--accent)}
+  .dm-scores{display:flex;gap:8px;margin-bottom:12px}
+  .dm-score{flex:1;background:#f7f4f2;border-radius:14px;padding:8px 6px;text-align:center;font-size:12px;color:var(--muted);line-height:1.4}
+  .dm-score b{display:block;font-size:18px;color:var(--ink);margin-top:2px}
+  .dm-score.p1 b{color:#d93b3b}
+  .dm-score.p2 b{color:#2f6fd0}
+  .dm-board{direction:ltr;position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:0;border-radius:12px;overflow:hidden;background:#dccfc4;touch-action:manipulation}
+  .dm-sq{aspect-ratio:1/1;border:0;padding:0;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#efe3d8;appearance:none;-webkit-appearance:none}
+  .dm-sq.dk{background:#b58a68;cursor:default}
+  .dm-pc{width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;color:#fff;font-weight:800;box-shadow:inset 0 -3px 5px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.3)}
+  .dm-pc.p1{background:#d93b3b}
+  .dm-pc.p2{background:#2f6fd0}
+  .dm-pc.king{box-shadow:inset 0 0 0 3px #f4c430, inset 0 -3px 5px rgba(0,0,0,.25)}
+  .dm-sq.sel{box-shadow:inset 0 0 0 3px #2e7d32}
+  .dm-sq.can:after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(46,125,50,.55)}
+  .dm-sq.can.has:after{width:80%;height:80%;background:transparent;border:3px solid rgba(46,125,50,.6)}
+  .dm-actions{display:flex;gap:8px;margin-top:12px}
+  .dm-actions button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px;font:inherit;font-size:13.5px;color:#6d666a;cursor:pointer}
+  .dm-over{margin-top:10px;text-align:center;font-size:12.5px;color:var(--muted)}
+  @media (prefers-color-scheme: dark){
+    .dm-board{background:#231f22}
+    .dm-sq{background:#3a3236}
+    .dm-sq.dk{background:#26211f}
+    .dm-score{background:#2a2427}
+    .dm-score b{color:#f3eef0}
+    .dm-actions button{color:#b3a9ae;border-color:#342d30}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -274,6 +305,7 @@
       <button class="tab" id="tabChess" type="button">شطرنج<span class="badge" id="chessBadge" hidden>!</span></button>
       <button class="tab" id="tabXo" type="button">إكس أو<span class="badge" id="xoBadge" hidden>!</span></button>
       <button class="tab" id="tabC4" type="button">الأربعة<span class="badge" id="c4Badge" hidden>!</span></button>
+      <button class="tab" id="tabDm" type="button">الداما<span class="badge" id="dmBadge" hidden>!</span></button>
     </div>
   </div>
 </header>
@@ -356,6 +388,19 @@
       <div class="c4-board" id="c4Board"><div class="c4-line" id="c4Line"></div></div>
       <div class="c4-actions"><button id="c4New" type="button">لعبة جديدة</button></div>
       <div class="c4-over" id="c4Over" hidden></div>
+    </div>
+  </section>
+
+  <section id="dmPanel" style="display:none">
+    <div class="card dm-card">
+      <div class="dm-head"><span class="dm-turn" id="dmTurn">…</span></div>
+      <div class="dm-scores">
+        <div class="dm-score p1"><span id="dmNameP1">عبدالله</span><b id="dmScoreP1">٠</b></div>
+        <div class="dm-score p2"><span id="dmNameP2">منة</span><b id="dmScoreP2">٠</b></div>
+      </div>
+      <div class="dm-board" id="dmBoard"></div>
+      <div class="dm-actions"><button id="dmNew" type="button">لعبة جديدة</button></div>
+      <div class="dm-over" id="dmOver" hidden></div>
     </div>
   </section>
 
@@ -523,6 +568,7 @@ async function boot(){
   chLoad();
   xoLoad();
   c4Load();
+  dmLoad();
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
@@ -929,6 +975,13 @@ function subscribe(){
       var r = await sb.from('c4_games').select('*').order('updated_at', { ascending:false }).limit(1);
       var rows = r.data || [];
       if(rows.length){ C4 = rows[0]; renderC4(); }
+    })
+    .subscribe();
+  sb.channel('dama')
+    .on('postgres_changes', { event:'*', schema:'public', table:'dama_games' }, async function(){
+      var r = await sb.from('dama_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ D = rows[0]; D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false; renderDm(); }
     })
     .subscribe();
   sb.channel('chat')
@@ -1816,7 +1869,7 @@ var C4 = null, C4_BUSY = false;
 var C4_ROWS = 6, C4_COLS = 7;
 var C4_DIRS = [[0,1],[1,0],[1,1],[1,-1]];
 function c4Empty(){ var out=''; for(var i=0;i<42;i++){ out += '.'; } return out; }
-var C4_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel'];
+var C4_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','dmPanel'];
 /* كل ضغطة على تاب تخفي كل البانلات الأول، وكل هاندلر بيوري بتاعه */
 document.addEventListener('click', function(e){
   var t = e.target.closest ? e.target.closest('.tab') : null;
@@ -2000,6 +2053,248 @@ document.querySelectorAll('.tab').forEach(function(t){
   t.addEventListener('click', function(){
     try{ t.scrollIntoView({ inline:'center', block:'nearest' }); }catch(e){}
   });
+});
+
+/* ---------- الداما ---------- */
+var D = null, D_BUSY = false;
+var D_SEL = -1, D_LEGAL = [], D_WORK = null, D_CHAIN = false;
+var D_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','dmPanel'];
+
+function dEmpty(){
+  var out = '';
+  for(var r = 0; r < 8; r++){
+    for(var c = 0; c < 8; c++){
+      var dark = ((r + c) % 2) === 1;
+      var ch = '.';
+      if(dark){
+        if(r <= 2) ch = '2';
+        else if(r >= 5) ch = '1';
+      }
+      out += ch;
+    }
+  }
+  return out;
+}
+function dSlotOf(ch){ return (ch === '1' || ch === '3') ? 1 : ((ch === '2' || ch === '4') ? 2 : 0); }
+function dIsKing(ch){ return ch === '3' || ch === '4'; }
+function dEnemy(slot){ return slot === 1 ? 2 : 1; }
+function dMySlot(){ return me === D.p1 ? 1 : 2; }
+function dNameOfSlot(slot){ return nameOf(slot === 1 ? D.p1 : D.p2); }
+function dBoardNow(){ return D_WORK || D.board || dEmpty(); }
+
+function dMovesFrom(board, idx){
+  var ch = board.charAt(idx), slot = dSlotOf(ch);
+  var res = { steps:[], jumps:[] };
+  if(!slot) return res;
+  var r = Math.floor(idx / 8), c = idx % 8;
+  var dirs = dIsKing(ch) ? [-1, 1] : (slot === 1 ? [-1] : [1]);
+  for(var k = 0; k < dirs.length; k++){
+    var dr = dirs[k];
+    for(var sgn = -1; sgn <= 1; sgn += 2){
+      var r1 = r + dr, c1 = c + sgn;
+      if(r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7) continue;
+      var i1 = r1 * 8 + c1, ch1 = board.charAt(i1);
+      if(ch1 === '.'){ res.steps.push(i1); continue; }
+      if(dSlotOf(ch1) !== dEnemy(slot)) continue;
+      var r2 = r1 + dr, c2 = c1 + sgn;
+      if(r2 < 0 || r2 > 7 || c2 < 0 || c2 > 7) continue;
+      var i2 = r2 * 8 + c2;
+      if(board.charAt(i2) === '.') res.jumps.push({ to:i2, over:i1 });
+    }
+  }
+  return res;
+}
+
+function dAllMoves(board, slot){
+  var steps = [], jumps = [];
+  for(var i = 0; i < 64; i++){
+    if(dSlotOf(board.charAt(i)) !== slot) continue;
+    var m = dMovesFrom(board, i);
+    for(var a = 0; a < m.jumps.length; a++) jumps.push({ from:i, to:m.jumps[a].to, over:m.jumps[a].over });
+    for(var b = 0; b < m.steps.length; b++) steps.push({ from:i, to:m.steps[b], over:-1 });
+  }
+  return { steps:steps, jumps:jumps };
+}
+
+function dApply(board, from, to, over, slot){
+  var arr = board.split('');
+  var ch = arr[from];
+  arr[from] = '.';
+  if(over >= 0) arr[over] = '.';
+  var r = Math.floor(to / 8), promoted = false;
+  if(!dIsKing(ch)){
+    if(slot === 1 && r === 0){ ch = '3'; promoted = true; }
+    if(slot === 2 && r === 7){ ch = '4'; promoted = true; }
+  }
+  arr[to] = ch;
+  return { board: arr.join(''), promoted: promoted };
+}
+
+function dCount(board, slot){
+  var n = 0;
+  for(var i = 0; i < 64; i++){ if(dSlotOf(board.charAt(i)) === slot) n++; }
+  return n;
+}
+
+function renderDm(){
+  if(!D) return;
+  var board = dBoardNow();
+  var mySlot = dMySlot();
+  var active = D.status === 'active';
+  var canPlay = active && D.turn === mySlot && !D_BUSY;
+  var html = '';
+  for(var i = 0; i < 64; i++){
+    var r = Math.floor(i / 8), c = i % 8;
+    var dark = ((r + c) % 2) === 1;
+    var ch = board.charAt(i);
+    var slot = dSlotOf(ch);
+    var cls = 'dm-sq' + (dark ? ' dk' : '');
+    if(i === D_SEL) cls += ' sel';
+    if(canPlay && D_LEGAL.some(function(m){ return m.to === i; })) cls += ' can' + (ch !== '.' ? ' has' : '');
+    var piece = '';
+    if(slot){
+      piece = '<span class="dm-pc p' + slot + (dIsKing(ch) ? ' king' : '') + '">' + (dIsKing(ch) ? '♛' : '') + '</span>';
+    }
+    html += '<button class="' + cls + '" type="button" data-dm="' + i + '">' + piece + '</button>';
+  }
+  $('dmBoard').innerHTML = html;
+  $('dmNameP1').textContent = dNameOfSlot(1);
+  $('dmNameP2').textContent = dNameOfSlot(2);
+  $('dmScoreP1').textContent = arNum(D.wins_p1 || 0);
+  $('dmScoreP2').textContent = arNum(D.wins_p2 || 0);
+
+  var line, cls2 = 'dm-turn';
+  if(D.status === 'win'){
+    line = (D.winner === me) ? 'كسبت! 🎉' : (nameOf(D.winner) + ' كسب');
+    if(D.winner === me) cls2 += ' you';
+  } else if(D.turn === mySlot){
+    line = D_CHAIN ? 'كمّل الأكل' : 'دورك';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + dNameOfSlot(D.turn);
+  }
+  $('dmTurn').textContent = line;
+  $('dmTurn').className = cls2;
+  $('dmOver').hidden = D.status === 'active';
+  $('dmOver').textContent = D.status === 'active' ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintDmBadge();
+}
+
+function paintDmBadge(){
+  var b = $('dmBadge');
+  if(!b) return;
+  var open = $('dmPanel') && $('dmPanel').style.display !== 'none';
+  var show = !!(D && D.status === 'active' && me && D.turn === dMySlot() && !open);
+  b.hidden = !show;
+  if(show) b.textContent = '!';
+}
+
+function dSelect(i){
+  if(!D || D.status !== 'active' || D_BUSY || !me) return;
+  var mySlot = dMySlot();
+  if(D.turn !== mySlot) return;
+  var board = dBoardNow();
+  var ch = board.charAt(i);
+
+  if(D_SEL >= 0){
+    var mv = D_LEGAL.filter(function(m){ return m.to === i; })[0];
+    if(mv){ dPlay(mv); return; }
+  }
+  if(dSlotOf(ch) !== mySlot){ D_SEL = -1; D_LEGAL = []; renderDm(); return; }
+  if(D_CHAIN){ return; }
+
+  var all = dAllMoves(board, mySlot);
+  var opts = all.jumps.length
+    ? all.jumps.filter(function(m){ return m.from === i; })
+    : all.steps.filter(function(m){ return m.from === i; });
+  D_SEL = i;
+  D_LEGAL = opts;
+  renderDm();
+}
+
+async function dPlay(mv){
+  var mySlot = dMySlot();
+  var board = dBoardNow();
+  var res = dApply(board, mv.from, mv.to, mv.over, mySlot);
+  var more = [];
+  if(mv.over >= 0 && !res.promoted){
+    var m = dMovesFrom(res.board, mv.to);
+    more = m.jumps.map(function(j){ return { from:mv.to, to:j.to, over:j.over }; });
+  }
+  if(more.length){
+    D_WORK = res.board;
+    D_CHAIN = true;
+    D_SEL = mv.to;
+    D_LEGAL = more;
+    renderDm();
+    return;
+  }
+
+  var next = res.board;
+  var opp = dEnemy(mySlot);
+  var oppPieces = dCount(next, opp);
+  var oppMoves = dAllMoves(next, opp);
+  var patch = { board: next, updated_at: new Date().toISOString(), moves: (D.moves || 0) + 1 };
+  var oppStuck = (oppPieces === 0) || (oppMoves.jumps.length === 0 && oppMoves.steps.length === 0);
+  if(oppStuck){
+    patch.status = 'win';
+    patch.winner = me;
+    if(mySlot === 1) patch.wins_p1 = (D.wins_p1 || 0) + 1; else patch.wins_p2 = (D.wins_p2 || 0) + 1;
+  } else {
+    patch.turn = opp;
+  }
+  D_BUSY = true;
+  Object.assign(D, patch);
+  D_WORK = null; D_CHAIN = false; D_SEL = -1; D_LEGAL = [];
+  renderDm();
+  var r = await sb.from('dama_games').update(patch).eq('id', D.id);
+  D_BUSY = false;
+  if(r.error){
+    alert('مش قدرت أنقل: ' + r.error.message);
+    await dmLoad();
+  }
+}
+
+async function dmLoad(){
+  var r = await sb.from('dama_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  if(r.error){ $('dmTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await dmNewGame(); return; }
+  D = rows[0];
+  D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false;
+  renderDm();
+}
+
+async function dmNewGame(){
+  var row = { p1: ME_ID, p2: HER_ID, board: dEmpty(), turn: 1, status: 'active', winner: null, moves: 0 };
+  if(D){
+    row.wins_p1 = D.wins_p1 || 0;
+    row.wins_p2 = D.wins_p2 || 0;
+    var u = await sb.from('dama_games').update(row).eq('id', D.id);
+    if(!u.error){ D = Object.assign({}, D, row); D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false; renderDm(); return; }
+  }
+  var r = await sb.from('dama_games').insert(row).select().maybeSingle();
+  if(r.error){ $('dmTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  D = r.data;
+  D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false;
+  renderDm();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-dm]') : null;
+  if(c){ dSelect(Number(c.getAttribute('data-dm'))); }
+});
+
+$('tabDm').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabDm').classList.add('on');
+  $('dmPanel').style.display = 'block';
+  if(!D){ dmLoad(); } else { renderDm(); }
+  paintDmBadge();
+});
+$('dmNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة داما جديدة؟', function(){ dmNewGame(); }, 'ابدأ');
 });
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
