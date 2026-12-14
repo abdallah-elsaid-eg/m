@@ -240,7 +240,7 @@
   .ch-board{
     position:relative;width:100%;direction:ltr;display:grid;grid-template-columns:repeat(8,1fr);gap:1px;
     padding:7px;border-radius:10px;transform:rotateX(12deg);transform-style:preserve-3d;
-    background:linear-gradient(150deg,#6d4c33,#412b1d 55%,#281a11);
+    background-image:repeating-linear-gradient(93deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,.06) 1px 3px),linear-gradient(150deg,#6d4c33,#412b1d 55%,#281a11);
     box-shadow:0 26px 36px -18px rgba(0,0,0,.62),0 10px 16px -8px rgba(0,0,0,.38),
                inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(0,0,0,.35);
     touch-action:manipulation;
@@ -259,6 +259,9 @@
   }
   .ch-board .pc::after{content:"";position:absolute;left:7%;right:7%;bottom:-4%;height:17%;border-radius:50%;
     background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,.36),rgba(0,0,0,0) 72%);z-index:-1}
+  .ch-board .pc::before{content:"";position:absolute;left:24%;right:24%;top:5%;height:20%;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.72),rgba(255,255,255,0) 72%);pointer-events:none;z-index:-1}
+  .ch-board .pc.b::before{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.3),rgba(255,255,255,0) 72%)}
   .ch-board .pc.w{color:#fdfaf2;-webkit-text-stroke:.8px #7a6448;
     text-shadow:0 1px 0 #efe3ce,0 2px 1px rgba(122,98,66,.55),0 4px 6px rgba(0,0,0,.38)}
   .ch-board .pc.b{color:#221a16;-webkit-text-stroke:.7px rgba(255,255,255,.3);
@@ -279,6 +282,8 @@
   .ch-ghost.land{opacity:0;transform:translateZ(26px) scale(.55);transition:opacity .2s ease-out,transform .2s ease-out}
   .pc.arrive{opacity:0}
   .pc.landed{animation:chLand .24s ease-out}
+  @keyframes chDeal{from{opacity:0;transform:translateZ(34px) scale(.7)}to{opacity:1;transform:translateZ(6px) scale(1)}}
+  .ch-board.deal .sq .pc{animation:chDeal .32s cubic-bezier(.2,.7,.3,1) both}
   @keyframes chLand{0%{transform:translateZ(6px) scale(1.16)}62%{transform:translateZ(6px) scale(.97)}100%{transform:translateZ(6px) scale(1)}}
   .ch-actions{display:flex;gap:8px;margin-top:10px}
   .ch-actions button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:9px;font:inherit;font-size:13px;color:#6d666a;cursor:pointer}
@@ -485,16 +490,47 @@
   .dom-score.p1 b{color:#d93b3b}
   .dom-score.p2 b{color:#2f6fd0}
   .dom-info{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px 8px}
-  .dom-chain{display:flex;direction:ltr;gap:4px;overflow-x:auto;padding:10px 6px;background:#efe3d8;border-radius:14px;min-height:56px;align-items:center;scrollbar-width:none}
+  .dom-chain{display:flex;direction:ltr;gap:5px;overflow-x:auto;padding:12px 8px;border-radius:14px;min-height:60px;align-items:center;scrollbar-width:none;
+    background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.14),transparent 60%),linear-gradient(170deg,#2f5b45,#254a38);
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.08)}
+  .dom-other-hand{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 8px;scrollbar-width:none;align-items:center}
+  .dom-other-hand::-webkit-scrollbar,.dom-stockrow::-webkit-scrollbar{display:none}
+  .dom-other-hand .dom-t{transform:scale(.9);transform-origin:center}
+  .dom-stockrow{display:flex;gap:5px;overflow-x:auto;padding:6px 4px 2px;scrollbar-width:none;opacity:.9}
+  .dom-stockrow .dom-t{transform:scale(.82);transform-origin:center}
+  .dom-eye{
+    border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:11.5px;
+    border-radius:999px;padding:5px 10px;cursor:pointer;line-height:1.2;
+  }
+  .dom-eye.on{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:800}
+  .dom-opp{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-inline-start:auto}
+  .dom-opp b{font-weight:700;color:var(--ink)}
+  .dom-av{width:24px;height:24px;border-radius:50%;background:#8e7cc3;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:0 0 auto}
+  .dom-av.turn{box-shadow:0 0 0 2px var(--accent-soft),0 0 0 3.5px var(--accent);animation:badgePulse 2.6s ease-in-out infinite}
+  #domPanel .dom-card{overflow:hidden}
+  .dom-other-hand,.dom-stockrow{margin-inline:0;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 12px,#000 calc(100% - 12px),transparent 100%);
+    mask-image:linear-gradient(to right,transparent 0,#000 12px,#000 calc(100% - 12px),transparent 100%)}
+  @keyframes domDeal{from{opacity:0;transform:translate(20px,-30px) scale(.45) rotate(-10deg)}to{opacity:1;transform:none}}
+  @keyframes domPut{from{opacity:0;transform:translateY(18px) scale(.75)}to{opacity:1;transform:none}}
+  .dom-t.deal{animation:domDeal .34s cubic-bezier(.2,.7,.3,1) both}
+  .dom-chain .dom-t.put{animation:domPut .3s cubic-bezier(.2,.7,.3,1) both}
   .dom-chain::-webkit-scrollbar{display:none}
   .dom-empty{font-size:12.5px;color:#8b8489;margin:auto}
   .dom-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;padding:0 4px}
-  .dom-t{display:flex;background:#fff;border:1px solid #d8cfc8;border-radius:8px;overflow:hidden;padding:0;cursor:default;appearance:none;-webkit-appearance:none;flex:0 0 auto}
-  .dom-t.play{border-color:#2e7d32;box-shadow:0 0 0 2px rgba(46,125,50,.25);cursor:pointer}
+  .dom-t{
+    display:flex;padding:0;cursor:default;appearance:none;-webkit-appearance:none;flex:0 0 auto;position:relative;
+    background:linear-gradient(168deg,#fffdf6,#f4ead8 58%,#e9dbc4);
+    border:1px solid #d6c5a6;border-radius:10px;overflow:hidden;
+    box-shadow:0 2px 0 #cbb894,0 3px 5px rgba(52,34,18,.28),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 4px rgba(120,92,56,.16);
+  }
+  .dom-t.play{border-color:#2e7d32;box-shadow:0 2px 0 #b6a37f,0 0 0 2px rgba(46,125,50,.35),0 4px 8px rgba(46,125,50,.25);cursor:pointer}
   .dom-t.play:active{transform:scale(.97)}
-  .dh{width:28px;height:28px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:1px;padding:3px;box-sizing:border-box}
-  .dh + .dh{border-left:1px solid #d8cfc8}
-  .dh i{display:block;border-radius:50%;background:#221d1f;visibility:hidden}
+  .dh{width:30px;height:30px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:1px;padding:3px;box-sizing:border-box}
+  .dh + .dh{border-left:1px solid rgba(150,124,86,.45);box-shadow:inset 1px 0 0 rgba(255,255,255,.7)}
+  .dh i{display:block;border-radius:50%;visibility:hidden;
+    background:radial-gradient(circle at 36% 30%,#5b483a,#241a13 72%);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.6)}
   .dh i.on{visibility:visible}
   .dom-chain .dh{width:31px;height:31px;padding:3px}
   .dom-actions{display:flex;gap:8px;margin-top:12px;padding:0 4px}
@@ -502,10 +538,9 @@
   .dom-actions button[disabled]{opacity:.45}
   .dom-over{margin-top:10px;text-align:center;font-size:12.5px;color:var(--muted)}
   @media (prefers-color-scheme: dark){
-    .dom-chain{background:#231f22}
-    .dom-t{background:#2f282c;border-color:#3d3438}
-    .dh i{background:#f3eef0}
-    .dh + .dh{border-left-color:#3d3438}
+    .dom-chain{background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.1),transparent 60%),linear-gradient(170deg,#274d3b,#1b3527)}
+    .dom-t{background:linear-gradient(168deg,#f7efdf,#e7d9c1 58%,#d8c6a8);border-color:#bfae90;box-shadow:0 2px 0 #a89272,0 3px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.85)}
+    .dh + .dh{border-left-color:rgba(150,124,86,.5)}
     .dom-score{background:#2a2427}
     .dom-score b{color:#f3eef0}
     .dom-actions button{color:#b3a9ae;border-color:#342d30}
@@ -761,13 +796,18 @@
 
   <section id="domPanel" style="display:none">
     <div class="card dom-card">
-      <div class="dom-head"><span class="dom-turn" id="domTurn">…</span></div>
+      <div class="dom-head"><span class="dom-turn" id="domTurn">…</span>
+        <span class="dom-opp" id="domOpp"></span>
+        <button class="dom-eye" id="domEye" type="button">👁 وضع مفتوح</button>
+      </div>
+      <div class="dom-other-hand" id="domOtherHand" hidden></div>
       <div class="dom-scores">
         <div class="dom-score p1"><span id="domNameP1">عبدالله</span><b id="domScoreP1">٠</b></div>
         <div class="dom-score p2"><span id="domNameP2">منة</span><b id="domScoreP2">٠</b></div>
       </div>
       <div class="dom-info"><span id="domStock">في السحب: ٠</span><span id="domOther">—</span></div>
       <div class="dom-chain" id="domChain"></div>
+      <div class="dom-stockrow" id="domStockRow" hidden></div>
       <div class="dom-hand" id="domHand"></div>
       <div class="dom-actions">
         <button id="domDraw" type="button" hidden>اسحب بلاطة</button>
@@ -1480,7 +1520,7 @@ function subscribe(){
     .on('postgres_changes', { event:'*', schema:'public', table:'dom_games' }, async function(){
       var r = await sb.from('dom_games').select('*').order('updated_at', { ascending:false }).limit(1);
       var rows = r.data || [];
-      if(rows.length){ DOM = rows[0]; renderDom(); }
+      if(rows.length){ DOM = rows[0]; renderDom({ put: true }); }
     })
     .subscribe();
   sb.channel('bg')
@@ -2252,12 +2292,29 @@ async function chLoad(){
   renderChess();
 }
 
+function chDeal(){
+  var board = $('chBoard');
+  if(!board) return;
+  board.classList.add('deal');
+  var sqs = board.querySelectorAll('.sq');
+  Array.prototype.forEach.call(sqs, function(sq, i){
+    var pc = sq.querySelector('.pc');
+    if(pc) pc.style.animationDelay = (Math.floor(i / 8) * 55 + (i % 8) * 15) + 'ms';
+  });
+  setTimeout(function(){
+    board.classList.remove('deal');
+    Array.prototype.forEach.call(sqs, function(sq){
+      var pc = sq.querySelector('.pc');
+      if(pc) pc.style.animationDelay = '';
+    });
+  }, 1300);
+}
 async function chNewGame(){
   var white = ME_ID, black = HER_ID;
   var row = { white: white, black: black, fen: CH_START, turn: 'w', status: 'active', moves: [] };
   if(CH_GAME){
     var u = await sb.from('chess_games').update(row).eq('id', CH_GAME.id);
-    if(!u.error){ CH_GAME = Object.assign({}, CH_GAME, row); CH = chFromFen(CH_START); CH_SEL=-1; CH_LEGAL=[]; CH_LAST=null; renderChess(); return; }
+    if(!u.error){ CH_GAME = Object.assign({}, CH_GAME, row); CH = chFromFen(CH_START); CH_SEL=-1; CH_LEGAL=[]; CH_LAST=null; renderChess(); chDeal(); return; }
   }
   var r = await sb.from('chess_games').insert(row).select().maybeSingle();
   if(r.error){ alert('مش قدرت أبدأ لعبة: ' + r.error.message); return; }
@@ -2265,6 +2322,7 @@ async function chNewGame(){
   CH = chFromFen(CH_START);
   CH_SEL = -1; CH_LEGAL = []; CH_LAST = null;
   renderChess();
+  chDeal();
 }
 
 async function chResign(){
@@ -2993,8 +3051,27 @@ function domPlayableIdx(hand){
   return out;
 }
 
-function renderDom(){
+function domOpenMode(){
+  try{ return localStorage.getItem('m_dom_open') === '1'; }catch(e){ return false; }
+}
+function domTile(a, b, attrs, cls){ return domTileHtml(a, b, attrs, cls); }
+function domTilesFrom(list){ return list.map(function(t){ return domTile(t.charAt(0), t.charAt(1)); }).join(''); }
+function domDealAnim(){
+  var hosts = [$('domHand'), $('domOtherHand')];
+  hosts.forEach(function(h){
+    if(!h) return;
+    Array.prototype.forEach.call(h.querySelectorAll('.dom-t'), function(el, i){
+      el.classList.add('deal');
+      el.style.animationDelay = (i * 40) + 'ms';
+    });
+  });
+  setTimeout(function(){
+    document.querySelectorAll('.dom-t.deal').forEach(function(el){ el.classList.remove('deal'); el.style.animationDelay = ''; });
+  }, 1100);
+}
+function renderDom(opts){
   if(!DOM) return;
+  opts = opts || {};
   var mySlot = domMySlot();
   var hand = domMyHand();
   var active = DOM.status === 'active';
@@ -3008,9 +3085,26 @@ function renderDom(){
   $('domStock').textContent = 'في السحب: ' + arNum(domSet(DOM.stock).length);
   $('domOther').textContent = 'مع ' + domNameOfSlot(mySlot === 1 ? 2 : 1) + ': ' + arNum(domOtherHand().length) + ' بلاطة';
 
+  var otherSlot = mySlot === 1 ? 2 : 1;
+  $('domOpp').innerHTML = '<span class="dom-av' + (DOM.status === 'active' && DOM.turn === otherSlot ? ' turn' : '') + '">' +
+    esc(nameOf(otherSlot === 1 ? DOM.p1 : DOM.p2).charAt(0)) + '</span><b>' +
+    esc(nameOf(otherSlot === 1 ? DOM.p1 : DOM.p2)) + '</b>';
+  var openMode = domOpenMode();
+  $('domEye').classList.toggle('on', openMode);
+  $('domEye').textContent = openMode ? '👁 الوضع المفتوح شغال' : '👁 وضع مفتوح';
+  var oh = $('domOtherHand');
+  oh.hidden = !openMode;
+  if(openMode) oh.innerHTML = domOtherHand().length ? domTilesFrom(domOtherHand()) : '<span class="dom-empty">إيدها فاضية</span>';
+  var sr = $('domStockRow');
+  sr.hidden = !openMode;
+  if(openMode){
+    var stockList = domSet(DOM.stock);
+    sr.innerHTML = stockList.length ? domTilesFrom(stockList) : '<span class="dom-empty">السحب فاضي</span>';
+  }
+
   var chain = domChainList();
   $('domChain').innerHTML = chain.length
-    ? chain.map(function(t){ var p = t.split('-'); return domTileHtml(p[0], p[1]); }).join('')
+    ? chain.map(function(t){ var p = t.split('-'); return domTileHtml(p[0], p[1], '', opts.put && t === chain[chain.length - 1] ? 'put' : ''); }).join('')
     : '<span class="dom-empty">لسه مفيش بلاطة على الطاولة</span>';
 
   $('domHand').innerHTML = hand.length
@@ -3042,6 +3136,12 @@ function renderDom(){
   $('domOver').hidden = active;
   $('domOver').textContent = active ? '' : 'اضغط على لعبة جديدة تلعب تاني';
   paintDomBadge();
+  if(opts.deal) domDealAnim();
+  if(opts.draw){
+    var hh = $('domHand');
+    var lastTile = hh ? hh.querySelector('.dom-t:last-child') : null;
+    if(lastTile) lastTile.classList.add('deal');
+  }
 }
 
 function paintDomBadge(){
@@ -3103,7 +3203,7 @@ async function domPlay(idx){
 
   DOM_BUSY = true;
   Object.assign(DOM, patch);
-  renderDom();
+  renderDom({ put: true });
   var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
   DOM_BUSY = false;
   if(r.error){ alert('مش قدرت ألعب البلاطة: ' + r.error.message); await domLoad(); }
@@ -3120,7 +3220,7 @@ async function domDraw(){
   patch[domHandKey()] = hand.join(' ');
   DOM_BUSY = true;
   Object.assign(DOM, patch);
-  renderDom();
+  renderDom({ draw: true });
   var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
   DOM_BUSY = false;
   if(r.error){ alert('مش قدرت أسحب: ' + r.error.message); await domLoad(); }
@@ -3170,12 +3270,12 @@ async function domNewGame(){
     row.wins_p1 = DOM.wins_p1 || 0;
     row.wins_p2 = DOM.wins_p2 || 0;
     var u = await sb.from('dom_games').update(row).eq('id', DOM.id);
-    if(!u.error){ DOM = Object.assign({}, DOM, row); renderDom(); return; }
+    if(!u.error){ DOM = Object.assign({}, DOM, row); renderDom({deal:true}); return; }
   }
   var r = await sb.from('dom_games').insert(row).select().maybeSingle();
   if(r.error){ $('domTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
   DOM = r.data;
-  renderDom();
+  renderDom({deal:true});
 }
 
 document.addEventListener('click', function(e){
@@ -3196,6 +3296,10 @@ $('domNew').addEventListener('click', function(){
 });
 $('domDraw').addEventListener('click', domDraw);
 $('domPass').addEventListener('click', domPass);
+$('domEye').addEventListener('click', function(){
+  try{ localStorage.setItem('m_dom_open', domOpenMode() ? '0' : '1'); }catch(e){}
+  renderDom();
+});
 
 /* ---------- الطاولة (باكجامون) ---------- */
 var BG = null, BG_BUSY = false, BG_SEL = -1;
@@ -4108,6 +4212,48 @@ if($('cbgFile')) $('cbgFile').addEventListener('change', async function(){
   }
 });
 applyLook(lookCacheGet());
+
+/* ---------- تحديث ذاتي: البيانات + نسخة الموقع ---------- */
+(function(){
+  var VKEY = 'm_ver_tag';
+  var feedSig = null;
+  function typing(){
+    var a = document.activeElement;
+    if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return true;
+    if($('chatInput') && $('chatInput').value.trim()) return true;
+    if($('postBody') && $('postBody').value.trim()) return true;
+    return false;
+  }
+  async function checkVersion(){
+    if(document.hidden || typing()) return;
+    try{
+      var r = await fetch(location.pathname + '?v=' + Date.now(), { method:'HEAD', cache:'no-store' });
+      var tag = r.headers.get('etag') || r.headers.get('last-modified') || '';
+      if(!tag) return;
+      var prev = sessionStorage.getItem(VKEY);
+      if(!prev){ sessionStorage.setItem(VKEY, tag); return; }
+      if(prev !== tag){ sessionStorage.setItem(VKEY, tag); location.reload(); }
+    }catch(e){}
+  }
+  async function softRefresh(){
+    if(document.hidden || !me) return;
+    try{
+      await Promise.all([loadMemories(), loadPosts(), loadLoves(), loadComments(), loadMessages(), loadPostImages()]);
+      var sig = posts.length + '|' + memories.length + '|' + comments.length + '|' + loves.length + '|' + postImages.length;
+      if(feedSig === null){ feedSig = sig; }
+      else if(sig !== feedSig){ feedSig = sig; renderFeed(); }
+      paintStats(); paintOnThisDay(); paintDailyQ(); refreshTimes();
+      if(chatOpen) renderChat();
+    }catch(e){}
+  }
+  setInterval(softRefresh, 45000);
+  setInterval(checkVersion, 90000);
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) return;
+    setTimeout(softRefresh, 2500);
+    setTimeout(checkVersion, 4000);
+  });
+})();
 
 /* ---------- الإقلاع ---------- */
 (async function(){
