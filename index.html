@@ -257,6 +257,25 @@ body.story-open{overflow:hidden}
 .switch i:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .switch input:checked + i{background:var(--rose)}
 .switch input:checked + i:after{inset-inline-start:22px}
+/* ---------- comments ---------- */
+.cmts{margin:10px 6px 6px;border-top:1px solid var(--line);padding-top:8px}
+.cmt-list{display:flex;flex-direction:column;gap:6px}
+.cmt{display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.6;color:#3A2E33;background:#FBF6F4;border-radius:11px;padding:6px 10px}
+.cmt b{color:var(--rose);font-weight:700;flex:none;font-size:12.5px}
+.cmt span{flex:1;word-break:break-word}
+.cmt-del{background:none;border:0;color:#C0AFB4;font-size:12px;cursor:pointer;padding:0 2px;line-height:1}
+.cmt-add{display:flex;gap:6px;margin-top:8px}
+.cmt-input{flex:1;font-family:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:11px;padding:8px 11px;outline:none;background:#fff;color:var(--ink)}
+.cmt-input:focus{border-color:#DDAFB9}
+.cmt-send{border:0;background:var(--rose);color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;border-radius:11px;padding:0 13px;cursor:pointer}
+.cmt-empty{font-size:11.5px;color:#AE9EA3;margin:0 0 2px}
+.sv-comments{max-height:30vh;overflow:auto;margin-top:10px}
+.sv-comments .cmts{border-top:1px solid rgba(255,255,255,.18);margin:0;padding-top:8px}
+.sv-comments .cmt{background:rgba(255,255,255,.1);color:#fff}
+.sv-comments .cmt b{color:#F3C3CD}
+.sv-comments .cmt-del{color:rgba(255,255,255,.6)}
+.sv-comments .cmt-input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff}
+.sv-comments .cmt-input::placeholder{color:rgba(255,255,255,.5)}
 </style>
 </head>
 <body>
@@ -383,6 +402,7 @@ body.story-open{overflow:hidden}
   <div class="sv-foot">
     <p class="sv-cap" id="svCap"></p>
     <div class="sv-time" id="svTime"></div>
+    <div class="sv-comments" id="svComments"></div>
   </div>
 </div>
 
@@ -547,8 +567,83 @@ body.story-open{overflow:hidden}
       }
       cache.push({ row: m, url: url });
     }
+    await loadComments();
     render();
   }
+
+var commentsByMemory = {};
+  var storyMid = null;
+
+  function esc(t){
+    return (t == null ? '' : String(t)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function commentsHtml(mid){
+    var list = commentsByMemory[mid] || [];
+    var html = '<div class="cmts" data-mid="' + mid + '"><div class="cmt-list">';
+    if(!list.length){
+      html += '<p class="cmt-empty">لسه مفيش تعليقات</p>';
+    } else {
+      html += list.map(function(c){
+        var mine = session && c.user_id === session.user.id;
+        return '<div class="cmt"><b>' + esc(c.author || '') + '</b><span>' + esc(c.body) + '</span>' +
+          (mine ? '<button class="cmt-del" data-id="' + c.id + '" aria-label="امسح التعليق">✕</button>' : '') + '</div>';
+      }).join('');
+    }
+    html += '</div><div class="cmt-add"><input class="cmt-input" maxlength="300" placeholder="اكتب تعليق…"><button class="cmt-send">إرسال</button></div></div>';
+    return html;
+  }
+  async function loadComments(){
+    var r = await sb.from('comments').select('*').order('created_at', { ascending: true });
+    var rows = r.data || [];
+    commentsByMemory = {};
+    rows.forEach(function(c){
+      if(!commentsByMemory[c.memory_id]) commentsByMemory[c.memory_id] = [];
+      commentsByMemory[c.memory_id].push(c);
+    });
+  }
+  function refreshViews(){
+    render();
+    if(document.body.classList.contains('story-open')) paintStoryComments();
+  }
+  function paintStoryComments(){
+    var box = document.getElementById('svComments');
+    if(box) box.innerHTML = storyMid ? commentsHtml(storyMid) : '';
+  }
+  async function postComment(mid, inputEl){
+    var text = (inputEl.value || '').trim();
+    if(!text || !mid) return;
+    inputEl.disabled = true;
+    var name = (profile && profile.display_name) || '';
+    var r = await sb.from('comments').insert({ memory_id: mid, body: text, author: name });
+    inputEl.disabled = false;
+    if(r.error){ alert('التعليق ماحصلش، جرب تاني.'); return; }
+    inputEl.value = '';
+    await loadComments();
+    refreshViews();
+  }
+  async function deleteComment(id){
+    if(!confirm('تمسح التعليق ده؟')) return;
+    await sb.from('comments').delete().eq('id', id);
+    await loadComments();
+    refreshViews();
+  }
+  document.addEventListener('click', function(e){
+    var send = e.target.closest('.cmt-send');
+    if(send){
+      var wrap = send.closest('.cmts');
+      postComment(wrap.getAttribute('data-mid'), wrap.querySelector('.cmt-input'));
+      return;
+    }
+    var del = e.target.closest('.cmt-del');
+    if(del){ deleteComment(del.getAttribute('data-id')); }
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && e.target.classList && e.target.classList.contains('cmt-input')){
+      e.preventDefault();
+      var wrap = e.target.closest('.cmts');
+      postComment(wrap.getAttribute('data-mid'), e.target);
+    }
+  });
 
   function card(item, idx){
     var m = item.row;
@@ -557,7 +652,7 @@ body.story-open{overflow:hidden}
         '<p class="q">' + (m.body || '').replace(/</g,'&lt;') + '</p>' +
         '<div class="meta"><span>' + arDate(m.taken_on) + '</span>' +
         '<button class="del" style="position:static;background:none;color:#A7979C" onclick="removeMemory(\'' + m.id + '\')" aria-label="امسح">✕</button>' +
-        '</div></article>';
+        '</div>' + commentsHtml(m.id) + '</article>';
     }
     var media = m.kind === 'video'
       ? '<video src="' + item.url + '" muted playsinline preload="metadata" controls></video>'
@@ -566,7 +661,7 @@ body.story-open{overflow:hidden}
     return '<article class="memory"><div class="ph">' + media +
       '<span class="date">' + arDate(m.taken_on) + '</span>' + dur +
       '<button class="del" onclick="removeMemory(\'' + m.id + '\')" aria-label="امسح">✕</button>' +
-      '</div><p class="cap">' + (m.caption || '').replace(/</g,'&lt;') + '</p></article>';
+      '</div><p class="cap">' + (m.caption || '').replace(/</g,'&lt;') + '</p>' + commentsHtml(m.id) + '</article>';
   }
 
   function fmtDur(s){
@@ -620,6 +715,8 @@ body.story-open{overflow:hidden}
     }
     document.getElementById('svCap').textContent = (m.kind === 'text') ? '' : (m.caption || '');
     document.getElementById('svTime').textContent = arDate(m.taken_on) + ' · ' + storyLeft(m.expires_at);
+    storyMid = m.id;
+    paintStoryComments();
     document.body.classList.add('story-open');
   }
   function closeStory(){
