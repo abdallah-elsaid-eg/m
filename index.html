@@ -214,11 +214,37 @@
     .xo-actions button{color:#b3a9ae;border-color:#342d30}
   }
   @media (max-width: 430px){
-    .top-in{gap:8px;padding:9px 10px}
-    .brand{font-size:16px}
-    .tabs{gap:2px;padding:3px}
-    .tab{padding:6px 8px;font-size:12px;white-space:nowrap}
+    .top-in{gap:6px;padding:9px 8px}
+    .brand{font-size:15px}
+    .tabs{gap:2px;padding:3px;min-width:0;overflow-x:auto;scrollbar-width:none}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{flex:0 0 auto;padding:6px 9px;font-size:12px;white-space:nowrap}
     .badge{margin-inline-start:3px;min-width:15px;line-height:15px;font-size:10px}
+  }
+  /* أيهما تفضل */
+  .wy-card{padding:12px}
+  .wy-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .wy-no{font-size:12.5px;color:var(--muted)}
+  .wy-score{font-size:12.5px;color:var(--accent);font-weight:800}
+  .wy-q{font-size:16px;font-weight:800;text-align:center;margin:8px 0 14px;line-height:1.6}
+  .wy-opts{display:flex;flex-direction:column;gap:10px}
+  .wy-opt{border:1px solid var(--line);background:#f7f4f2;border-radius:16px;padding:18px 14px;font:inherit;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;text-align:center;line-height:1.4}
+  .wy-opt:active{transform:scale(.99)}
+  .wy-opt.mine{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .wy-opt[disabled]{cursor:default;opacity:.75}
+  .wy-opt.mine[disabled]{opacity:1}
+  .wy-wait{text-align:center;font-size:13.5px;color:var(--muted);margin-top:12px;line-height:1.6}
+  .wy-reveal{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+  .wy-line{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink)}
+  .wy-line b{color:var(--accent);font-weight:800}
+  .wy-res{text-align:center;font-size:15px;font-weight:800;margin-top:4px}
+  .wy-actions{display:flex;gap:8px;margin-top:12px}
+  .wy-actions button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:11px;font:inherit;font-size:13.5px;color:#6d666a;cursor:pointer}
+  @media (prefers-color-scheme: dark){
+    .wy-opt{background:#2a2427;border-color:#342d30;color:#f3eef0}
+    .wy-opt.mine{background:#3b2b31;border-color:var(--accent);color:#f0a9bd}
+    .wy-line{color:#f3eef0}
+    .wy-actions button{color:#b3a9ae;border-color:#342d30}
   }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
@@ -243,6 +269,7 @@
       <button class="tab" id="tabChat" type="button">الشات<span class="badge" id="unreadBadge" hidden>0</span></button>
       <button class="tab" id="tabChess" type="button">شطرنج<span class="badge" id="chessBadge" hidden>!</span></button>
       <button class="tab" id="tabXo" type="button">إكس أو<span class="badge" id="xoBadge" hidden>!</span></button>
+      <button class="tab" id="tabWyr" type="button">أيهما<span class="badge" id="wyrBadge" hidden>!</span></button>
     </div>
   </div>
 </header>
@@ -312,6 +339,20 @@
         <button id="xoNew" type="button">لعبة جديدة</button>
       </div>
       <div class="xo-over" id="xoOver" hidden></div>
+    </div>
+  </section>
+
+  <section id="wyrPanel" style="display:none">
+    <div class="card wy-card">
+      <div class="wy-top">
+        <span class="wy-no" id="wyNo">سؤال</span>
+        <span class="wy-score" id="wyScore">اتفقتم ٠ من ٠</span>
+      </div>
+      <div class="wy-q" id="wyQ">…</div>
+      <div class="wy-opts" id="wyOpts"></div>
+      <div class="wy-wait" id="wyWait" hidden></div>
+      <div class="wy-reveal" id="wyReveal" hidden></div>
+      <div class="wy-actions"><button id="wyNext" type="button" hidden>السؤال اللي بعده</button></div>
     </div>
   </section>
 
@@ -478,6 +519,7 @@ async function boot(){
   paintStats(); paintDailyQ();
   chLoad();
   xoLoad();
+  wyrLoad();
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
@@ -782,15 +824,15 @@ $('tabFeed').addEventListener('click', function(){
   chatOpen = false;
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
   $('tabFeed').classList.add('on');
-  $('feedPanel').style.display = 'block'; $('chatPanel').style.display = 'none'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none';
-  paintBadge(); paintXoBadge();
+  $('feedPanel').style.display = 'block'; $('chatPanel').style.display = 'none'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none'; $('wyrPanel').style.display = 'none';
+  paintBadge(); paintXoBadge(); paintWyrBadge();
 });
 $('tabChat').addEventListener('click', function(){
   chatOpen = true;
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
   $('tabChat').classList.add('on');
-  $('feedPanel').style.display = 'none'; $('chatPanel').style.display = 'block'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none';
-  renderChat(); markRead(); paintXoBadge();
+  $('feedPanel').style.display = 'none'; $('chatPanel').style.display = 'block'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none'; $('wyrPanel').style.display = 'none';
+  renderChat(); markRead(); paintXoBadge(); paintWyrBadge();
 });
 
 /* ---------- أحداث ---------- */
@@ -878,6 +920,10 @@ function subscribe(){
       var rows = r.data || [];
       if(rows.length){ XO_GAME = rows[0]; renderXo(); }
     })
+    .subscribe();
+  sb.channel('wyr')
+    .on('postgres_changes', { event:'*', schema:'public', table:'wyr_rounds' }, async function(){ await wyrLoad(); })
+    .on('postgres_changes', { event:'*', schema:'public', table:'wyr_picks' }, async function(){ await wyrLoad(); })
     .subscribe();
   sb.channel('chat')
     .on('postgres_changes', { event:'*', schema:'public', table:'messages' }, async function(payload){
@@ -1586,6 +1632,7 @@ $('tabChess').addEventListener('click', function(){
   $('chatPanel').style.display = 'none';
   $('chessPanel').style.display = 'block';
   $('xoPanel').style.display = 'none';
+  $('wyrPanel').style.display = 'none';
   if(!CH_GAME){ chLoad(); } else { renderChess(); }
 });
 $('chNew').addEventListener('click', function(){
@@ -1750,11 +1797,142 @@ $('tabXo').addEventListener('click', function(){
   $('chatPanel').style.display = 'none';
   $('chessPanel').style.display = 'none';
   $('xoPanel').style.display = 'block';
+  $('wyrPanel').style.display = 'none';
   if(!XO_GAME){ xoLoad(); } else { renderXo(); }
-  paintXoBadge();
+  paintXoBadge(); paintWyrBadge();
 });
 $('xoNew').addEventListener('click', function(){
   askConfirm('نبدأ لعبة إكس أو جديدة؟', function(){ xoNewGame(); }, 'ابدأ');
+});
+
+/* ---------- أيهما تفضل ---------- */
+var WYR = { round: null, picks: {}, busy: false };
+var WYR_Q = [
+  { a:'بحر', b:'جبل' },
+  { a:'فطار في البيت', b:'قعدة في كافيه' },
+  { a:'رحلة يوم واحد', b:'ويكند كامل' },
+  { a:'فيلم في البيت', b:'سينما' },
+  { a:'قهوة الصبح', b:'شاي الصبح' },
+  { a:'مصيف هادي', b:'مدينة زحمة' },
+  { a:'أكل البيت', b:'أكل بره' },
+  { a:'تصحى بدري', b:'تسهر' },
+  { a:'هدية بإيدك', b:'هدية بتشتريها' },
+  { a:'كلام كتير قبل النوم', b:'حضن وخلاص' },
+  { a:'مكالمة صوت', b:'رسايل' },
+  { a:'ويكند مع بعض بس', b:'ويكند مع العيلة' },
+  { a:'مشي على البحر', b:'قعدة في حديقة' },
+  { a:'ذكرى قديمة نحكيها', b:'حاجة جديدة نجربها' },
+  { a:'صور كتير', b:'فيديو' }
+];
+
+function wyrOther(){ return me === WYR.round.p1 ? WYR.round.p2 : WYR.round.p1; }
+function wyrQ(){ return WYR_Q[Number(WYR.round.q_id)] || WYR_Q[0]; }
+
+function renderWyr(){
+  if(!WYR.round) return;
+  var q = wyrQ();
+  var my = WYR.picks[me] || null;
+  var otherId = wyrOther();
+  var other = WYR.picks[otherId] || null;
+  var rev = !!WYR.round.revealed;
+  $('wyNo').textContent = 'سؤال ' + arNum(WYR.round.round_no || 1);
+  $('wyScore').textContent = 'اتفقتم ' + arNum(WYR.round.agree_count || 0) + ' من ' + arNum(WYR.round.played_count || 0);
+  $('wyQ').textContent = q.a + ' ولا ' + q.b + '؟';
+  var html = '';
+  [['a', q.a], ['b', q.b]].forEach(function(o){
+    var cls = 'wy-opt' + (my === o[0] ? ' mine' : '');
+    var dis = (my || rev) ? ' disabled' : '';
+    html += '<button class="' + cls + '" type="button" data-wy="' + o[0] + '"' + dis + '>' + esc(o[1]) + '</button>';
+  });
+  $('wyOpts').innerHTML = html;
+  var waiting = !!(my && !rev);
+  $('wyWait').hidden = !waiting;
+  if(waiting) $('wyWait').textContent = 'اختيارك اتسجل ✓ — مستني ' + nameOf(otherId) + ' يختار';
+  $('wyReveal').hidden = !rev;
+  if(rev){
+    var txt = function(v){ return v === 'a' ? q.a : (v === 'b' ? q.b : '—'); };
+    var same = !!(my && other && my === other);
+    $('wyReveal').innerHTML =
+      '<div class="wy-line"><span>' + esc(nameOf(WYR.round.p1)) + '</span><b>' + esc(txt(WYR.picks[WYR.round.p1])) + '</b></div>' +
+      '<div class="wy-line"><span>' + esc(nameOf(WYR.round.p2)) + '</span><b>' + esc(txt(WYR.picks[WYR.round.p2])) + '</b></div>' +
+      '<div class="wy-res">' + (same ? 'اتفقتم ❤️' : 'اخترتوا حاجة مختلفة 😅') + '</div>';
+  }
+  $('wyNext').hidden = !rev;
+  paintWyrBadge();
+}
+
+function paintWyrBadge(){
+  var b = $('wyrBadge');
+  if(!b) return;
+  var open = $('wyrPanel') && $('wyrPanel').style.display !== 'none';
+  var need = !!(WYR.round && !WYR.round.revealed && me && !WYR.picks[me]);
+  b.hidden = !(need && !open);
+  if(!b.hidden) b.textContent = '!';
+}
+
+async function wyrLoad(){
+  var r = await sb.from('wyr_rounds').select('*').order('created_at', { ascending:false }).limit(1);
+  if(r.error){ $('wyQ').textContent = 'مش قادر أجيب السؤال: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ WYR.round = null; await wyrNewRound(); return; }
+  WYR.round = rows[0];
+  WYR.picks = {};
+  var p = await sb.from('wyr_picks').select('*').eq('round_id', WYR.round.id);
+  (p.data || []).forEach(function(x){ WYR.picks[x.picker] = x.choice; });
+  renderWyr();
+}
+
+async function wyrPick(choice){
+  if(!WYR.round || WYR.round.revealed || WYR.busy || !me) return;
+  if(WYR.picks[me]) return;
+  WYR.busy = true;
+  var r = await sb.rpc('wyr_pick', { rid: WYR.round.id, ch: choice });
+  WYR.busy = false;
+  if(r.error){ alert('مش قدرت أسجل اختيارك: ' + r.error.message); return; }
+  await wyrLoad();
+}
+
+async function wyrNewRound(){
+  var prev = WYR.round;
+  var no = prev ? (prev.round_no || 1) + 1 : 1;
+  var qi = (no - 1) % WYR_Q.length;
+  var row = {
+    q_id: String(qi), round_no: no, p1: ME_ID, p2: HER_ID,
+    revealed: false,
+    agree_count: prev ? (prev.agree_count || 0) : 0,
+    played_count: prev ? (prev.played_count || 0) : 0
+  };
+  var r = await sb.from('wyr_rounds').insert(row).select().maybeSingle();
+  if(r.error){ $('wyQ').textContent = 'مش قدرت أبدأ السؤال: ' + r.error.message; return; }
+  WYR.round = r.data;
+  WYR.picks = {};
+  renderWyr();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest('[data-wy]');
+  if(c){ wyrPick(c.getAttribute('data-wy')); }
+});
+
+$('tabWyr').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabWyr').classList.add('on');
+  $('feedPanel').style.display = 'none';
+  $('chatPanel').style.display = 'none';
+  $('chessPanel').style.display = 'none';
+  $('xoPanel').style.display = 'none';
+  $('wyrPanel').style.display = 'block';
+  if(!WYR.round){ wyrLoad(); } else { renderWyr(); }
+  paintWyrBadge();
+});
+$('wyNext').addEventListener('click', function(){ wyrNewRound(); });
+
+/* خلي التاب اللي اتضغط يبان وسط الشريط على الموبايل */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    try{ t.scrollIntoView({ inline:'center', block:'nearest' }); }catch(e){}
+  });
 });
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
