@@ -251,7 +251,7 @@
     transform-style:preserve-3d;-webkit-appearance:none;appearance:none;
   }
   .ch-board .lt{background:linear-gradient(155deg,#f8efdd,#e9d7b8 62%,#dcc4a0);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 2px rgba(120,90,50,.16)}
-  .ch-board .dk{background:linear-gradient(155deg,#9f7449,#7d5535 60%,#63422a);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 2px rgba(0,0,0,.26)}
+  .ch-board .dk{background:linear-gradient(155deg,#a97d51,#8a6040 60%,#71503a);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 2px rgba(0,0,0,.24)}
   .ch-board .pc{
     position:relative;display:block;line-height:1;font-weight:400;transform:translateZ(6px);pointer-events:none;
     font-family:"Noto Sans Symbols 2","Noto Sans Symbols","Segoe UI Symbol","DejaVu Sans",serif;
@@ -261,8 +261,8 @@
     background:radial-gradient(ellipse at 50% 42%,rgba(0,0,0,.36),rgba(0,0,0,0) 72%);z-index:-1}
   .ch-board .pc.w{color:#fdfaf2;-webkit-text-stroke:.8px #7a6448;
     text-shadow:0 1px 0 #efe3ce,0 2px 1px rgba(122,98,66,.55),0 4px 6px rgba(0,0,0,.38)}
-  .ch-board .pc.b{color:#221a16;-webkit-text-stroke:.7px rgba(255,255,255,.3);
-    text-shadow:0 1px 0 #5a4a40,0 2px 1px rgba(0,0,0,.45),0 4px 6px rgba(0,0,0,.42)}
+  .ch-board .pc.b{color:#1b1512;-webkit-text-stroke:1.1px rgba(255,255,255,.62);
+    text-shadow:0 0 1px rgba(255,255,255,.35),0 1px 0 #6b5a4e,0 2px 1px rgba(0,0,0,.5),0 4px 7px rgba(0,0,0,.5)}
   .ch-board .sel::before{content:"";position:absolute;inset:0;pointer-events:none;
     box-shadow:inset 0 0 0 3px #e2607f,inset 0 0 16px rgba(226,96,127,.45)}
   .ch-board .last::before{content:"";position:absolute;inset:0;pointer-events:none;
@@ -291,7 +291,7 @@
     .ch-board{box-shadow:0 26px 38px -18px rgba(0,0,0,.8),0 10px 16px -8px rgba(0,0,0,.55),
                inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(0,0,0,.5)}
     .ch-board .lt{background:linear-gradient(155deg,#efe4cf,#ddcaa9 62%,#cfb894)}
-    .ch-board .dk{background:linear-gradient(155deg,#8d6640,#6d4a2d 60%,#573a24)}
+    .ch-board .dk{background:linear-gradient(155deg,#9a7147,#7a5533 60%,#63432b)}
     .ch-promo button{background:#2a2427;color:#f3eef0;border-color:#342d30}
     .ch-actions button{color:#b3a9ae;border-color:#342d30}
   }
@@ -476,7 +476,7 @@
     .dm-actions button{color:#b3a9ae;border-color:#342d30}
   }
   /* الدومنة */
-  .dom-card{padding:8px}
+  .dom-card{padding:8px;display:flex;flex-direction:column;min-height:calc(100dvh - var(--hdr-h,104px) - 22px)}
   #domPanel{margin-inline:-12px}
   .dom-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:0 4px}
   .dom-turn{font-size:14px;font-weight:800;color:var(--ink)}
@@ -487,14 +487,13 @@
   .dom-score.p1 b{color:#d93b3b}
   .dom-score.p2 b{color:#2f6fd0}
   .dom-info{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 4px 8px}
-  .dom-chain{display:flex;direction:ltr;gap:5px;overflow-x:auto;padding:12px 8px;border-radius:14px;min-height:60px;align-items:center;scrollbar-width:none;
+  .dom-chain{display:flex;direction:ltr;gap:5px;overflow-x:auto;padding:12px 8px;border-radius:14px;min-height:60px;flex:1 1 auto;align-items:center;scrollbar-width:none;
     background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.14),transparent 60%),linear-gradient(170deg,#2f5b45,#254a38);
     box-shadow:inset 0 2px 8px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.08)}
-  .dom-other-hand{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 8px;scrollbar-width:none;align-items:center}
-  .dom-other-hand::-webkit-scrollbar,.dom-stockrow::-webkit-scrollbar{display:none}
-  .dom-other-hand .dom-t{transform:scale(.9);transform-origin:center}
-  .dom-stockrow{display:flex;gap:5px;overflow-x:auto;padding:6px 4px 2px;scrollbar-width:none;opacity:.9}
-  .dom-stockrow .dom-t{transform:scale(.82);transform-origin:center}
+  .dom-other-hand{display:flex;flex-wrap:wrap;gap:5px;padding:4px 2px 6px;align-items:center}
+  .dom-other-hand .dom-t{transform:scale(.92);transform-origin:center}
+  .dom-stockrow{display:flex;flex-wrap:wrap;gap:4px;padding:6px 2px 2px;opacity:.92}
+  .dom-stockrow .dom-t{transform:scale(.78);transform-origin:center}
   .dom-eye{
     border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:11.5px;
     border-radius:999px;padding:5px 10px;cursor:pointer;line-height:1.2;
