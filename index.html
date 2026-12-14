@@ -227,6 +227,35 @@
   }
   .gift-msg .gift-ph{color:#B3A3A8;font-size:13.5px;line-height:1.9;font-family:'Noto Sans Arabic',sans-serif}
   .gift-foot{font-size:11px;color:#A7979C;margin:14px 0 0}
+/* ---------- stories ---------- */
+#storiesWrap{padding:2px 22px 0}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.story{flex:none;width:74px;background:none;border:0;font-family:inherit;cursor:pointer;padding:0;text-align:center}
+.story .ring{display:block;width:60px;height:60px;margin:0 auto 6px;border-radius:50%;padding:3px;background:linear-gradient(140deg,#C34A63,#E7A6B4)}
+.story .ring .in{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#fff;color:var(--rose);border:2px solid #fff}
+.story .ring img{width:100%;height:100%;object-fit:cover}
+.story .ring svg{width:22px;height:22px}
+.story small{display:block;font-size:10.5px;color:#8C7B81;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story-viewer{position:fixed;inset:0;z-index:75;display:none;background:#1B1216;color:#fff}
+body.story-open .story-viewer{display:block}
+.sv-top{position:absolute;inset-inline:0;top:0;padding:14px 16px;display:flex;justify-content:flex-end;z-index:2}
+.sv-close{background:rgba(255,255,255,.16);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer;line-height:1}
+.sv-body{position:absolute;inset:0;display:grid;place-items:center;padding:58px 18px 100px}
+.sv-body img,.sv-body video{max-width:100%;max-height:100%;border-radius:16px;object-fit:contain}
+.sv-note{font-family:'Noto Naskh Arabic',serif;font-size:23px;line-height:2;text-align:center;margin:0}
+.sv-foot{position:absolute;inset-inline:0;bottom:0;padding:16px 20px 26px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+.sv-cap{font-size:14.5px;line-height:1.7;margin:0 0 6px}
+.sv-time{font-size:11.5px;color:rgba(255,255,255,.72)}
+.story-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.story-toggle b{font-size:13.5px;font-weight:600;display:block}
+.story-toggle span{font-size:11px;color:#A7979C;display:block;margin-top:2px}
+.switch{position:relative;width:46px;height:27px;flex:none;display:block}
+.switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.switch i{position:absolute;inset:0;background:#E7DAD4;border-radius:99px;transition:.18s}
+.switch i:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.switch input:checked + i{background:var(--rose)}
+.switch input:checked + i:after{inset-inline-start:22px}
 </style>
 </head>
 <body>
@@ -243,7 +272,12 @@
   <h1>ذكرياتنا</h1>
   <p class="names" id="coupleNames"></p>
   <p class="tagline">صورة، فيديو، أو كلام.</p>
+
 </header>
+
+<div id="storiesWrap" hidden>
+  <div class="stories" id="stories"></div>
+</div>
 
 <section class="section" id="emptyState">
   <div class="empty">
@@ -340,6 +374,17 @@
   </div>
 </div>
 
+<div class="story-viewer" id="storyViewer">
+  <div class="sv-top">
+    <button class="sv-close" onclick="closeStory()" aria-label="قفل">✕</button>
+  </div>
+  <div class="sv-body" id="svBody"></div>
+  <div class="sv-foot">
+    <p class="sv-cap" id="svCap"></p>
+    <div class="sv-time" id="svTime"></div>
+  </div>
+</div>
+
 <div class="overlay" onclick="closeSheet()"></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="ذكرى جديدة">
@@ -382,6 +427,14 @@
   <div class="field">
     <label for="c" id="capLabel">سطر صغير عن الصورة</label>
     <textarea class="input" id="c" placeholder="مثال: أول مرة قعدنا نتكلم لحد الفجر"></textarea>
+  </div>
+
+    <div class="story-toggle">
+    <div>
+      <b>خليها ستوري</b>
+      <span>تظهر ٢٤ ساعة و بعدين تختفي لوحدها</span>
+    </div>
+    <label class="switch"><input type="checkbox" id="asStory"><i></i></label>
   </div>
 
   <div class="sheet-actions">
@@ -520,17 +573,72 @@
     return m + ':' + (sec<10?'0':'') + sec;
   }
 
+  function storyAlive(m){
+    if(!m || !m.expires_at) return false;
+    return new Date(m.expires_at).getTime() > Date.now();
+  }
+  function liveCache(){
+    return cache.filter(function(x){ return !x.row.expires_at || storyAlive(x.row); });
+  }
+  function storyLeft(iso){
+    var ms = new Date(iso).getTime() - Date.now();
+    if(ms <= 0) return 'خلصت';
+    var h = Math.floor(ms / 3600000);
+    var m = Math.round((ms % 3600000) / 60000);
+    if(h >= 1) return 'باقي ' + h + ' ساعة';
+    return 'باقي ' + (m || 1) + ' دقيقة';
+  }
+  function renderStories(){
+    var wrapEl = document.getElementById('storiesWrap');
+    var box = document.getElementById('stories');
+    var list = cache.filter(function(x){ return storyAlive(x.row); });
+    if(!list.length){ wrapEl.hidden = true; box.innerHTML = ''; return; }
+    wrapEl.hidden = false;
+    box.innerHTML = list.map(function(item, i){
+      var m = item.row, inner;
+      if(m.kind === 'photo' && item.url){
+        inner = '<img src="' + item.url + '" alt="">';
+      } else if(m.kind === 'video'){
+        inner = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6l10 6-10 6z"/></svg>';
+      } else {
+        inner = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h10M5 17h7"/></svg>';
+      }
+      return '<button class="story" onclick="openStory(' + i + ')"><span class="ring"><span class="in">' + inner + '</span></span><small>' + storyLeft(m.expires_at) + '</small></button>';
+    }).join('');
+  }
+  function openStory(i){
+    var list = cache.filter(function(x){ return storyAlive(x.row); });
+    if(!list.length) return;
+    var item = list[i] || list[0], m = item.row, body = document.getElementById('svBody');
+    if(m.kind === 'photo' && item.url){
+      body.innerHTML = '<img src="' + item.url + '" alt="">';
+    } else if(m.kind === 'video' && item.url){
+      body.innerHTML = '<video src="' + item.url + '" controls playsinline></video>';
+    } else {
+      body.innerHTML = '<p class="sv-note">' + (m.body || m.caption || '').replace(/</g, '&lt;') + '</p>';
+    }
+    document.getElementById('svCap').textContent = (m.kind === 'text') ? '' : (m.caption || '');
+    document.getElementById('svTime').textContent = arDate(m.taken_on) + ' · ' + storyLeft(m.expires_at);
+    document.body.classList.add('story-open');
+  }
+  function closeStory(){
+    document.body.classList.remove('story-open');
+    document.getElementById('svBody').innerHTML = '';
+  }
+
   function render(){
-    var items = filter === 'all' ? cache : cache.filter(function(x){ return x.row.kind === filter; });
+    var live = liveCache();
+    var items = filter === 'all' ? live : live.filter(function(x){ return x.row.kind === filter; });
     var empty = document.getElementById('emptyState');
     var wrap = document.getElementById('galleryWrap');
-    if(!cache.length){
+    renderStories();
+    if(!live.length){
       empty.hidden = false; wrap.hidden = true;
       document.getElementById('gallery').innerHTML = '';
       return;
     }
     empty.hidden = true; wrap.hidden = false;
-    document.getElementById('countLabel').textContent = cache.length + ' ذكرى · الأحدث الأول';
+    document.getElementById('countLabel').textContent = live.length + ' ذكرى · الأحدث الأول';
     document.getElementById('gallery').innerHTML = items.map(card).join('');
   }
 
@@ -635,11 +743,13 @@
     var cap = document.getElementById('c').value.trim();
     var date = document.getElementById('d').value || todayISO();
     var btn = document.querySelector('.sheet-actions .cta');
+    var asStory = document.getElementById('asStory');
+    var expires = (asStory && asStory.checked) ? new Date(Date.now() + 24*3600*1000).toISOString() : null;
 
     if(mode === 'text'){
       if(!cap){ document.getElementById('c').focus(); return; }
       btn.disabled = true; btn.textContent = 'بيتحفظ...';
-      var r1 = await sb.from('memories').insert({ kind:'text', body: cap, caption: null, taken_on: date });
+      var r1 = await sb.from('memories').insert({ kind:'text', body: cap, caption: null, taken_on: date, expires_at: expires });
       btn.disabled = false; btn.textContent = 'حفظ الذكرى';
       if(r1.error){ alert('ماحصلش حفظ، جرب تاني.'); return; }
     } else {
@@ -654,7 +764,7 @@
       if(up.error){ btn.disabled = false; btn.textContent = 'حفظ الذكرى'; alert('الرفع ماقدرش يكمل، جرب تاني.'); return; }
       var r2 = await sb.from('memories').insert({
         kind: pending.kind, storage_path: path, caption: cap,
-        taken_on: date, dur_seconds: pending.dur || null
+        taken_on: date, dur_seconds: pending.dur || null, expires_at: expires
       });
       btn.disabled = false; btn.textContent = 'حفظ الذكرى';
       if(r2.error){ alert('الملف اترفع بس السطر ماحصلش، جرب تاني.'); return; }
@@ -662,6 +772,7 @@
     }
 
     document.getElementById('c').value = '';
+    if(asStory) asStory.checked = false;
     var drop = document.getElementById('drop');
     drop.style.padding = ''; drop.style.border = '';
     drop.innerHTML = '<span class="ic">' + ICON_UP + '</span>' +
