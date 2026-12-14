@@ -185,6 +185,34 @@
     .ch-promo button{background:#2a2427;color:#f3eef0;border-color:#342d30}
     .ch-actions button{color:#b3a9ae;border-color:#342d30}
   }
+  /* إكس أو */
+  .xo-card{padding:12px}
+  .xo-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .xo-turn{font-size:14px;font-weight:800;color:var(--ink)}
+  .xo-turn.you{color:var(--accent)}
+  .xo-scores{display:flex;gap:8px;margin-bottom:12px}
+  .xo-score{flex:1;background:#f7f4f2;border-radius:14px;padding:8px 6px;text-align:center;font-size:12px;color:var(--muted);line-height:1.4}
+  .xo-score b{display:block;font-size:18px;color:var(--ink);margin-top:2px}
+  .xo-score.x b{color:var(--accent)}
+  .xo-score.o b{color:#8e7cc3}
+  .xo-board{direction:ltr;position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;touch-action:manipulation}
+  .xo-board .xo-sq{aspect-ratio:1/1;border:0;border-radius:16px;background:#f3f0ee;display:flex;align-items:center;justify-content:center;font:inherit;font-size:clamp(34px,12vw,54px);line-height:1;cursor:pointer;padding:0;color:#221d1f;transition:background .15s,transform .08s}
+  .xo-board .xo-sq.x{color:var(--accent);font-weight:600}
+  .xo-board .xo-sq.o{color:#8e7cc3;font-weight:600}
+  .xo-board .xo-sq.win{background:var(--accent-soft)}
+  .xo-board .xo-sq:active{transform:scale(.97)}
+  .xo-line{position:absolute;height:5px;border-radius:3px;background:var(--accent);transform-origin:0 50%;pointer-events:none;opacity:0;transition:opacity .18s}
+  .xo-line.on{opacity:.85}
+  .xo-actions{display:flex;gap:8px;margin-top:12px}
+  .xo-actions button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px;font:inherit;font-size:13.5px;color:#6d666a;cursor:pointer}
+  .xo-over{margin-top:10px;text-align:center;font-size:12.5px;color:var(--muted)}
+  @media (prefers-color-scheme: dark){
+    .xo-board .xo-sq{background:#2a2427;color:#f3eef0}
+    .xo-board .xo-sq.win{background:#3b2b31}
+    .xo-score{background:#2a2427}
+    .xo-score b{color:#f3eef0}
+    .xo-actions button{color:#b3a9ae;border-color:#342d30}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -207,6 +235,7 @@
       <button class="tab on" id="tabFeed" type="button">الحيط</button>
       <button class="tab" id="tabChat" type="button">الشات<span class="badge" id="unreadBadge" hidden>0</span></button>
       <button class="tab" id="tabChess" type="button">شطرنج<span class="badge" id="chessBadge" hidden>!</span></button>
+      <button class="tab" id="tabXo" type="button">إكس أو<span class="badge" id="xoBadge" hidden>!</span></button>
     </div>
   </div>
 </header>
@@ -259,6 +288,23 @@
         <button id="chResign" type="button">استسلم</button>
       </div>
       <div class="ch-over" id="chOver" hidden></div>
+    </div>
+  </section>
+
+  <section id="xoPanel" style="display:none">
+    <div class="card xo-card">
+      <div class="xo-head">
+        <span class="xo-turn" id="xoTurn">…</span>
+      </div>
+      <div class="xo-scores">
+        <div class="xo-score x"><span id="xoNameX">عبدالله</span><b id="xoScoreX">٠</b></div>
+        <div class="xo-score o"><span id="xoNameO">منة</span><b id="xoScoreO">٠</b></div>
+      </div>
+      <div class="xo-board" id="xoBoard"></div>
+      <div class="xo-actions">
+        <button id="xoNew" type="button">لعبة جديدة</button>
+      </div>
+      <div class="xo-over" id="xoOver" hidden></div>
     </div>
   </section>
 
@@ -424,6 +470,7 @@ async function boot(){
   paintStaticAvatars();
   paintStats(); paintDailyQ();
   chLoad();
+  xoLoad();
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
@@ -727,15 +774,15 @@ $('tabFeed').addEventListener('click', function(){
   chatOpen = false;
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
   $('tabFeed').classList.add('on');
-  $('feedPanel').style.display = 'block'; $('chatPanel').style.display = 'none'; $('chessPanel').style.display = 'none';
-  paintBadge();
+  $('feedPanel').style.display = 'block'; $('chatPanel').style.display = 'none'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none';
+  paintBadge(); paintXoBadge();
 });
 $('tabChat').addEventListener('click', function(){
   chatOpen = true;
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
   $('tabChat').classList.add('on');
-  $('feedPanel').style.display = 'none'; $('chatPanel').style.display = 'block'; $('chessPanel').style.display = 'none';
-  renderChat(); markRead();
+  $('feedPanel').style.display = 'none'; $('chatPanel').style.display = 'block'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none';
+  renderChat(); markRead(); paintXoBadge();
 });
 
 /* ---------- أحداث ---------- */
@@ -815,6 +862,13 @@ function subscribe(){
         CH_SEL = -1; CH_LEGAL = [];
         renderChess();
       }
+    })
+    .subscribe();
+  sb.channel('xo')
+    .on('postgres_changes', { event:'*', schema:'public', table:'xo_games' }, async function(){
+      var r = await sb.from('xo_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ XO_GAME = rows[0]; renderXo(); }
     })
     .subscribe();
   sb.channel('chat')
@@ -1523,12 +1577,177 @@ $('tabChess').addEventListener('click', function(){
   $('feedPanel').style.display = 'none';
   $('chatPanel').style.display = 'none';
   $('chessPanel').style.display = 'block';
+  $('xoPanel').style.display = 'none';
   if(!CH_GAME){ chLoad(); } else { renderChess(); }
 });
 $('chNew').addEventListener('click', function(){
   askConfirm('نبدأ لعبة جديدة من الأول؟', function(){ chNewGame(); });
 });
 $('chResign').addEventListener('click', chResign);
+
+/* ---------- إكس أو ---------- */
+var XO_GAME = null, XO_BUSY = false;
+var XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var XO_GLYPH = { x:'✕', o:'◯' };
+
+function xoMyMark(){ return me === XO_GAME.x_player ? 'x' : 'o'; }
+function xoNameX(){ return nameOf(XO_GAME.x_player); }
+function xoNameO(){ return nameOf(XO_GAME.o_player); }
+function xoNameOf(uid){ return uid === XO_GAME.x_player ? xoNameX() : xoNameO(); }
+function xoWinLine(b){
+  for(var i=0;i<XO_LINES.length;i++){
+    var l = XO_LINES[i];
+    if(b.charAt(l[0]) !== '.' && b.charAt(l[0]) === b.charAt(l[1]) && b.charAt(l[1]) === b.charAt(l[2])) return l;
+  }
+  return null;
+}
+
+function paintXoLine(wl){
+  var el = $('xoLine');
+  if(!el) return;
+  if(!wl || wl.length !== 3){ el.classList.remove('on'); return; }
+  var cells = $('xoBoard').querySelectorAll('[data-xo]');
+  if(cells.length !== 9) return;
+  var a = cells[wl[0]], c = cells[wl[2]];
+  var ax = a.offsetLeft + a.offsetWidth/2, ay = a.offsetTop + a.offsetHeight/2;
+  var cx = c.offsetLeft + c.offsetWidth/2, cy = c.offsetTop + c.offsetHeight/2;
+  var dx = cx - ax, dy = cy - ay;
+  var len = Math.sqrt(dx*dx + dy*dy);
+  if(!len) return;
+  el.style.left = ax + 'px';
+  el.style.top = (ay - 2.5) + 'px';
+  el.style.width = len + 'px';
+  el.style.transform = 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)';
+  el.classList.add('on');
+}
+
+function renderXo(){
+  if(!XO_GAME) return;
+  var b = XO_GAME.board || '.........';
+  var mine = xoMyMark();
+  var wl = (XO_GAME.win_line && XO_GAME.win_line.length === 3) ? XO_GAME.win_line : null;
+  var html = '';
+  for(var i=0;i<9;i++){
+    var v = b.charAt(i) || '.';
+    var cls = 'xo-sq' + (v === 'x' ? ' x' : (v === 'o' ? ' o' : '')) + (wl && wl.indexOf(i) >= 0 ? ' win' : '');
+    html += '<button class="' + cls + '" type="button" data-xo="' + i + '" aria-label="' + (v === '.' ? 'فاضي' : v) + '">' + (v === '.' ? '' : XO_GLYPH[v]) + '</button>';
+  }
+  html += '<div class="xo-line" id="xoLine"></div>';
+  $('xoBoard').innerHTML = html;
+  $('xoNameX').textContent = xoNameX();
+  $('xoNameO').textContent = xoNameO();
+  $('xoScoreX').textContent = arNum(XO_GAME.wins_x || 0);
+  $('xoScoreO').textContent = arNum(XO_GAME.wins_o || 0);
+
+  var line, cls2 = 'xo-turn';
+  if(XO_GAME.status === 'win'){
+    line = (XO_GAME.winner === me) ? 'كسبت! 🎉' : (xoNameOf(XO_GAME.winner) + ' كسبت');
+    if(XO_GAME.winner === me) cls2 += ' you';
+  } else if(XO_GAME.status === 'draw'){
+    line = 'تعادل';
+  } else if(XO_GAME.turn === mine){
+    line = 'دورك';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + (XO_GAME.turn === 'x' ? xoNameX() : xoNameO());
+  }
+  $('xoTurn').textContent = line;
+  $('xoTurn').className = cls2;
+  $('xoOver').hidden = XO_GAME.status === 'active';
+  $('xoOver').textContent = XO_GAME.status === 'active' ? '' : 'اضغط «لعبة جديدة» نلعب تاني';
+  paintXoLine(wl);
+  paintXoBadge();
+}
+
+function paintXoBadge(){
+  var b = $('xoBadge');
+  if(!b) return;
+  var open = $('xoPanel') && $('xoPanel').style.display !== 'none';
+  var show = !!(XO_GAME && XO_GAME.status === 'active' && me && XO_GAME.turn === xoMyMark() && !open);
+  b.hidden = !show;
+  if(show) b.textContent = '!';
+}
+
+async function xoPlay(i){
+  if(!XO_GAME || XO_GAME.status !== 'active' || XO_BUSY || !me) return;
+  var mine = xoMyMark();
+  if(XO_GAME.turn !== mine) return;
+  var b = XO_GAME.board || '.........';
+  if(b.charAt(i) !== '.') return;
+  var nb = b.substring(0, i) + mine + b.substring(i + 1);
+  var wl = xoWinLine(nb);
+  var patch = { board: nb, updated_at: new Date().toISOString(), moves: (XO_GAME.moves || 0) + 1 };
+  if(wl){
+    patch.status = 'win';
+    patch.winner = me;
+    patch.win_line = wl;
+    if(mine === 'x') patch.wins_x = (XO_GAME.wins_x || 0) + 1;
+    else patch.wins_o = (XO_GAME.wins_o || 0) + 1;
+  } else if(nb.indexOf('.') < 0){
+    patch.status = 'draw';
+    patch.win_line = null;
+  } else {
+    patch.turn = (mine === 'x' ? 'o' : 'x');
+  }
+  XO_BUSY = true;
+  Object.assign(XO_GAME, patch);
+  renderXo();
+  var r = await sb.from('xo_games').update(patch).eq('id', XO_GAME.id);
+  XO_BUSY = false;
+  if(r.error){
+    alert('مش قدرت أسجّل النقلة: ' + r.error.message);
+    await xoLoad();
+  }
+}
+
+async function xoLoad(){
+  var r = await sb.from('xo_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  if(r.error){
+    $('xoTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message;
+    return;
+  }
+  var rows = r.data || [];
+  if(!rows.length){ await xoNewGame(); return; }
+  XO_GAME = rows[0];
+  renderXo();
+}
+
+async function xoNewGame(){
+  var row = { x_player: ME_ID, o_player: HER_ID, board: '.........', turn: 'x', status: 'active', winner: null, win_line: null, moves: 0 };
+  if(XO_GAME){
+    row.wins_x = XO_GAME.wins_x || 0;
+    row.wins_o = XO_GAME.wins_o || 0;
+    var u = await sb.from('xo_games').update(row).eq('id', XO_GAME.id);
+    if(!u.error){ XO_GAME = Object.assign({}, XO_GAME, row); renderXo(); return; }
+  }
+  var r = await sb.from('xo_games').insert(row).select().maybeSingle();
+  if(r.error){
+    $('xoTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message;
+    return;
+  }
+  XO_GAME = r.data;
+  renderXo();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest('[data-xo]');
+  if(c){ xoPlay(Number(c.getAttribute('data-xo'))); return; }
+});
+
+$('tabXo').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabXo').classList.add('on');
+  $('feedPanel').style.display = 'none';
+  $('chatPanel').style.display = 'none';
+  $('chessPanel').style.display = 'none';
+  $('xoPanel').style.display = 'block';
+  if(!XO_GAME){ xoLoad(); } else { renderXo(); }
+  paintXoBadge();
+});
+$('xoNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة إكس أو جديدة؟', function(){ xoNewGame(); });
+});
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
 if('serviceWorker' in navigator){
