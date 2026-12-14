@@ -213,6 +213,13 @@
     .xo-score b{color:#f3eef0}
     .xo-actions button{color:#b3a9ae;border-color:#342d30}
   }
+  @media (max-width: 430px){
+    .top-in{gap:8px;padding:9px 10px}
+    .brand{font-size:16px}
+    .tabs{gap:2px;padding:3px}
+    .tab{padding:6px 8px;font-size:12px;white-space:nowrap}
+    .badge{margin-inline-start:3px;min-width:15px;line-height:15px;font-size:10px}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -586,8 +593,9 @@ async function editPost(pid){
   renderFeed();
 }
 
-function askConfirm(text, onYes){
+function askConfirm(text, onYes, yesLabel){
   $('confirmText').textContent = text;
+  $('confirmYes').textContent = yesLabel || 'احذف';
   $('confirmBox').classList.add('on');
   $('confirmYes').onclick = function(){ $('confirmBox').classList.remove('on'); onYes(); };
   $('confirmNo').onclick = function(){ $('confirmBox').classList.remove('on'); };
@@ -1746,7 +1754,7 @@ $('tabXo').addEventListener('click', function(){
   paintXoBadge();
 });
 $('xoNew').addEventListener('click', function(){
-  askConfirm('نبدأ لعبة إكس أو جديدة؟', function(){ xoNewGame(); });
+  askConfirm('نبدأ لعبة إكس أو جديدة؟', function(){ xoNewGame(); }, 'ابدأ');
 });
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
