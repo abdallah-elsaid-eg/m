@@ -2428,7 +2428,7 @@ function renderDom(){
   $('domScoreP1').textContent = arNum(DOM.wins_p1 || 0);
   $('domScoreP2').textContent = arNum(DOM.wins_p2 || 0);
   $('domStock').textContent = 'في السحب: ' + arNum(domSet(DOM.stock).length);
-  $('domOther').textContent = domNameOfSlot(mySlot === 1 ? 2 : 1) + ' عندها ' + arNum(domOtherHand().length);
+  $('domOther').textContent = 'مع ' + domNameOfSlot(mySlot === 1 ? 2 : 1) + ': ' + arNum(domOtherHand().length) + ' بلاطة';
 
   var chain = domChainList();
   $('domChain').innerHTML = chain.length
@@ -2636,4 +2636,4 @@ if(window.caches && caches.keys){
 })();
 </script>
 </body>
-  </html>
+      </html>
