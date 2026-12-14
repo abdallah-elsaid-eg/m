@@ -1814,6 +1814,13 @@ var C4 = null, C4_BUSY = false;
 var C4_ROWS = 6, C4_COLS = 7;
 var C4_DIRS = [[0,1],[1,0],[1,1],[1,-1]];
 function c4Empty(){ var out=''; for(var i=0;i<42;i++){ out += '.'; } return out; }
+var C4_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel'];
+/* كل ضغطة على تاب تخفي كل البانلات الأول، وكل هاندلر بيوري بتاعه */
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('.tab') : null;
+  if(!t) return;
+  C4_PANELS.forEach(function(id){ var el = $(id); if(el) el.style.display = 'none'; });
+}, true);
 
 function c4MySlot(){ return me === C4.p1 ? 1 : 2; }
 function c4NameOfSlot(slot){ return nameOf(slot === 1 ? C4.p1 : C4.p2); }
