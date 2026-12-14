@@ -1,5 +1,5 @@
 /* قشرة التطبيق بس: مفيش أي كاش لصور أو لطلبات الباك-إند */
-var CACHE = 'mem-shell-v2';
+var CACHE = 'mem-shell-v3';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(e){
