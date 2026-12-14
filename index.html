@@ -231,19 +231,21 @@
   .c4-score b{display:block;font-size:18px;color:var(--ink);margin-top:2px}
   .c4-score.p1 b{color:var(--accent)}
   .c4-score.p2 b{color:#8e7cc3}
-  .c4-board{direction:ltr;position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#efe7e2;border-radius:16px;padding:6px;touch-action:manipulation}
-  .c4-cell{aspect-ratio:1/1;border:0;border-radius:50%;background:#fff;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1px 3px rgba(0,0,0,.10);appearance:none;-webkit-appearance:none}
-  .c4-cell.p1{background:var(--accent)}
-  .c4-cell.p2{background:#8e7cc3}
-  .c4-cell.win{box-shadow:0 0 0 3px #e0b13a inset}
+  .c4-board{direction:ltr;position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#dccfc4;border-radius:18px;padding:7px;touch-action:manipulation}
+  .c4-cell{aspect-ratio:1/1;border:0;border-radius:50%;background:#c9bab0;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 2px 4px rgba(0,0,0,.22);appearance:none;-webkit-appearance:none}
+  .c4-cell.p1{background:#d93b3b;box-shadow:inset 0 -3px 6px rgba(0,0,0,.22), inset 0 2px 3px rgba(255,255,255,.35)}
+  .c4-cell.p2{background:#2f6fd0;box-shadow:inset 0 -3px 6px rgba(0,0,0,.22), inset 0 2px 3px rgba(255,255,255,.35)}
+  .c4-cell.win{box-shadow:0 0 0 3px #f4c430, inset 0 -3px 6px rgba(0,0,0,.2)}
   .c4-line{position:absolute;height:6px;border-radius:3px;background:#e0b13a;transform-origin:0 50%;pointer-events:none;opacity:0;transition:opacity .18s;z-index:2}
   .c4-line.on{opacity:.95}
   .c4-actions{display:flex;gap:8px;margin-top:12px}
   .c4-actions button{flex:1;border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px;font:inherit;font-size:13.5px;color:#6d666a;cursor:pointer}
   .c4-over{margin-top:10px;text-align:center;font-size:12.5px;color:var(--muted)}
   @media (prefers-color-scheme: dark){
-    .c4-board{background:#231f22}
-    .c4-cell{background:#2f282c;box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+    .c4-board{background:#1d191b}
+    .c4-cell{background:#2b2429;box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+    .c4-cell.p1{background:#e04545}
+    .c4-cell.p2{background:#3f80e0}
     .c4-score{background:#2a2427}
     .c4-score b{color:#f3eef0}
     .c4-actions button{color:#b3a9ae;border-color:#342d30}
@@ -1713,7 +1715,7 @@ function renderXo(){
   $('xoTurn').textContent = line;
   $('xoTurn').className = cls2;
   $('xoOver').hidden = XO_GAME.status === 'active';
-  $('xoOver').textContent = XO_GAME.status === 'active' ? '' : 'اضغط «لعبة جديدة» نلعب تاني';
+  $('xoOver').textContent = XO_GAME.status === 'active' ? '' : 'اضغط على لعبة جديدة تلعب تاني';
   paintXoLine(wl);
   paintXoBadge();
 }
@@ -1904,7 +1906,7 @@ function renderC4(){
   $('c4Turn').textContent = line;
   $('c4Turn').className = cls2;
   $('c4Over').hidden = C4.status === 'active';
-  $('c4Over').textContent = C4.status === 'active' ? '' : 'اضغط «لعبة جديدة» نلعب تاني';
+  $('c4Over').textContent = C4.status === 'active' ? '' : 'اضغط على لعبة جديدة تلعب تاني';
   paintC4Line(wl);
   paintC4Badge();
 }
