@@ -475,7 +475,14 @@ body.story-open{overflow:hidden}
     url:  'https://lnujoonifbclwmbozpra.supabase.co',
     key:  'sb_publishable_uXVj2yy1XdKo9UaucNTLSA_nPo3IYza'
   };
-  var sb = window.supabase.createClient(CFG.url, CFG.key);
+  var sb = window.supabase.createClient(CFG.url, CFG.key, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      flowType: 'implicit'
+    }
+  });
   var BUCKET = 'photos';
   var session = null;
   var profile = null;
@@ -935,9 +942,36 @@ var commentsByMemory = {};
     } else if(session){ hideGate(); await afterLogin(); }
     else { showGate(); }
 
-    sb.auth.onAuthStateChange(function(_e, s){
-      if(!s){ session = null; showGate(); }
+    sb.auth.onAuthStateChange(function(ev, s){
+      if(s){ session = s; return; }
+      if(ev === 'SIGNED_OUT'){ session = null; showGate(); }
     });
+
+    var resuming = false;
+    async function resumeSession(){
+      if(resuming) return;
+      resuming = true;
+      try {
+        var r = await sb.auth.getSession();
+        var s = r && r.data ? r.data.session : null;
+        if(!s){
+          var rr = await sb.auth.refreshSession();
+          s = rr && rr.data ? rr.data.session : null;
+        }
+        if(s){
+          session = s;
+          if(document.body.classList.contains('gate-open') && !document.body.classList.contains('reset-open')){
+            hideGate();
+            await afterLogin();
+          }
+        }
+      } catch(e) {} finally { resuming = false; }
+    }
+    document.addEventListener('visibilitychange', function(){
+      if(document.visibilityState === 'visible') resumeSession();
+    });
+    window.addEventListener('focus', function(){ resumeSession(); });
+    window.addEventListener('online', function(){ resumeSession(); });
   })();
 </script>
 <script>
