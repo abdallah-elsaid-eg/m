@@ -96,6 +96,60 @@
   .prof-pw h4{font-size:13.5px;margin:0 0 10px;color:#5c5459}
   .prof-link{display:block;margin:16px auto 0;border:0;background:transparent;color:#6d666a;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
   .prof-status{text-align:center;color:var(--muted);font-size:13px;margin:0 0 12px}
+  .imgs{display:grid;gap:4px;margin-top:10px;border-radius:14px;overflow:hidden}
+  .imgs.one{grid-template-columns:1fr}
+  .imgs.two{grid-template-columns:1fr 1fr}
+  .imgs.many{grid-template-columns:1fr 1fr 1fr}
+  .imgs img{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:1/1;background:#eee}
+  .imgs.one img{aspect-ratio:auto;max-height:420px}
+  .imgph{aspect-ratio:1/1;background:#f0ecea}
+  .thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .thumbs .t{position:relative;width:62px;height:62px;border-radius:10px;overflow:hidden}
+  .thumbs .t img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumbs .t button{position:absolute;top:2px;inset-inline-end:2px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:19px;height:19px;font-size:11px;line-height:1;cursor:pointer}
+  .post-mine{display:flex;gap:2px;margin-inline-start:auto}
+  .post-mine button{border:0;background:transparent;color:#8b8489;font:inherit;font-size:12px;cursor:pointer;padding:4px 6px}
+  .edit-area{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14.5px;min-height:70px;margin-top:9px;outline:none;resize:vertical}
+  .reply-bar{display:none;align-items:center;gap:8px;padding:8px 10px;background:#f7f4f2;border-top:1px solid var(--line);font-size:12.5px;color:#6d666a}
+  .reply-bar.on{display:flex}
+  .reply-bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .reply-bar .x{border:0;background:transparent;font-size:15px;color:#8b8489;cursor:pointer}
+  .msg .quote{font-size:12px;opacity:.85;border-inline-start:3px solid currentColor;padding-inline-start:6px;margin-bottom:5px;line-height:1.4;max-height:38px;overflow:hidden}
+  .msg img.chatimg{max-width:100%;border-radius:12px;display:block;margin-top:4px}
+  .msg .re{border:0;background:transparent;color:inherit;opacity:.75;font:inherit;font-size:10.5px;cursor:pointer;margin-inline-start:6px;padding:0}
+  .chat-in .att{border:0;background:transparent;font-size:19px;cursor:pointer;padding:0 4px;color:#8b8489}
+  .confirm{position:fixed;inset:0;background:rgba(30,25,28,.45);z-index:70;display:none;align-items:center;justify-content:center;padding:22px}
+  .confirm.on{display:flex}
+  .confirm-card{background:#fff;border-radius:18px;padding:20px;max-width:320px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  .confirm-card p{font-size:14.5px;line-height:1.6;margin:0 0 16px;color:#221d1f}
+  .confirm-actions{display:flex;gap:10px}
+  .confirm-actions button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+  #confirmYes{background:#b0304d;color:#fff}
+  #confirmNo{background:#f3f0ee;color:#5c5459}
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#151213; --card:#211c1e; --ink:#f3eef0; --muted:#a89ea3; --accent:#e2607f; --accent-soft:#3b2129; --line:#342d30; }
+    .top{background:rgba(21,18,19,.94)}
+    .tabs{background:#2a2427}
+    .tab{color:#b3a9ae}
+    .tab.on{background:var(--accent-soft);color:#f0a9bd}
+    .composer textarea,.cmt-in input,.chat-in input,.bubble,.edit-area,.prof-in,#uplPanel input{background:#2a2427;color:var(--ink);border-color:var(--line)}
+    .chat-body{background:#191517}
+    .chat-in,.chat-head{background:var(--card);border-color:var(--line)}
+    .hers{background:#2a2427;border-color:#3a3235}
+    .mine{background:var(--accent)}
+    .reply-bar{background:#241f21;border-color:var(--line)}
+    .thumbs .t button{background:rgba(0,0,0,.75)}
+    .confirm-card,.prof-card,.gate-card{background:var(--card)}
+    #confirmNo{background:#2a2427;color:#d6ccd1}
+    .prof-close{background:#2a2427;color:#d6ccd1}
+    .gate-card input{background:#2a2427;color:var(--ink);border-color:var(--line)}
+    .imgph{background:#2a2427}
+    .act.loved{background:var(--accent-soft)}
+    .act.loved:active{background:#4a2733}
+    .counts,.when,.prof-msg,.empty{color:var(--muted)}
+    .act,.post-mine button,.prof-link{color:#b3a9ae}
+    .upl button{background:#2a2427;color:#d6ccd1;border-color:var(--line)}
+  }
   /* gate */
   .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;align-items:center;justify-content:center;padding:22px}
   body.gate-open .gate{display:flex}
@@ -126,11 +180,14 @@
     <div class="card composer">
       <div class="av me" id="myAv">ع</div>
       <textarea id="postBody" rows="1" placeholder="اكتب حاجة…"></textarea>
+      <button class="att" id="postPick" type="button" aria-label="ضيف صور"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h2.3l1.4-2.1h8.6l1.4 2.1H20a1.4 1.4 0 0 1 1.4 1.4v8A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18v-8A1.4 1.4 0 0 1 4 8.6Z"/><circle cx="12" cy="13.6" r="3.2"/></svg></button>
       <button class="send" id="postBtn" type="button" disabled>انشر</button>
+      <input type="file" id="postFiles" accept="image/*" multiple hidden>
+      <div class="thumbs" id="postThumbs"></div>
     </div>
     <div class="card" id="uploadCard">
       <div class="upl">
-        <button type="button" id="pickBtn">📷 صورة أو فيديو</button>
+        <button type="button" id="pickBtn">صورة أو فيديو</button>
         <span class="state" id="uplState"></span>
       </div>
       <div id="uplPanel">
@@ -155,13 +212,26 @@
         </div>
       </div>
       <div class="chat-body" id="chatBody"></div>
+      <div class="reply-bar" id="replyBar"><span id="replyText"></span><button class="x" id="replyCancel" type="button">✕</button></div>
       <div class="chat-in">
+        <button class="att" id="chatPick" type="button" aria-label="ابعت صورة"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h2.3l1.4-2.1h8.6l1.4 2.1H20a1.4 1.4 0 0 1 1.4 1.4v8A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18v-8A1.4 1.4 0 0 1 4 8.6Z"/><circle cx="12" cy="13.6" r="3.2"/></svg></button>
         <input id="chatInput" placeholder="اكتب رسالة…" autocomplete="off">
         <button class="send" id="chatBtn" type="button">➤</button>
+        <input type="file" id="chatFile" accept="image/*" hidden>
       </div>
     </div>
   </section>
 </main>
+
+<div class="confirm" id="confirmBox">
+  <div class="confirm-card">
+    <p id="confirmText"></p>
+    <div class="confirm-actions">
+      <button id="confirmYes" type="button">احذف</button>
+      <button id="confirmNo" type="button">إلغاء</button>
+    </div>
+  </div>
+</div>
 
 <div class="prof" id="profPanel">
   <div class="prof-card">
@@ -209,6 +279,7 @@ var NAMES = {}; NAMES[ME_ID] = 'عبدالله'; NAMES[HER_ID] = 'منة';
 
 var session = null, me = null, posts = [], loves = [], comments = [], msgs = [], memories = [];
 var profiles = {}, avatars = {}, profTarget = null;
+var postImages = [], pendingPostImages = [], editingPost = null, replyTo = null, pendingChatImage = null;
 var chatOpen = false, seenTick = null;
 
 function $(id){ return document.getElementById(id); }
@@ -287,7 +358,8 @@ async function boot(){
   $('myAv').textContent = initial(me);
   $('myAv').className = 'av ' + avClass(me);
   var other = isMe(me) ? HER_ID : ME_ID;
-  await Promise.all([loadProfiles(), loadMemories(), loadPosts(), loadLoves(), loadComments(), loadMessages()]);
+  await Promise.all([loadProfiles(), loadMemories(), loadPosts(), loadLoves(), loadComments(), loadMessages(), loadPostImages()]);
+  await hydrateImages();
   await hydrateAvatars();
   paintStaticAvatars();
   renderFeed(); renderChat(); refreshTimes();
@@ -309,6 +381,10 @@ async function loadPosts(){
 async function loadLoves(){
   var r = await sb.from('post_loves').select('*');
   loves = r.data || [];
+}
+async function loadPostImages(){
+  var r = await sb.from('post_images').select('*').order('position', { ascending:true });
+  postImages = r.data || [];
 }
 async function loadComments(){
   var r = await sb.from('post_comments').select('*').order('created_at', { ascending:true });
@@ -352,18 +428,73 @@ async function addComment(pid, input){
 
 async function publishPost(){
   var ta = $('postBody'), body = ta.value.trim();
-  if(!body) return;
-  $('postBtn').disabled = true;
-  var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
-  $('postBtn').disabled = true;
-  if(!r.error){
+  if(!body && !pendingPostImages.length) return;
+  var btn = $('postBtn');
+  btn.disabled = true;
+  try{
+    var keys = [];
+    for(var i=0;i<pendingPostImages.length;i++){
+      btn.textContent = 'برفع ' + arNum(i+1) + '/' + arNum(pendingPostImages.length);
+      keys.push(await uploadImage(pendingPostImages[i]));
+    }
+    var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
+    if(r.error) throw r.error;
+    var post = r.data;
+    for(var j=0;j<keys.length;j++){
+      var pr = await sb.from('post_images').insert({ post_id:post.id, path:keys[j], position:j }).select().maybeSingle();
+      if(pr.data) postImages.push(pr.data);
+    }
     ta.value = ''; ta.style.height = 'auto';
-    if(r.data){ posts.unshift(r.data); }
-    else { await loadPosts(); }
+    pendingPostImages = []; paintThumbs();
+    posts.unshift(post);
     renderFeed(); refreshTimes();
-  } else {
-    alert('مش قدرت أنشر: ' + (r.error.message || ''));
+  }catch(e){
+    alert('مش قدرت أنشر: ' + (e.message || e));
+  }finally{
+    btn.textContent = 'انشر';
+    btn.disabled = !($('postBody').value.trim() || pendingPostImages.length);
   }
+}
+
+function paintThumbs(){
+  var box = $('postThumbs');
+  box.innerHTML = pendingPostImages.map(function(f, i){
+    return '<div class="t"><img src="' + esc(URL.createObjectURL(f)) + '" alt=""><button data-rmimg="' + i + '" type="button">✕</button></div>';
+  }).join('');
+  $('postBtn').disabled = !($('postBody').value.trim() || pendingPostImages.length);
+}
+
+async function editPost(pid){
+  var ta = $('editArea');
+  if(!ta) return;
+  var body = ta.value.trim();
+  var r = await sb.from('posts').update({ body:body, edited_at:new Date().toISOString() }).eq('id', pid);
+  if(r.error){ alert('مش قدرت أعدّل: ' + r.error.message); return; }
+  var p = posts.find(function(x){ return x.id === pid; });
+  if(p){ p.body = body; p.edited_at = new Date().toISOString(); }
+  editingPost = null;
+  renderFeed();
+}
+
+function askConfirm(text, onYes){
+  $('confirmText').textContent = text;
+  $('confirmBox').classList.add('on');
+  $('confirmYes').onclick = function(){ $('confirmBox').classList.remove('on'); onYes(); };
+  $('confirmNo').onclick = function(){ $('confirmBox').classList.remove('on'); };
+}
+
+async function deletePost(pid){
+  askConfirm('متأكد إنك عايز تحذف البوست؟ الحذف نهائي.', function(){ doDeletePost(pid); });
+}
+
+async function doDeletePost(pid){
+  var r = await sb.from('posts').delete().eq('id', pid);
+  if(r.error){ alert('مش قدرت أحذف: ' + r.error.message); return; }
+  posts = posts.filter(function(x){ return x.id !== pid; });
+  postImages = postImages.filter(function(x){ return x.post_id !== pid; });
+  comments = comments.filter(function(x){ return x.post_id !== pid; });
+  loves = loves.filter(function(x){ return x.post_id !== pid; });
+  renderFeed();
 }
 
 /* ---------- الرسم ---------- */
@@ -387,24 +518,48 @@ function mediaUrl(m){
   return p.data ? p.data.publicUrl : '';
 }
 
+function postImagesHtml(p){
+  var imgs = postImages.filter(function(i){ return i.post_id === p.id; });
+  if(!imgs.length) return '';
+  var cls = imgs.length === 1 ? 'one' : (imgs.length === 2 ? 'two' : 'many');
+  return '<div class="imgs ' + cls + '">' + imgs.map(function(i){
+    var u = signedCache[i.path];
+    return u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<div class="imgph"></div>';
+  }).join('') + '</div>';
+}
+
 function postCard(p){
   var ls = lovesFor(p.id), cs = commentsFor(p.id);
   var mine = ls.some(function(l){ return l.user_id === me; });
-  var loveLine = ls.length ? '<span>❤️ ' + ls.length + ' لاڤ</span>' : '<span></span>';
-  var cmtLine = cs.length ? '<span>' + cs.length + (cs.length === 1 ? ' تعليق' : ' تعليق') + '</span>' : '<span></span>';
+  var isMine = (p.author === me);
+  var counts = '<div class="counts">' +
+      '<span>' + (ls.length ? '❤️ ' + arNum(ls.length) + ' لاڤ' : '') + '</span>' +
+      '<span>' + (cs.length ? arNum(cs.length) + ' تعليق' : 'بدون تعليقات') + '</span>' +
+    '</div>';
   var cmts = cs.map(function(c){
     return '<div class="cmt">' + avatarHtml(c.author, avClass(c.author) + ' small') +
       '<div class="bubble"><b>' + esc(nameOf(c.author)) + '</b>' + esc(c.body) + '</div></div>';
   }).join('');
+  var ownerActions = isMine ? '<div class="post-mine">' +
+      '<button data-edit="' + esc(p.id) + '" type="button">تعديل</button>' +
+      '<button data-del="' + esc(p.id) + '" type="button">حذف</button></div>' : '';
+  var bodyBlock;
+  if(editingPost === p.id){
+    bodyBlock = '<textarea class="edit-area" id="editArea">' + esc(p.body) + '</textarea>' +
+      '<div class="bar"><button class="act" data-saveedit="' + esc(p.id) + '" type="button">حفظ</button>' +
+      '<button class="act" data-canceledit="1" type="button">إلغاء</button></div>';
+  } else {
+    bodyBlock = '<div class="body">' + esc(p.body) + '</div>';
+  }
   return '<div class="card" data-post="' + esc(p.id) + '">' +
     '<div class="post-head">' + avatarHtml(p.author) +
       '<div><div class="who">' + esc(nameOf(p.author)) + '</div>' +
-      '<div class="when" data-rel="' + esc(p.created_at) + '">' + esc(relTime(p.created_at)) + '</div></div></div>' +
-    '<div class="body">' + esc(p.body) + '</div>' +
-    '<div class="counts">' + loveLine + cmtLine + '</div>' +
+      '<div class="when"><span data-rel="' + esc(p.created_at) + '">' + esc(relTime(p.created_at)) + '</span>' +
+      (p.edited_at ? ' · اتعدّل' : '') + '</div></div>' + ownerActions + '</div>' +
+    bodyBlock + postImagesHtml(p) + counts +
     '<div class="bar">' +
       '<button class="act ' + (mine?'loved':'') + '" data-love="' + esc(p.id) + '">' + (mine?'❤️':'🤍') + ' لاڤ</button>' +
-      '<button class="act" data-cfocus="' + esc(p.id) + '">💬 تعليق</button>' +
+      '<button class="act" data-cfocus="' + esc(p.id) + '">تعليق</button>' +
     '</div>' +
     '<div class="cmts">' + cmts +
       '<div class="cmt-in">' + avatarHtml(me, avClass(me) + ' small') +
@@ -425,14 +580,23 @@ function renderFeed(){
 }
 
 /* ---------- الشات ---------- */
+function msgById(id){ return msgs.find(function(x){ return x.id === id; }); }
+
 function renderChat(){
   var other = isMe(me) ? HER_ID : ME_ID;
   var html = msgs.map(function(m){
     var mine = m.sender === me;
-    var tick = '';
-    if(mine) tick = '<span>' + (m.read_at ? '✓✓' : '✓') + '</span>';
-    return '<div class="msg ' + (mine?'mine':'hers') + '">' + esc(m.body) +
-      '<div class="meta"><span>' + clock(m.created_at) + '</span>' + tick + '</div></div>';
+    var tick = mine ? '<span>' + (m.read_at ? '✓✓' : '✓') + '</span>' : '';
+    var q = '';
+    if(m.reply_to){
+      var o = msgById(m.reply_to);
+      if(o) q = '<div class="quote">' + esc(nameOf(o.sender)) + ': ' + esc((o.body || 'صورة').slice(0, 70)) + '</div>';
+    }
+    var img = (m.image_path && signedCache[m.image_path]) ? '<img class="chatimg" src="' + esc(signedCache[m.image_path]) + '" alt="">' : '';
+    return '<div class="msg ' + (mine?'mine':'hers') + '" data-msg="' + esc(m.id) + '">' + q +
+      (m.body ? esc(m.body) : '') + img +
+      '<div class="meta"><span>' + clock(m.created_at) + '</span>' + tick +
+      '<button class="re" data-reply="' + esc(m.id) + '" type="button">رد</button></div></div>';
   }).join('');
   $('chatBody').innerHTML = html || '<div class="empty">ابدأ الكلام…</div>';
   $('chatBody').scrollTop = $('chatBody').scrollHeight;
@@ -454,11 +618,35 @@ function paintBadge(){
 }
 async function sendMsg(){
   var inp = $('chatInput'), body = inp.value.trim();
-  if(!body) return;
-  inp.value = '';
-  var r = await sb.from('messages').insert({ sender:me, body:body }).select().maybeSingle();
-  if(r.error){ inp.value = body; alert('مش قدرت أبعت: ' + (r.error.message||'')); return; }
-  if(r.data){ msgs.push(r.data); renderChat(); }
+  if(!body && !pendingChatImage) return;
+  var payload = { sender:me, body:body };
+  if(replyTo) payload.reply_to = replyTo;
+  var keep = pendingChatImage;
+  pendingChatImage = null;
+  try{
+    if(keep) payload.image_path = await uploadImage(keep);
+    var r = await sb.from('messages').insert(payload).select().maybeSingle();
+    if(r.error) throw r.error;
+    inp.value = '';
+    if(r.data){ msgs.push(r.data); renderChat(); }
+    clearReply();
+  }catch(e){
+    inp.value = body;
+    pendingChatImage = keep;
+    alert('مش قدرت أبعت: ' + (e.message || e));
+  }
+}
+
+function setReply(mid){
+  replyTo = mid;
+  var o = msgById(mid);
+  $('replyText').textContent = 'بترد على ' + (o ? nameOf(o.sender) : '') + ': ' + (o ? (o.body || 'صورة').slice(0, 40) : '');
+  $('replyBar').classList.add('on');
+}
+function clearReply(){
+  replyTo = null;
+  $('replyBar').classList.remove('on');
+  $('replyText').textContent = '';
 }
 async function markRead(){
   var other = isMe(me) ? HER_ID : ME_ID;
@@ -487,7 +675,7 @@ $('tabChat').addEventListener('click', function(){
 /* ---------- أحداث ---------- */
 $('postBody').addEventListener('input', function(){
   this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 160) + 'px';
-  $('postBtn').disabled = !this.value.trim();
+  $('postBtn').disabled = !(this.value.trim() || pendingPostImages.length);
 });
 $('postBtn').addEventListener('click', publishPost);
 $('chatBtn').addEventListener('click', sendMsg);
@@ -498,7 +686,37 @@ document.addEventListener('click', function(e){
   if(t){ toggleLove(t.getAttribute('data-love')); return; }
   var f = e.target.closest('[data-cfocus]');
   if(f){ var pid = f.getAttribute('data-cfocus'); var inp = document.querySelector('[data-cinput="' + pid + '"]'); if(inp) inp.focus(); return; }
+  var ed = e.target.closest('[data-edit]');
+  if(ed){ editingPost = ed.getAttribute('data-edit'); renderFeed(); var ta = $('editArea'); if(ta) ta.focus(); return; }
+  var sv = e.target.closest('[data-saveedit]');
+  if(sv){ editPost(sv.getAttribute('data-saveedit')); return; }
+  var cn = e.target.closest('[data-canceledit]');
+  if(cn){ editingPost = null; renderFeed(); return; }
+  var dl = e.target.closest('[data-del]');
+  if(dl){ deletePost(dl.getAttribute('data-del')); return; }
+  var rm = e.target.closest('[data-rmimg]');
+  if(rm){ pendingPostImages.splice(Number(rm.getAttribute('data-rmimg')), 1); paintThumbs(); return; }
+  var rp = e.target.closest('[data-reply]');
+  if(rp){ setReply(rp.getAttribute('data-reply')); $('chatInput').focus(); return; }
 });
+
+$('postPick').addEventListener('click', function(){ $('postFiles').click(); });
+$('postFiles').addEventListener('change', function(){
+  var fs = Array.prototype.slice.call(this.files || []);
+  pendingPostImages = pendingPostImages.concat(fs).slice(0, 6);
+  this.value = '';
+  paintThumbs();
+});
+$('chatPick').addEventListener('click', function(){ $('chatFile').click(); });
+$('chatFile').addEventListener('change', function(){
+  var f = this.files && this.files[0];
+  this.value = '';
+  if(!f) return;
+  pendingChatImage = f;
+  $('chatInput').value = $('chatInput').value || '';
+  $('chatInput').placeholder = 'صورة جاهزة للإرسال — اضغط ➤';
+});
+$('replyCancel').addEventListener('click', clearReply);
 document.addEventListener('keydown', function(e){
   if(e.key !== 'Enter') return;
   var inp = e.target.closest('[data-cinput]');
@@ -516,6 +734,9 @@ function subscribe(){
     })
     .on('postgres_changes', { event:'*', schema:'public', table:'post_comments' }, async function(){
       await loadComments(); renderFeed();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'post_images' }, async function(){
+      await loadPostImages(); await hydrateImages(); renderFeed();
     })
     .subscribe();
   sb.channel('chat')
@@ -537,6 +758,28 @@ async function signUrl(action, key){
   if(!r.ok) throw new Error('sign ' + r.status);
   var j = await r.json();
   return j.url;
+}
+
+async function uploadImage(file){
+  var blob = await compressImage(file);
+  var key = 'm/' + crypto.randomUUID() + '.jpg';
+  var url = await signUrl('put', key);
+  var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type':'image/jpeg' } });
+  if(!put.ok) throw new Error('upload ' + put.status);
+  signedCache[key] = URL.createObjectURL(blob);
+  return key;
+}
+
+async function hydrateImages(){
+  var paths = [];
+  postImages.forEach(function(i){ paths.push(i.path); });
+  msgs.forEach(function(m){ if(m.image_path) paths.push(m.image_path); });
+  var todo = paths.filter(function(pth){ return pth && !signedCache[pth]; });
+  if(!todo.length) return;
+  for(var i=0;i<todo.length;i++){
+    try{ signedCache[todo[i]] = await signUrl('get', todo[i]); }catch(e){}
+  }
+  renderFeed(); renderChat();
 }
 
 async function compressImage(file){
