@@ -145,6 +145,25 @@
   .chat-in .att{flex:0 0 auto;width:36px;height:36px;border:0;background:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:var(--c-muted)}
   .chat-in .att:active{background:var(--field)}
   .chat-in .send{flex:0 0 auto;width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 3px 9px var(--bub-me-sh)}
+  /* شريط الرسالة + صندوق الإرسال فوق كل لعبة */
+  .gchat{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
+  .gchat-msg{
+    display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:9px 12px;min-height:48px;box-shadow:0 1px 2px rgba(23,17,19,.05);
+  }
+  .gchat-msg .av{width:28px;height:28px;font-size:11px;flex:0 0 auto}
+  .gchat-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .gchat-nm{font-size:11px;font-weight:800;color:var(--accent);line-height:1.2}
+  .gchat-bd{font-size:13.5px;line-height:1.45;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gchat-tm{font-size:10.5px;color:var(--muted);flex:0 0 auto;align-self:flex-end;line-height:1.4}
+  .gchat-in{display:flex;gap:7px;align-items:center}
+  .gchat-in input{
+    flex:1 1 auto;min-width:0;border:1px solid var(--line);background:var(--field);color:var(--ink);
+    border-radius:999px;padding:11px 15px;font:inherit;font-size:14px;outline:none;
+  }
+  .gchat-in input:focus{box-shadow:inset 0 0 0 1.5px rgba(226,96,127,.45)}
+  .gchat-in .send{flex:0 0 auto;width:42px;height:42px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 3px 9px var(--bub-me-sh)}
+  .gchat-in .send[disabled]{opacity:.5;box-shadow:none}
   .av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
   .hdr-av{width:34px;height:34px;border-radius:50%;border:0;padding:0;overflow:hidden;cursor:pointer;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
   .prof{position:fixed;inset:0;background:rgba(30,25,28,.45);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:0}
@@ -1325,9 +1344,9 @@ function dayLabel(iso){
   if(diff < 7) return wd;
   return wd + ' ' + arNum(d.getDate()) + '/' + arNum(d.getMonth() + 1);
 }
-function renderChat(){
+function renderChat(forceBottom){
   var body = $('chatBody');
-  var near = !chatRendered || (body.scrollHeight - body.scrollTop - body.clientHeight) < 90;
+  var near = !!forceBottom || !chatRendered || !chatOpen || (body.scrollHeight - body.scrollTop - body.clientHeight) < 90;
   var lastDay = null, lastSender = null, html = '';
   msgs.forEach(function(m){
     var dk = dayKey(m.created_at);
@@ -1352,9 +1371,74 @@ function renderChat(){
   });
   body.innerHTML = html || '<div class="empty">لسه مفيش كلام — ابدأ من هنا.</div>';
   if(near) body.scrollTop = body.scrollHeight;
+  /* الصور بتوصل بعد الرسم فبتزحّط المحتوى — نثبّت على الآخر طالما إحنا تحت */
+  if(near) Array.prototype.forEach.call(body.querySelectorAll('img'), function(im){
+    im.addEventListener('load', function(){ body.scrollTop = body.scrollHeight; });
+  });
   chatRendered = true;
   paintSeen();
   paintBadge();
+  if(!document.querySelector('.gchat')) buildGameChats(); else paintGameChat();
+}
+function chatToBottom(){
+  var b = $('chatBody');
+  if(!b) return;
+  b.scrollTop = b.scrollHeight;
+}
+
+/* ---------- شريط الرسالة + صندوق الإرسال فوق كل لعبة ---------- */
+var GAME_KEYS = ['chess','xo','c4','dm','dom','bg','ot'];
+function gchatHtml(){
+  return '<div class="gchat">' +
+    '<div class="gchat-msg"><div class="av her" data-gcav>م</div>' +
+      '<div class="gchat-tx"><div class="gchat-nm" data-gcnm>—</div><div class="gchat-bd" data-gcbd>لسه مفيش رسايل…</div></div>' +
+      '<div class="gchat-tm" data-gctm></div></div>' +
+    '<div class="gchat-in"><input data-gcin type="text" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send">' +
+      '<button class="send" data-gcsend type="button" aria-label="ابعت">➤</button></div>' +
+  '</div>';
+}
+function buildGameChats(){
+  GAME_KEYS.forEach(function(k){
+    var p = $(k + 'Panel');
+    if(!p || p.querySelector('.gchat')) return;
+    p.insertAdjacentHTML('afterbegin', gchatHtml());
+  });
+  paintGameChat();
+}
+function lastMsg(){
+  var best = null, bt = -Infinity;
+  msgs.forEach(function(m){
+    var t = new Date(m.created_at).getTime();
+    if(t >= bt){ bt = t; best = m; }
+  });
+  return best;
+}
+function paintGameChat(){
+  var m = lastMsg();
+  Array.prototype.forEach.call(document.querySelectorAll('.gchat'), function(g){
+    var av = g.querySelector('[data-gcav]'), nm = g.querySelector('[data-gcnm]');
+    var bd = g.querySelector('[data-gcbd]'), tm = g.querySelector('[data-gctm]');
+    if(!m){ nm.textContent = '—'; bd.textContent = 'لسه مفيش رسايل…'; tm.textContent = ''; av.className = 'av her'; av.textContent = 'م'; return; }
+    nm.textContent = nameOf(m.sender);
+    bd.textContent = m.body ? m.body : (m.image_path ? '📷 صورة' : '');
+    tm.textContent = clock(m.created_at);
+    av.className = 'av ' + avClass(m.sender);
+    av.innerHTML = avatars[m.sender] ? '<img src="' + esc(avatars[m.sender]) + '" alt="">' : initial(m.sender);
+  });
+}
+async function gchatSend(inp){
+  if(!inp) return;
+  var body = (inp.value || '').trim();
+  if(!body || !me) return;
+  inp.value = '';
+  try{
+    var r = await sb.from('messages').insert({ sender:me, body:body }).select().maybeSingle();
+    if(r.error) throw r.error;
+    if(r.data){ msgs.push(r.data); renderChat(); }
+  }catch(e){
+    inp.value = body;
+    alert('مش قدرت أبعت: ' + (e.message || e));
+  }
 }
 function paintSeen(){
   var other = isMe(me) ? HER_ID : ME_ID;
@@ -1424,7 +1508,11 @@ $('tabChat').addEventListener('click', function(){
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
   $('tabChat').classList.add('on');
   $('feedPanel').style.display = 'none'; $('chatPanel').style.display = 'block'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none'; $('c4Panel').style.display = 'none';
-  renderChat(); markRead(); paintXoBadge(); paintC4Badge();
+  renderChat(true); markRead(); paintXoBadge(); paintC4Badge();
+  chatToBottom();
+  requestAnimationFrame(chatToBottom);
+  setTimeout(chatToBottom, 90);
+  setTimeout(chatToBottom, 350);
 });
 
 /* ---------- أحداث ---------- */
@@ -1435,6 +1523,21 @@ $('postBody').addEventListener('input', function(){
 $('postBtn').addEventListener('click', publishPost);
 $('chatBtn').addEventListener('click', sendMsg);
 $('chatInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ sendMsg(); } });
+/* صندوق الإرسال اللي فوق الألعاب */
+document.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('[data-gcsend]') : null;
+  if(b){ gchatSend(b.parentNode.querySelector('[data-gcin]')); }
+});
+document.addEventListener('keydown', function(e){
+  var i = e.target.closest ? e.target.closest('[data-gcin]') : null;
+  if(i && e.key === 'Enter'){ e.preventDefault(); gchatSend(i); }
+});
+document.addEventListener('input', function(e){
+  var i = e.target.closest ? e.target.closest('[data-gcin]') : null;
+  if(!i) return;
+  var btn = i.parentNode.querySelector('[data-gcsend]');
+  if(btn) btn.disabled = !i.value.trim();
+});
 
 document.addEventListener('click', function(e){
   var t = e.target.closest('[data-love]');
