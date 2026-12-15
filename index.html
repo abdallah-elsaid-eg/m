@@ -309,6 +309,29 @@
   .ch-promo{display:flex;gap:8px;margin-top:10px;justify-content:center}
   .ch-promo button{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:26px;cursor:pointer}
   .ch-over{margin-top:10px;text-align:center;font-size:13px;color:var(--accent);font-weight:800}
+  /* ===== نسختا الرقعة 3D — ?v=a رخام · ?v=b نضيف (الافتراضي من غير أي تغيير) ===== */
+  html[data-cv="a"]{--marbleL:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.028 0.055' numOctaves='5' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.40  0 0 0 0 0.40  0 0 0 0 0.42  0 0 0 -2.4 0.95'/%3E%3C/filter%3E%3Crect width='120' height='120' fill='%23ffffff'/%3E%3Crect width='120' height='120' filter='url(%23f)' opacity='0.8'/%3E%3C/svg%3E");--marbleD:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.028 0.055' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.74  0 0 0 0 0.74  0 0 0 0 0.76  0 0 0 -2.4 0.95'/%3E%3C/filter%3E%3Crect width='120' height='120' fill='%23000000'/%3E%3Crect width='120' height='120' filter='url(%23f)' opacity='0.75'/%3E%3C/svg%3E")}
+  html[data-cv] .ch-stage{perspective:880px;perspective-origin:50% 16%;padding:6px 4px 26px}
+  html[data-cv] .ch-board{
+    transform:rotateX(20deg);transform-style:preserve-3d;padding:8px;border-radius:12px;
+    box-shadow:
+      0 1px 0 #262626,0 2px 0 #232323,0 3px 0 #202020,0 4px 0 #1d1d1d,
+      0 5px 0 #1a1a1a,0 6px 0 #171717,0 7px 0 #141414,0 8px 0 #111111,
+      0 9px 0 #0e0e0e,0 10px 0 #0b0b0b,0 11px 0 #080808,0 12px 0 #050505,
+      0 34px 44px -16px rgba(0,0,0,.78),
+      inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.16);
+  }
+  html[data-cv] .ch-board .sq{box-shadow:inset 0 0 0 1px rgba(0,0,0,.10),inset 0 -9px 11px -9px rgba(0,0,0,var(--dp,.12))}
+  html[data-cv] .ch-board .dk{box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 -9px 11px -9px rgba(0,0,0,var(--dp,.12))}
+  html[data-cv] .ch-board .pc{transform:translateZ(14px) scale(var(--sc,1))}
+  html[data-cv] .ch-board .lt .pc{filter:drop-shadow(0 5px 4px rgba(0,0,0,.5)) drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+  html[data-cv] .ch-board .dk .pc{filter:drop-shadow(0 5px 4px rgba(0,0,0,.62)) drop-shadow(0 0 1px rgba(255,255,255,.28))}
+  html[data-cv="a"] .ch-board{background-image:linear-gradient(150deg,#131313,#000 62%,#000)}
+  html[data-cv="a"] .ch-board .lt{background-color:#FFFFFF;background-image:var(--marbleL);background-size:96px 96px;background-blend-mode:multiply}
+  html[data-cv="a"] .ch-board .dk{background-color:#000000;background-image:var(--marbleD);background-size:96px 96px;background-blend-mode:screen}
+  html[data-cv="b"] .ch-board .lt{background:#FFFFFF}
+  html[data-cv="b"] .ch-board .dk{background:#000000}
+  html[data-cv="b"] .ch-board .pc .psvg g{filter:none}
   @media (prefers-color-scheme: dark){
     .ch-board{box-shadow:0 26px 38px -18px rgba(0,0,0,.8),0 10px 16px -8px rgba(0,0,0,.55),
                inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(0,0,0,.5)}
@@ -988,6 +1011,13 @@
 var CFG = { url:'https://lnujoonifbclwmbozpra.supabase.co', key:'sb_publishable_uXVj2yy1XdKo9UaucNTLSA_nPo3IYza' };
 var sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit' } });
 
+/* نسختا الرقعة — ?v=a رخام · ?v=b نضيف (من غير الباراميتر الشكل القديم زي ما هو) */
+(function(){
+  try{
+    var v = (new URLSearchParams(location.search).get('v') || '').toLowerCase();
+    if(v === 'a' || v === 'b') document.documentElement.setAttribute('data-cv', v);
+  }catch(e){}
+})();
 var ME_ID = '19309b4c-a449-4f16-841a-7e91f6b90d06';
 var HER_ID = 'cbd44376-cdf9-4a0a-ac0c-2a88c06d3706';
 var NAMES = {}; NAMES[ME_ID] = 'عبدالله'; NAMES[HER_ID] = 'منة';
@@ -2292,7 +2322,8 @@ function renderChess(anim){
     if(CH_SEL === i) cls += ' sel';
     if(CH_LEGAL.some(function(m){ return m.to === i; })) cls += (p ? ' cap' : ' dot');
     var sc = 0.9 + chRank(i) * 0.014;
-    html += '<button class="' + cls + '" data-sq="' + i + '" style="--sc:' + sc.toFixed(3) + '">' +
+    var dp = (0.05 + chRank(i) * 0.035).toFixed(3);
+    html += '<button class="' + cls + '" data-sq="' + i + '" style="--sc:' + sc.toFixed(3) + ';--dp:' + dp + '">' +
       (p ? '<span class="pc ' + p.c + '">' + pieceSvg(p.c, p.t) + '</span>' : '') +
       '</button>';
   }
