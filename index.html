@@ -310,7 +310,6 @@
   .ch-promo button{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:26px;cursor:pointer}
   .ch-over{margin-top:10px;text-align:center;font-size:13px;color:var(--accent);font-weight:800}
   /* ===== نسختا الرقعة 3D — ?v=a رخام · ?v=b نضيف (الافتراضي من غير أي تغيير) ===== */
-  html[data-cv="a"]{--marbleL:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.028 0.055' numOctaves='5' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.40  0 0 0 0 0.40  0 0 0 0 0.42  0 0 0 -2.4 0.95'/%3E%3C/filter%3E%3Crect width='120' height='120' fill='%23ffffff'/%3E%3Crect width='120' height='120' filter='url(%23f)' opacity='0.8'/%3E%3C/svg%3E");--marbleD:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.028 0.055' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.74  0 0 0 0 0.74  0 0 0 0 0.76  0 0 0 -2.4 0.95'/%3E%3C/filter%3E%3Crect width='120' height='120' fill='%23000000'/%3E%3Crect width='120' height='120' filter='url(%23f)' opacity='0.75'/%3E%3C/svg%3E")}
   html[data-cv] .ch-stage{perspective:880px;perspective-origin:50% 16%;padding:6px 4px 26px}
   html[data-cv] .ch-board{
     transform:rotateX(20deg);transform-style:preserve-3d;padding:8px;border-radius:12px;
@@ -327,8 +326,16 @@
   html[data-cv] .ch-board .lt .pc{filter:drop-shadow(0 5px 4px rgba(0,0,0,.5)) drop-shadow(0 1px 1px rgba(0,0,0,.35))}
   html[data-cv] .ch-board .dk .pc{filter:drop-shadow(0 5px 4px rgba(0,0,0,.62)) drop-shadow(0 0 1px rgba(255,255,255,.28))}
   html[data-cv="a"] .ch-board{background-image:linear-gradient(150deg,#131313,#000 62%,#000)}
-  html[data-cv="a"] .ch-board .lt{background-color:#FFFFFF;background-image:var(--marbleL);background-size:96px 96px;background-blend-mode:multiply}
-  html[data-cv="a"] .ch-board .dk{background-color:#000000;background-image:var(--marbleD);background-size:96px 96px;background-blend-mode:screen}
+  html[data-cv="a"] .ch-board .lt{background:#FFFFFF}
+  html[data-cv="a"] .ch-board .dk{background:#000000}
+  html[data-cv="a"] .ch-board::after{
+    content:"";position:absolute;inset:8px;border-radius:6px;pointer-events:none;transform:translateZ(0);
+    background-image:
+      repeating-linear-gradient(113deg,rgba(0,0,0,0) 0 18px,rgba(0,0,0,.16) 18px 19px,rgba(0,0,0,0) 19px 46px),
+      repeating-linear-gradient(99deg,rgba(0,0,0,0) 0 34px,rgba(0,0,0,.11) 34px 35px,rgba(0,0,0,0) 35px 78px),
+      repeating-linear-gradient(128deg,rgba(0,0,0,0) 0 52px,rgba(0,0,0,.07) 52px 53px,rgba(0,0,0,0) 53px 118px);
+    mix-blend-mode:multiply;opacity:.6;
+  }
   html[data-cv="b"] .ch-board .lt{background:#FFFFFF}
   html[data-cv="b"] .ch-board .dk{background:#000000}
   html[data-cv="b"] .ch-board .pc .psvg g{filter:none}
@@ -732,6 +739,18 @@
   <filter id="marbleB" x="-10%" y="-10%" width="120%" height="120%">
     <feTurbulence type="fractalNoise" baseFrequency="0.055 0.085" numOctaves="4" seed="11" result="noise"/>
     <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.72  0 0 0 0 0.72  0 0 0 0 0.72  0 0 0 -2.8 0.8" result="veins"/>
+    <feComposite in="veins" in2="SourceGraphic" operator="in" result="veinsMasked"/>
+    <feBlend in="SourceGraphic" in2="veinsMasked" mode="screen"/>
+  </filter>
+  <filter id="marbleWs" x="-12%" y="-12%" width="124%" height="124%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.085 0.135" numOctaves="3" seed="7" result="noise"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.40  0 0 0 0 0.40  0 0 0 0 0.42  0 0 0 -3.6 1.02" result="veins"/>
+    <feComposite in="veins" in2="SourceGraphic" operator="in" result="veinsMasked"/>
+    <feBlend in="SourceGraphic" in2="veinsMasked" mode="multiply"/>
+  </filter>
+  <filter id="marbleBs" x="-12%" y="-12%" width="124%" height="124%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.085 0.135" numOctaves="3" seed="11" result="noise"/>
+    <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.58  0 0 0 0 0.58  0 0 0 0 0.60  0 0 0 -3.8 1.0" result="veins"/>
     <feComposite in="veins" in2="SourceGraphic" operator="in" result="veinsMasked"/>
     <feBlend in="SourceGraphic" in2="veinsMasked" mode="screen"/>
   </filter>
@@ -2049,7 +2068,8 @@ var CB_PIECES = {
 function pieceSvg(c, t){
   var key = c + String(t).toUpperCase();
   var inner = CB_PIECES[key] || CB_PIECES['wP'];
-  var flt = c === 'w' ? 'marbleW' : 'marbleB';
+  var strong = document.documentElement.getAttribute('data-cv') === 'a';
+  var flt = strong ? (c === 'w' ? 'marbleWs' : 'marbleBs') : (c === 'w' ? 'marbleW' : 'marbleB');
   return '<svg class="psvg" viewBox="0 0 45 45"><g filter="url(#' + flt + ')">' + inner + '</g></svg>';
 }
 
