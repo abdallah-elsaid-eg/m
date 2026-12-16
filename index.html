@@ -4468,9 +4468,14 @@ applyLook(lookCacheGet());
       if(el && el.classList && !el.classList.contains('on')){ try{ el.click(); }catch(e){} }
     }
     if(y > 0){
-      window.scrollTo(0, y);
-      setTimeout(function(){ window.scrollTo(0, y); }, 350);
-      setTimeout(function(){ window.scrollTo(0, y); }, 900);
+      var tries = 0;
+      var go = function(){
+        var max = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+        window.scrollTo(0, Math.min(y, max));
+        tries++;
+        if(Math.abs(window.scrollY - y) > 8 && tries < 8) setTimeout(go, 350);
+      };
+      go();
     }
   }
   function schedule(){ setTimeout(restore, 300); }
