@@ -295,12 +295,12 @@
   .ch-ghost{
     position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:6;
     font-size:clamp(24px,9.6vw,42px);line-height:1;transform:translateZ(16px);will-change:transform;
-    transition:transform .26s cubic-bezier(.2,.75,.3,1);
+    transition:transform .18s cubic-bezier(.25,.8,.35,1);
   }
   .ch-ghost .pc{transform:none}
   .ch-ghost.land{opacity:0;transform:translateZ(26px) scale(.55);transition:opacity .2s ease-out,transform .2s ease-out}
   .pc.arrive{opacity:0}
-  .pc.landed{animation:chLand .24s ease-out}
+  .pc.landed{animation:chLand .16s ease-out}
   @keyframes chDeal{from{opacity:0;transform:translateZ(34px) scale(.7)}to{opacity:1;transform:translateZ(6px) scale(1)}}
   .ch-board.deal .sq .pc{animation:chDeal .32s cubic-bezier(.2,.7,.3,1) both}
   @keyframes chLand{0%{transform:translateZ(6px) scale(calc(var(--sc,1) * 1.16))}62%{transform:translateZ(6px) scale(calc(var(--sc,1) * .97))}100%{transform:translateZ(6px) scale(var(--sc,1))}}
@@ -395,7 +395,7 @@
   html[data-cv="c"] .ch-ghost{transition:none;z-index:9;transform-style:preserve-3d;transform:none}
   html[data-cv="c"] .ch-ghost .pc{position:absolute;inset:0;transform:translateZ(13px) scale(var(--sc,1))}
   html[data-cv="c"] .ch-ghost .pc::after{display:none}
-  html[data-cv="c"] .ch-ghost.fly .pc{animation:chFly3d .47s cubic-bezier(.34,.06,.28,1) forwards}
+  html[data-cv="c"] .ch-ghost.fly .pc{animation:chFly3d .24s cubic-bezier(.32,.08,.3,1) forwards}
   @keyframes chFly3d{
     0%{transform:translate3d(0,0,0) rotateZ(0deg) rotateY(0deg) scale(var(--sc,1))}
     20%{transform:translate3d(calc(var(--dx) * .16), calc(var(--dy) * .16 - 26px), 92px) rotateZ(-5deg) rotateY(-14deg) scale(calc(var(--sc,1) * 1.24))}
@@ -407,7 +407,7 @@
     background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.62),rgba(0,0,0,.22) 52%,rgba(0,0,0,0) 74%);
     transform:translateZ(0);
   }
-  html[data-cv="c"] .ch-ghost.fly .psh{animation:chFlySh3d .47s cubic-bezier(.34,.06,.28,1) forwards}
+  html[data-cv="c"] .ch-ghost.fly .psh{animation:chFlySh3d .24s cubic-bezier(.32,.08,.3,1) forwards}
   @keyframes chFlySh3d{
     0%{transform:translate3d(0,0,0) scale(1);opacity:1}
     20%{transform:translate3d(calc(var(--dx) * .16), calc(var(--dy) * .16), 0) scale(1.85);opacity:.42}
@@ -415,7 +415,7 @@
     100%{transform:translate3d(var(--dx), var(--dy), 0) scale(1);opacity:1}
   }
   /* النزول: ارتداد خفيف */
-  html[data-cv="c"] .ch-board .pc.landed{animation:chLand3d .30s cubic-bezier(.2,.85,.3,1)}
+  html[data-cv="c"] .ch-board .pc.landed{animation:chLand3d .18s cubic-bezier(.2,.85,.3,1)}
   @keyframes chLand3d{
     0%{transform:translateZ(13px) scaleX(calc(var(--sc,1) * 1.15)) scaleY(calc(var(--sc,1) * .87))}
     52%{transform:translateZ(13px) scaleX(calc(var(--sc,1) * .975)) scaleY(calc(var(--sc,1) * 1.05))}
@@ -543,6 +543,11 @@
       animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;
       transition-duration:.001ms!important;scroll-behavior:auto!important;
     }
+    /* نقلات الشطرنج تفضل ناعمة حتى مع «تقليل الحركة» — انتقال قصير بدون رفع أو دوران */
+    .ch-ghost{transition-duration:.18s!important}
+    html[data-cv="c"] .ch-ghost.fly .pc{animation:chFlyFlat .18s ease-out forwards!important}
+    html[data-cv="c"] .ch-ghost.fly .psh{animation:none!important;opacity:.8}
+    html[data-cv="c"] .ch-board .pc.landed{animation:none!important}
   }
   @media (max-width: 430px){
     .top-in{gap:6px 8px;padding:8px 10px 5px}
@@ -2129,6 +2134,7 @@ var CH_LEGAL = [];        /* legal moves for the selected square */
 var CH_LAST = null;       /* {from,to} */
 var CH_GAME = null;       /* db row */
 var CH_PENDING_PROMO = null;
+var CH_LOCK_UNTIL = 0;
 var CH_VIEW = false;
 
 var CH_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -2529,7 +2535,7 @@ function chAnimate(anim){
     if(capEl && capEl.parentNode) capEl.parentNode.removeChild(capEl);
   }
   if(s1 && s1.g) s1.g.addEventListener('transitionend', fin);
-  setTimeout(fin, document.documentElement.getAttribute('data-cv') === 'c' ? 500 : 430);
+  setTimeout(fin, document.documentElement.getAttribute('data-cv') === 'c' ? 250 : 190);
 }
 
 function paintChessBadge(){
@@ -2546,6 +2552,7 @@ function chSelect(sq){
   if(CH_SEL >= 0){
     var mv = CH_LEGAL.filter(function(m){ return m.to === sq; });
     if(mv.length){
+      if(Date.now() < CH_LOCK_UNTIL) return;
       if(mv.length > 1 && mv[0].promo){ chAskPromo(mv); return; }
       chPlay(mv[0]);
       return;
@@ -2566,6 +2573,7 @@ function chAskPromo(moves){
 }
 
 async function chPlay(mv){
+  CH_LOCK_UNTIL = Date.now() + 600;
   var prevBoard = CH.board.slice();
   var before = chToFen(CH);
   var next = chApply(CH, mv);
