@@ -4486,6 +4486,7 @@ $('feedSortBtn').addEventListener('click', function(){
   try{ localStorage.setItem('m_feed_order_v1', feedOrder); }catch(e){}
   renderFeed();
 });
+function wireNewUI(){
 $('forgotBtn').addEventListener('click', sendResetLink);
 $('resetSave').addEventListener('click', saveNewPassword);
 $('fabCompose').addEventListener('click', openCompose);
@@ -4505,6 +4506,8 @@ $('cmpUpload').addEventListener('click', cmpUploadAll);
 $('cmpPublish').addEventListener('click', cmpPublishNow);
 $('edBack').addEventListener('click', closeEditor);
 $('edDone').addEventListener('click', closeEditor);
+}
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', wireNewUI); } else { wireNewUI(); }
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
 if('serviceWorker' in navigator){
