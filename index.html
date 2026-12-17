@@ -726,14 +726,14 @@
     <span class="brand">ذكرياتنا</span>
     <div class="tabs">
       <button class="tab on" id="tabFeed" type="button">الحيط</button>
-      <button class="tab" id="tabChat" type="button">الشات<span class="badge" id="unreadBadge" hidden>0</span></button>
-      <button class="tab" id="tabChess" type="button">شطرنج<span class="badge" id="chessBadge" hidden>!</span></button>
-      <button class="tab" id="tabXo" type="button">إكس أو<span class="badge" id="xoBadge" hidden>!</span></button>
-      <button class="tab" id="tabC4" type="button">الأربعة<span class="badge" id="c4Badge" hidden>!</span></button>
-      <button class="tab" id="tabDm" type="button">الداما<span class="badge" id="dmBadge" hidden>!</span></button>
-      <button class="tab" id="tabDom" type="button">الدومنة<span class="badge" id="domBadge" hidden>!</span></button>
-      <button class="tab" id="tabBg" type="button">الطاولة<span class="badge" id="bgBadge" hidden>!</span></button>
-      <button class="tab" id="tabOt" type="button">أوتيلو<span class="badge" id="otBadge" hidden>!</span></button>
+      <button class="tab" id="tabChat" type="button">الشات</button>
+      <button class="tab" id="tabChess" type="button">شطرنج</button>
+      <button class="tab" id="tabXo" type="button">إكس أو</button>
+      <button class="tab" id="tabC4" type="button">الأربعة</button>
+      <button class="tab" id="tabDm" type="button">الداما</button>
+      <button class="tab" id="tabDom" type="button">الدومنة</button>
+      <button class="tab" id="tabBg" type="button">الطاولة</button>
+      <button class="tab" id="tabOt" type="button">أوتيلو</button>
     </div>
   </div>
 </header>
@@ -741,14 +741,6 @@
 <main class="wrap">
   <section id="feedPanel">
     <div class="strip" id="statsStrip"></div>
-
-    <div class="card push-card" id="pushCard">
-      <div class="push-row">
-        <span class="lbl" id="pushLbl">الإشعارات<small id="pushSub">هنبعتلك لما يبقى فيه جديد</small></span>
-        <button id="pushBtn" type="button">شغّل الإشعارات</button>
-      </div>
-      <div class="push-hint" id="pushHint" hidden>لو الإشعارات مش بتوصل: إعدادات الموبايل ← التطبيقات ← كروم ← البطارية ← شيل «توفير البطارية» أو خليها «بدون قيود». موبايلات Infinix (XOS) بتأجل الإشعارات لما البطارية توفر.</div>
-    </div>
 
     <div class="card otd" id="otdCard" hidden></div>
     <div class="qday" id="qdayRow"></div>
@@ -1112,7 +1104,6 @@ async function boot(){
   dmLoad();
   domLoad();
   bgLoad();
-  renderPush();
   otLoad();
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
@@ -1464,12 +1455,7 @@ function paintSeen(){
   if(!last){ $('herSeen').textContent = 'مفيش رسايل لسه'; return; }
   $('herSeen').textContent = last.read_at ? ('آخر ظهور ' + relTime(last.read_at)) : ('آخر رسالة ' + relTime(last.created_at));
 }
-function paintBadge(){
-  var other = isMe(me) ? HER_ID : ME_ID;
-  var n = msgs.filter(function(m){ return m.sender === other && !m.read_at; }).length;
-  var b = $('unreadBadge');
-  if(n > 0 && !chatOpen){ b.hidden = false; b.textContent = n; } else { b.hidden = true; }
-}
+function paintBadge(){ return; }
 async function sendMsg(){
   var inp = $('chatInput'), body = inp.value.trim();
   if(!body && !pendingChatImage) return;
@@ -2421,13 +2407,7 @@ function chAnimate(anim){
   setTimeout(fin, 190);
 }
 
-function paintChessBadge(){
-  var b = $('chessBadge');
-  if(!b) return;
-  var show = CH_GAME && CH_GAME.status === 'active' && CH && CH.turn === chMyColor();
-  b.hidden = !show;
-  if(show) b.textContent = '!';
-}
+function paintChessBadge(){ return; }
 
 function chSelect(sq){
   if(!chIsMyTurn()) return;
@@ -2642,14 +2622,7 @@ function renderXo(){
   paintXoBadge();
 }
 
-function paintXoBadge(){
-  var b = $('xoBadge');
-  if(!b) return;
-  var open = $('xoPanel') && $('xoPanel').style.display !== 'none';
-  var show = !!(XO_GAME && XO_GAME.status === 'active' && me && XO_GAME.turn === xoMyMark() && !open);
-  b.hidden = !show;
-  if(show) b.textContent = '!';
-}
+function paintXoBadge(){ return; }
 
 async function xoPlay(i){
   if(!XO_GAME || XO_GAME.status !== 'active' || XO_BUSY || !me) return;
@@ -2874,14 +2847,7 @@ function renderC4(){
   paintC4Badge();
 }
 
-function paintC4Badge(){
-  var b = $('c4Badge');
-  if(!b) return;
-  var open = $('c4Panel') && $('c4Panel').style.display !== 'none';
-  var show = !!(C4 && C4.status === 'active' && me && C4.turn === c4MySlot() && !open);
-  b.hidden = !show;
-  if(show) b.textContent = '!';
-}
+function paintC4Badge(){ return; }
 
 async function c4Play(col){
   if(!C4 || C4.status !== 'active' || C4_BUSY || !me) return;
@@ -3090,14 +3056,7 @@ function renderDm(){
   paintDmBadge();
 }
 
-function paintDmBadge(){
-  var b = $('dmBadge');
-  if(!b) return;
-  var open = $('dmPanel') && $('dmPanel').style.display !== 'none';
-  var show = !!(D && D.status === 'active' && me && D.turn === dMySlot() && !open);
-  b.hidden = !show;
-  if(show) b.textContent = '!';
-}
+function paintDmBadge(){ return; }
 
 function dSelect(i){
   if(!D || D.status !== 'active' || D_BUSY || !me) return;
@@ -3347,14 +3306,7 @@ function renderDom(opts){
   }
 }
 
-function paintDomBadge(){
-  var b = $('domBadge');
-  if(!b) return;
-  var open = $('domPanel') && $('domPanel').style.display !== 'none';
-  var show = !!(DOM && DOM.status === 'active' && me && DOM.turn === domMySlot() && !open);
-  b.hidden = !show;
-  if(show) b.textContent = '!';
-}
+function paintDomBadge(){ return; }
 
 async function domPlay(idx){
   if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
@@ -3686,14 +3638,7 @@ function renderBg(){
   paintBgBadge();
 }
 
-function paintBgBadge(){
-  var b = $('bgBadge');
-  if(!b || !BG) return;
-  var open = $('bgPanel') && $('bgPanel').style.display !== 'none';
-  var show = !!(BG.status === 'active' && me && BG.turn === bgMySlot() && !open);
-  b.hidden = !show;
-  if(show) b.textContent = '!';
-}
+function paintBgBadge(){ return; }
 
 async function bgRoll(){
   if(!BG || BG.status !== 'active' || BG_BUSY || !me) return;
@@ -3937,14 +3882,7 @@ function renderOt(){
   paintOtBadge();
 }
 
-function paintOtBadge(){
-  var b = $('otBadge');
-  if(!b || !OT) return;
-  var open = $('otPanel') && $('otPanel').style.display !== 'none';
-  var show = !!(OT.status === 'active' && me && OT.turn === otMyColor() && !open);
-  b.hidden = !show;
-  if(show) b.textContent = '!';
-}
+function paintOtBadge(){ return; }
 
 async function otPlay(i){
   if(!OT || OT.status !== 'active' || OT_BUSY || !me) return;
@@ -4146,80 +4084,7 @@ function urlB64ToUint8Array(base64String){
   for(var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
   return out;
 }
-function pushSupported(){
-  return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
-}
-async function pushCurrentSub(){
-  if(!pushSupported()) return null;
-  try{
-    var reg = await navigator.serviceWorker.getRegistration();
-    if(!reg) return null;
-    return await reg.pushManager.getSubscription();
-  }catch(e){ return null; }
-}
-async function renderPush(){
-  var btn = $('pushBtn'), sub = $('pushSub'), hint = $('pushHint');
-  if(!btn) return;
-  if(!pushSupported()){
-    btn.textContent = 'غير مدعوم';
-    btn.disabled = true;
-    sub.textContent = 'المتصفح ده مش بيدعم الإشعارات';
-    return;
-  }
-  var s = await pushCurrentSub();
-  var granted = Notification.permission === 'granted';
-  if(s && granted){
-    btn.textContent = 'اقفل الإشعارات';
-    btn.className = 'off';
-    sub.textContent = 'شغالة على الجهاز ده';
-    hint.hidden = false;
-  } else if(Notification.permission === 'denied'){
-    btn.textContent = 'الإذن مقفول';
-    btn.className = 'off';
-    sub.textContent = 'افتح إعدادات الموقع في المتصفح واسمح بالإشعارات';
-    hint.hidden = false;
-  } else {
-    btn.textContent = 'شغّل الإشعارات';
-    btn.className = '';
-    sub.textContent = 'هنبعتلك لما يبقى فيه جديد';
-    hint.hidden = true;
-  }
-}
-async function pushEnable(){
-  if(!pushSupported()) return;
-  var perm = await Notification.requestPermission();
-  if(perm !== 'granted'){ renderPush(); return; }
-  try{
-    var reg = await navigator.serviceWorker.ready;
-    var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC) });
-    var j = sub.toJSON();
-    var r = await sb.from('push_subs').upsert({
-      user_id: me,
-      endpoint: j.endpoint,
-      p256dh: j.keys.p256dh,
-      auth: j.keys.auth,
-      ua: (navigator.userAgent || '').slice(0, 140)
-    }, { onConflict: 'endpoint' });
-    if(r.error) alert('مش قدرت أسجل الإشعارات: ' + r.error.message);
-  }catch(e){
-    alert('مش قدرت أشغل الإشعارات: ' + (e && e.message ? e.message : e));
-  }
-  renderPush();
-}
-async function pushDisable(){
-  try{
-    var s = await pushCurrentSub();
-    if(s){
-      var ep = s.endpoint;
-      await s.unsubscribe();
-      await sb.from('push_subs').delete().eq('endpoint', ep);
-    }
-  }catch(e){}
-  renderPush();
-}
-$('pushBtn').addEventListener('click', function(){
-  if($('pushBtn').textContent.indexOf('اقفل') >= 0) pushDisable(); else pushEnable();
-});
+
 
 /* ---------- تنظيف الـservice worker القديم ---------- */
 if('serviceWorker' in navigator){

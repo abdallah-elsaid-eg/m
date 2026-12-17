@@ -1,7 +1,7 @@
 /* ذكرياتنا — service worker
    الشبكة الأول دايمًا: مفيش نسخة قديمة محفوظة تتقدم على الموقع الحي.
-   موجود كمان عشان الإشعارات (push) وتثبيت التطبيق. */
-var SHELL_CACHE = 'mem-shell-v1';
+   موجود كمان عشان تثبيت التطبيق (offline shell). مفيش إشعارات خالص. */
+var SHELL_CACHE = 'mem-shell-v2';
 
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(event){
@@ -27,38 +27,4 @@ self.addEventListener('fetch', function(event){
   );
 });
 
-self.addEventListener('push', function(event){
-  var d = {};
-  try{ d = event.data ? event.data.json() : {}; }catch(e){ d = { body: event.data ? event.data.text() : '' }; }
-  var title = d.title || 'ذكرياتنا';
-  var opts = {
-    body: d.body || 'فيه جديد على الموقع',
-    icon: 'icon-192.png',
-    badge: 'icon-192.png',
-    dir: 'rtl',
-    lang: 'ar',
-    tag: d.tag || 'mem-new',
-    renotify: true,
-    data: { url: d.url || './' }
-  };
-  event.waitUntil(self.registration.showNotification(title, opts));
-});
-
-self.addEventListener('notificationclick', function(event){
-  event.notification.close();
-  var target = (event.notification.data && event.notification.data.url) || './';
-  event.waitUntil((async function(){
-    var all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for(var i = 0; i < all.length; i++){
-      var c = all[i];
-      try{
-        if(c.url.indexOf('abdallah-elsaid-eg.github.io/m') >= 0){
-          await c.focus();
-          if(c.navigate){ try{ await c.navigate(target); }catch(e){} }
-          return;
-        }
-      }catch(e){}
-    }
-    try{ await self.clients.openWindow(target); }catch(e){}
-  })());
-});
+/* مفيش push ولا notificationclick: الموقع للذكريات، مش للتنبيهات. */
