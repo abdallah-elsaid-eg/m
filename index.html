@@ -715,6 +715,8 @@
   .hint{font-size:11.5px;color:#a29b9f;margin-top:14px;line-height:1.6}
 
   /* ===== شاشة النشر ===== */
+  .tab{position:relative}
+  .tab.turn-dot::after{content:'';position:absolute;top:5px;inset-inline-start:5px;width:7px;height:7px;border-radius:50%;background:#b0304d;box-shadow:0 0 0 2px var(--bg)}
   .feed-sort{display:flex;justify-content:flex-start;padding:0 2px 8px}
   .feed-sort button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;
     padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
@@ -2522,7 +2524,16 @@ function chAnimate(anim){
   setTimeout(fin, 190);
 }
 
-function paintChessBadge(){ return; }
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintChessBadge(){
+  var open = $('chessPanel') && $('chessPanel').style.display !== 'none';
+  var show = !!(CH_GAME && CH_GAME.status === 'active' && me && CH && CH.turn === chMyColor() && !open);
+  markTurnTab('tabChess', show);
+}
 
 function chSelect(sq){
   if(!chIsMyTurn()) return;
@@ -2737,7 +2748,16 @@ function renderXo(){
   paintXoBadge();
 }
 
-function paintXoBadge(){ return; }
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintXoBadge(){
+  var open = $('xoPanel') && $('xoPanel').style.display !== 'none';
+  var show = !!(XO_GAME && XO_GAME.status === 'active' && me && XO_GAME.turn === xoMyMark() && !open);
+  markTurnTab('tabXo', show);
+}
 
 async function xoPlay(i){
   if(!XO_GAME || XO_GAME.status !== 'active' || XO_BUSY || !me) return;
@@ -2962,7 +2982,16 @@ function renderC4(){
   paintC4Badge();
 }
 
-function paintC4Badge(){ return; }
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintC4Badge(){
+  var open = $('c4Panel') && $('c4Panel').style.display !== 'none';
+  var show = !!(C4 && C4.status === 'active' && me && C4.turn === c4MySlot() && !open);
+  markTurnTab('tabC4', show);
+}
 
 async function c4Play(col){
   if(!C4 || C4.status !== 'active' || C4_BUSY || !me) return;
@@ -3171,7 +3200,16 @@ function renderDm(){
   paintDmBadge();
 }
 
-function paintDmBadge(){ return; }
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintDmBadge(){
+  var open = $('dmPanel') && $('dmPanel').style.display !== 'none';
+  var show = !!(D && D.status === 'active' && me && D.turn === dMySlot() && !open);
+  markTurnTab('tabDm', show);
+}
 
 function dSelect(i){
   if(!D || D.status !== 'active' || D_BUSY || !me) return;
@@ -3421,7 +3459,16 @@ function renderDom(opts){
   }
 }
 
-function paintDomBadge(){ return; }
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintDomBadge(){
+  var open = $('domPanel') && $('domPanel').style.display !== 'none';
+  var show = !!(DOM && DOM.status === 'active' && me && DOM.turn === domMySlot() && !open);
+  markTurnTab('tabDom', show);
+}
 
 async function domPlay(idx){
   if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
@@ -3753,7 +3800,17 @@ function renderBg(){
   paintBgBadge();
 }
 
-function paintBgBadge(){ return; }
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintBgBadge(){
+  if(!BG) return;
+  var open = $('bgPanel') && $('bgPanel').style.display !== 'none';
+  var show = !!(BG.status === 'active' && me && BG.turn === bgMySlot() && !open);
+  markTurnTab('tabBg', show);
+}
 
 async function bgRoll(){
   if(!BG || BG.status !== 'active' || BG_BUSY || !me) return;
@@ -3997,7 +4054,17 @@ function renderOt(){
   paintOtBadge();
 }
 
-function paintOtBadge(){ return; }
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintOtBadge(){
+  if(!OT) return;
+  var open = $('otPanel') && $('otPanel').style.display !== 'none';
+  var show = !!(OT.status === 'active' && me && OT.turn === otMyColor() && !open);
+  markTurnTab('tabOt', show);
+}
 
 async function otPlay(i){
   if(!OT || OT.status !== 'active' || OT_BUSY || !me) return;
