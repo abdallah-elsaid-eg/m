@@ -1182,8 +1182,8 @@ function on(id, ev, fn){ var el = $(id); if(el) el.addEventListener(ev, fn); }
 async function boot(){
   me = session.user.id;
   NAMES[me] = isMe(me) ? 'عبدالله' : 'منة';
-  $('myAv').textContent = initial(me);
-  $('myAv').className = 'av ' + avClass(me);
+  var hdr = $('hdrAv');
+  if(hdr) hdr.textContent = initial(me);
   var other = isMe(me) ? HER_ID : ME_ID;
   loadChatLook();
   var first = [loadProfiles, loadMemories, loadPosts, loadLoves, loadComments, loadMessages, loadPostImages];
@@ -1271,7 +1271,9 @@ async function addComment(pid, input){
 }
 
 async function publishPost(){
-  var ta = $('postBody'), body = ta.value.trim();
+  var ta = $('postBody');
+  if(!ta) return;
+  var body = ta.value.trim();
   if(!body && !pendingPostImages.length) return;
   var btn = $('postBtn');
   btn.disabled = true;
@@ -1304,19 +1306,20 @@ async function publishPost(){
     sayError('مش قدرت أنشر — جرّب تاني', e);
   }finally{
     btn.textContent = 'انشر';
-    btn.disabled = !($('postBody').value.trim() || pendingPostImages.length);
+    if($('postBody')) btn.disabled = !($('postBody').value.trim() || pendingPostImages.length);
   }
 }
 
 function paintThumbs(){
   var box = $('postThumbs');
+  if(!box) return;
   box.innerHTML = pendingPostImages.map(function(f, i){
     var media = isVideoFile(f)
       ? '<div class="tvid">▶</div>'
       : '<img src="' + esc(URL.createObjectURL(f)) + '" alt="">';
     return '<div class="t">' + media + '<button data-rmimg="' + i + '" type="button">✕</button></div>';
   }).join('');
-  $('postBtn').disabled = !($('postBody').value.trim() || pendingPostImages.length);
+  if($('postBtn')) $('postBtn').disabled = !($('postBody') && $('postBody').value.trim() || pendingPostImages.length);
 }
 
 async function editPost(pid){
@@ -1939,8 +1942,10 @@ async function hydrateAvatars(){
 }
 function paintStaticAvatars(){
   var other = isMe(me) ? HER_ID : ME_ID;
-  $('myAv').outerHTML = avatarHtml(me, 'me').replace('class="av me"', 'class="av me" id="myAv"');
-  $('herAv').outerHTML = avatarHtml(other, 'her').replace('class="av her"', 'class="av her" id="herAv"');
+  var myAvEl = $('myAv');
+  if(myAvEl) myAvEl.outerHTML = avatarHtml(me, 'me').replace('class="av me"', 'class="av me" id="myAv"');
+  var herAvEl = $('herAv');
+  if(herAvEl) herAvEl.outerHTML = avatarHtml(other, 'her').replace('class="av her"', 'class="av her" id="herAv"');
   $('hdrAv').innerHTML = avatars[me] ? '<img src="' + esc(avatars[me]) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : initial(me);
   $('herName').textContent = nameOf(other);
 }
@@ -2136,9 +2141,10 @@ function paintDailyQ(){
   if(answered){ row.innerHTML = 'سؤال النهاردة اتجاوب ✓'; return; }
   row.innerHTML = '<span>سؤال النهاردة: ' + esc(q) + '</span><button id="qdayBtn" type="button">ردّ</button>';
   $('qdayBtn').onclick = function(){
-    $('postBody').value = q + '\n';
-    $('postBody').focus();
-    $('postBody').dispatchEvent(new Event('input'));
+    openCompose();
+    var ct = $('cmpText');
+    if(ct){ ct.value = q; ct.focus(); }
+    paintCmpBtn();
   };
 }
 
