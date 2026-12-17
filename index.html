@@ -712,6 +712,7 @@
   .feed-sort button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;
     padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
   .feed-sort button:active{background:var(--accent-soft);color:#b0304d}
+  #feed{padding-bottom:96px}
   .fab{position:fixed;left:16px;bottom:92px;width:56px;height:56px;border-radius:50%;border:0;z-index:40;
     background:linear-gradient(145deg,#c94566,#a52a49);color:#fff;display:flex;align-items:center;justify-content:center;
     box-shadow:0 8px 22px rgba(176,48,77,.38),0 2px 6px rgba(0,0,0,.12);cursor:pointer}
@@ -742,7 +743,7 @@
   .ed-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink)}
   .ed-row label{width:62px;color:var(--muted);flex:none}
   .ed-row input[type=range]{flex:1;accent-color:#b0304d}
-  .ed-row .val{width:42px;text-align:left;color:var(--muted);font-size:12px}
+  .ed-row .val{width:46px;text-align:left;color:var(--muted);font-size:12px;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;font-family:Tahoma,Arial,sans-serif}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
   .chips button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
   .chips button.on{border-color:#b0304d;color:#b0304d;background:var(--accent-soft)}
@@ -1019,6 +1020,12 @@
     <input id="loginEmail" type="email" inputmode="email" placeholder="الإيميل" autocomplete="username">
     <input id="loginPass" type="password" placeholder="كلمة السر" autocomplete="current-password">
     <button id="loginBtn" type="button">دخول</button>
+    <button id="forgotBtn" type="button" style="border:0;background:transparent;font:inherit;font-size:13px;color:var(--muted);margin-top:10px;cursor:pointer">نسيت كلمة السر؟</button>
+    <div id="resetBox" hidden style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+      <input id="resetPass" type="password" placeholder="كلمة السر الجديدة" autocomplete="new-password">
+      <input id="resetPass2" type="password" placeholder="اكتبها تاني" autocomplete="new-password">
+      <button id="resetSave" type="button">احفظ وادخل</button>
+    </div>
     <p class="err" id="loginErr"></p>
     <p class="hint">مفيش تسجيل جديد — الحسابين اللي بينا بس.</p>
   </div>
@@ -1128,6 +1135,52 @@ $('loginBtn').addEventListener('click', async function(){
   document.body.classList.remove('gate-open');
   await boot();
 });
+
+var recoveryMode = false;
+
+async function sendResetLink(){
+  var err = $('loginErr'), email = $('loginEmail').value.trim();
+  err.textContent = '';
+  if(!email){ err.textContent = 'اكتب الإيميل الأول'; $('loginEmail').focus(); return; }
+  var btn = $('forgotBtn');
+  btn.disabled = true;
+  try{
+    var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if(r.error) throw r.error;
+    err.style.color = '#2e7d4f';
+    err.textContent = 'بعتنالك لينك على ' + email + ' — افتحه واكتب باسورد جديد. لو مش لاقيه بص في السبام.';
+  }catch(e){
+    err.style.color = '';
+    err.textContent = 'مش قدرت أبعت اللينك: ' + (e.message || e);
+  }
+  btn.disabled = false;
+}
+
+function openResetBox(){
+  recoveryMode = true;
+  $('resetBox').hidden = false;
+  $('loginBtn').hidden = true;
+  $('forgotBtn').hidden = true;
+  $('loginErr').textContent = 'اكتب كلمة السر الجديدة';
+  $('resetPass').focus();
+}
+
+async function saveNewPassword(){
+  var err = $('loginErr'), p1 = $('resetPass').value, p2 = $('resetPass2').value;
+  if(p1.length < 6){ err.textContent = 'كلمة السر ٦ حروف على الأقل'; return; }
+  if(p1 !== p2){ err.textContent = 'الكلمتين مش زي بعض'; return; }
+  try{
+    var r = await sb.auth.updateUser({ password: p1 });
+    if(r.error) throw r.error;
+    err.textContent = 'اتحفظت ✓ — ادخل بيها من دلوقتي';
+    $('resetBox').hidden = true;
+    $('loginBtn').hidden = false;
+    $('forgotBtn').hidden = false;
+    $('loginPass').value = '';
+    var s2 = await sb.auth.getSession();
+    if(s2.data && s2.data.session) await startApp(s2.data.session);
+  }catch(e){ err.textContent = 'مش قدرت أحفظ: ' + (e.message || e); }
+}
 
 async function boot(){
   me = session.user.id;
@@ -4433,6 +4486,8 @@ $('feedSortBtn').addEventListener('click', function(){
   try{ localStorage.setItem('m_feed_order_v1', feedOrder); }catch(e){}
   renderFeed();
 });
+$('forgotBtn').addEventListener('click', sendResetLink);
+$('resetSave').addEventListener('click', saveNewPassword);
 $('fabCompose').addEventListener('click', openCompose);
 $('cmpClose').addEventListener('click', function(){ closeCompose(); });
 $('cmpAddImage').addEventListener('click', function(){ $('cmpImages').click(); });
@@ -4748,7 +4803,12 @@ async function startApp(s){
 }
 (async function(){
   var r = await sb.auth.getSession();
-  if(r.data && r.data.session){ await startApp(r.data.session); return; }
+  if(r.data && r.data.session){
+    if((location.hash || '').indexOf('type=recovery') >= 0 || (location.search || '').indexOf('type=recovery') >= 0){
+      session = r.data.session; openResetBox(); return;
+    }
+    await startApp(r.data.session); return;
+  }
   /* ممكن العميل لسه بيسترجع الجلسة من التخزين — نستنى لحظة قبل ما نعرض شاشة الدخول */
   var unsub = null;
   var sub = sb.auth.onAuthStateChange(function(ev, s){
@@ -4758,6 +4818,7 @@ async function startApp(s){
   setTimeout(function(){ if(!booted) unsub(); }, 3000);
 })();
 sb.auth.onAuthStateChange(function(ev, s){
+  if(ev === 'PASSWORD_RECOVERY'){ openResetBox(); return; }
   if(ev === 'TOKEN_REFRESHED' && s) session = s;
   if(ev === 'SIGNED_IN' && s && !booted) startApp(s);
   if(ev === 'SIGNED_OUT'){ session = null; booted = false; document.body.classList.add('gate-open'); }
