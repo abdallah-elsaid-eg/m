@@ -708,6 +708,10 @@
   .hint{font-size:11.5px;color:#a29b9f;margin-top:14px;line-height:1.6}
 
   /* ===== شاشة النشر ===== */
+  .feed-sort{display:flex;justify-content:flex-start;padding:0 2px 8px}
+  .feed-sort button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;
+    padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+  .feed-sort button:active{background:var(--accent-soft);color:#b0304d}
   .fab{position:fixed;left:16px;bottom:92px;width:56px;height:56px;border-radius:50%;border:0;z-index:40;
     background:linear-gradient(145deg,#c94566,#a52a49);color:#fff;display:flex;align-items:center;justify-content:center;
     box-shadow:0 8px 22px rgba(176,48,77,.38),0 2px 6px rgba(0,0,0,.12);cursor:pointer}
@@ -778,6 +782,7 @@
 
 <main class="wrap">
   <section id="feedPanel">
+    <div class="feed-sort"><button id="feedSortBtn" type="button">الأحدث الأول ⌄</button></div>
     <div class="strip" id="statsStrip"></div>
 
     <div class="card otd" id="otdCard" hidden></div>
@@ -1367,6 +1372,15 @@ function postCard(p){
     '</div></div>';
 }
 
+var feedOrder = 'new';
+try{ feedOrder = localStorage.getItem('m_feed_order_v1') || 'new'; }catch(e){}
+function paintSortBtn(){
+  var b = $('feedSortBtn');
+  if(!b) return;
+  b.textContent = feedOrder === 'new' ? 'الأحدث الأول ⌄' : 'الأقدم الأول ⌃';
+  b.setAttribute('aria-label', feedOrder === 'new' ? 'الترتيب: الأحدث الأول' : 'الترتيب: الأقدم الأول');
+}
+
 function renderFeed(){
   var items = [];
   posts.forEach(function(p){ items.push({ t:new Date(p.created_at).getTime(), html:postCard(p) }); });
@@ -1374,7 +1388,8 @@ function renderFeed(){
     var t = new Date(m.taken_on || m.created_at).getTime();
     items.push({ t:t, html:memoryCard(m) });
   });
-  items.sort(function(a,b){ return b.t - a.t; });
+  items.sort(function(a,b){ return feedOrder === 'old' ? (a.t - b.t) : (b.t - a.t); });
+  paintSortBtn();
   $('feed').innerHTML = items.length ? items.map(function(i){ return i.html; }).join('')
     : '<div class="empty">لسه مفيش حاجة هنا — اكتب أول بوست فوق.</div>';
   paintStats(); paintOnThisDay(); paintDailyQ();
@@ -2020,15 +2035,10 @@ function paintOnThisDay(){
   var same = items.filter(function(x){
     return x.at.getDate() === now.getDate() && x.at.getMonth() === now.getMonth() && x.at.getFullYear() < now.getFullYear();
   });
-  var pick, label;
-  if(same.length){
-    pick = same[0];
-    var yrs = now.getFullYear() - pick.at.getFullYear();
-    label = 'في اليوم ده — من ' + arNum(yrs) + (yrs === 1 ? ' سنة' : ' سنين');
-  } else {
-    pick = items.slice().sort(function(a,b){ return a.at - b.at; })[0];
-    label = 'أقدم حاجة عندكم';
-  }
+  if(!same.length){ box.hidden = true; return; }
+  var pick = same[0];
+  var yrs = now.getFullYear() - pick.at.getFullYear();
+  var label = 'في اليوم ده — من ' + arNum(yrs) + (yrs === 1 ? ' سنة' : ' سنين');
   box.hidden = false;
   box.innerHTML = '<div class="lbl">🕰 ' + esc(label) + '</div>' + pick.html.replace('class="card"', 'class="otd-inner"');
   if(otdPrev !== null && otdPrev !== label){
@@ -4418,6 +4428,11 @@ document.addEventListener('timeupdate', function(e){
   if(en && v.currentTime >= en) v.pause();
 }, true);
 
+$('feedSortBtn').addEventListener('click', function(){
+  feedOrder = (feedOrder === 'new') ? 'old' : 'new';
+  try{ localStorage.setItem('m_feed_order_v1', feedOrder); }catch(e){}
+  renderFeed();
+});
 $('fabCompose').addEventListener('click', openCompose);
 $('cmpClose').addEventListener('click', function(){ closeCompose(); });
 $('cmpAddImage').addEventListener('click', function(){ $('cmpImages').click(); });
