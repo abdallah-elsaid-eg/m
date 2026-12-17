@@ -715,6 +715,9 @@
   .hint{font-size:11.5px;color:#a29b9f;margin-top:14px;line-height:1.6}
 
   /* ===== شاشة النشر ===== */
+  .tabs{position:relative}
+  .tabs.has-more::after{content:'';position:absolute;top:0;bottom:0;left:0;width:26px;pointer-events:none;background:linear-gradient(to right,var(--bg),rgba(244,241,238,0))}
+  .tabs.has-more-start::before{content:'';position:absolute;top:0;bottom:0;right:0;width:26px;pointer-events:none;background:linear-gradient(to left,var(--bg),rgba(244,241,238,0));z-index:2}
   .tab{position:relative}
   .tab.turn-dot::after{content:'';position:absolute;top:5px;inset-inline-start:5px;width:7px;height:7px;border-radius:50%;background:#b0304d;box-shadow:0 0 0 2px var(--bg)}
   .feed-sort{display:flex;justify-content:flex-start;padding:0 2px 8px}
@@ -797,28 +800,6 @@
 
     <div class="card otd" id="otdCard" hidden></div>
     <div class="qday" id="qdayRow"></div>
-    <div class="card composer" id="inlineComposer" style="display:none">
-      <div class="av me" id="myAv">ع</div>
-      <textarea id="postBody" rows="1" placeholder="اكتب حاجة…"></textarea>
-      <button class="att" id="postPick" type="button" aria-label="ضيف صور"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h2.3l1.4-2.1h8.6l1.4 2.1H20a1.4 1.4 0 0 1 1.4 1.4v8A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18v-8A1.4 1.4 0 0 1 4 8.6Z"/><circle cx="12" cy="13.6" r="3.2"/></svg></button>
-      <button class="send" id="postBtn" type="button" disabled>انشر</button>
-      <input type="file" id="postFiles" accept="image/*,video/*" multiple hidden>
-      <div class="thumbs" id="postThumbs"></div>
-    </div>
-    <div class="card" id="uploadCard" style="display:none">
-      <div class="upl">
-        <button type="button" id="pickBtn">صورة أو فيديو</button>
-        <span class="state" id="uplState"></span>
-      </div>
-      <div id="uplPanel">
-        <img id="uplThumb" class="preview-thumb" alt="" hidden>
-        <input type="text" id="uplCap" placeholder="سطر صغير عن الذكرى">
-        <input type="date" id="uplDate">
-        <button class="send" type="button" id="uplGo">ارفع</button>
-        <button type="button" id="uplCancel" style="border:0;background:transparent;font:inherit;font-size:13px;color:#8b8489;margin-inline-start:8px">إلغاء</button>
-      </div>
-      <input type="file" id="uplFile" accept="image/*,video/*" hidden>
-    </div>
     <div id="feed"></div>
   </section>
 
@@ -1041,7 +1022,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script>
 var CFG = { url:'https://lnujoonifbclwmbozpra.supabase.co', key:'sb_publishable_uXVj2yy1XdKo9UaucNTLSA_nPo3IYza' };
 var sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit', storage: window.localStorage } });
@@ -1150,6 +1131,7 @@ var recoveryMode = false;
 
 async function sendResetLink(){
   var err = $('loginErr'), email = $('loginEmail').value.trim();
+  err.style.color = '';
   err.textContent = '';
   if(!email){ err.textContent = 'اكتب الإيميل الأول'; $('loginEmail').focus(); return; }
   var btn = $('forgotBtn');
@@ -1192,6 +1174,11 @@ async function saveNewPassword(){
   }catch(e){ err.textContent = 'مش قدرت أحفظ: ' + (e.message || e); }
 }
 
+function sayError(msg, e){
+  try{ if(e) console.error(msg, e); }catch(_e){}
+  try{ alert(msg); }catch(_e){}
+}
+function on(id, ev, fn){ var el = $(id); if(el) el.addEventListener(ev, fn); }
 async function boot(){
   me = session.user.id;
   NAMES[me] = isMe(me) ? 'عبدالله' : 'منة';
@@ -1199,18 +1186,25 @@ async function boot(){
   $('myAv').className = 'av ' + avClass(me);
   var other = isMe(me) ? HER_ID : ME_ID;
   loadChatLook();
-  await Promise.all([loadProfiles(), loadMemories(), loadPosts(), loadLoves(), loadComments(), loadMessages(), loadPostImages()]);
-  await hydrateImages();
-  await hydrateAvatars();
+  var first = [loadProfiles, loadMemories, loadPosts, loadLoves, loadComments, loadMessages, loadPostImages];
+  var res = await Promise.allSettled(first.map(function(fn){
+    try{ return Promise.resolve(fn()); }catch(e){ return Promise.reject(e); }
+  }));
+  var failed = [];
+  res.forEach(function(r, i){ if(r.status === 'rejected') failed.push(first[i].name.replace('load','')); });
+  if(failed.length){
+    var box = $('feed');
+    if(box){
+      box.innerHTML = '<div class="empty">فيه حاجة مش راضية تحمّل (' + failed.join(' · ') + ').<br>جرّب تسحب الصفحة لتحت للتحديث، ولو فضلت كده اقفل الموقع وافتحه تاني.</div>';
+    }
+  }
+  try{ await hydrateImages(); }catch(e){}
+  try{ await hydrateAvatars(); }catch(e){}
   paintStaticAvatars();
   paintStats(); paintDailyQ();
-  chLoad();
-  xoLoad();
-  c4Load();
-  dmLoad();
-  domLoad();
-  bgLoad();
-  otLoad();
+  [chLoad, xoLoad, c4Load, dmLoad, domLoad, bgLoad, otLoad].forEach(function(fn){
+    try{ var r = fn(); if(r && r.catch) r.catch(function(){}); }catch(e){}
+  });
   renderFeed(); renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
@@ -1307,7 +1301,7 @@ async function publishPost(){
     pendingPostImages = []; paintThumbs();
     renderFeed(); refreshTimes();
   }catch(e){
-    alert('مش قدرت أنشر: ' + (e.message || e));
+    sayError('مش قدرت أنشر — جرّب تاني', e);
   }finally{
     btn.textContent = 'انشر';
     btn.disabled = !($('postBody').value.trim() || pendingPostImages.length);
@@ -1330,7 +1324,7 @@ async function editPost(pid){
   if(!ta) return;
   var body = ta.value.trim();
   var r = await sb.from('posts').update({ body:body, edited_at:new Date().toISOString() }).eq('id', pid);
-  if(r.error){ alert('مش قدرت أعدّل: ' + r.error.message); return; }
+  if(r.error){ sayError('مش قدرت أعدّل — جرّب تاني', r.error); return; }
   var p = posts.find(function(x){ return x.id === pid; });
   if(p){ p.body = body; p.edited_at = new Date().toISOString(); }
   editingPost = null;
@@ -1351,7 +1345,7 @@ async function deletePost(pid){
 
 async function doDeletePost(pid){
   var r = await sb.from('posts').delete().eq('id', pid);
-  if(r.error){ alert('مش قدرت أحذف: ' + r.error.message); return; }
+  if(r.error){ sayError('مش قدرت أحذف — جرّب تاني', r.error); return; }
   posts = posts.filter(function(x){ return x.id !== pid; });
   postImages = postImages.filter(function(x){ return x.post_id !== pid; });
   comments = comments.filter(function(x){ return x.post_id !== pid; });
@@ -1567,7 +1561,7 @@ async function gchatSend(inp){
     if(r.data){ msgs.push(r.data); renderChat(); }
   }catch(e){
     inp.value = body;
-    alert('مش قدرت أبعت: ' + (e.message || e));
+    sayError('مش قدرت أبعت — جرّب تاني', e);
   }
 }
 function paintSeen(){
@@ -1595,7 +1589,7 @@ async function sendMsg(){
   }catch(e){
     inp.value = body;
     pendingChatImage = keep;
-    alert('مش قدرت أبعت: ' + (e.message || e));
+    sayError('مش قدرت أبعت — جرّب تاني', e);
   }
 }
 
@@ -1641,11 +1635,11 @@ $('tabChat').addEventListener('click', function(){
 });
 
 /* ---------- أحداث ---------- */
-$('postBody').addEventListener('input', function(){
+on('postBody', 'input', function(){
   this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 160) + 'px';
   $('postBtn').disabled = !(this.value.trim() || pendingPostImages.length);
 });
-$('postBtn').addEventListener('click', publishPost);
+on('postBtn', 'click', publishPost);
 $('chatBtn').addEventListener('click', sendMsg);
 $('chatInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ sendMsg(); } });
 /* صندوق الإرسال اللي فوق الألعاب */
@@ -1683,8 +1677,8 @@ document.addEventListener('click', function(e){
   if(rp){ setReply(rp.getAttribute('data-reply')); $('chatInput').focus(); return; }
 });
 
-$('postPick').addEventListener('click', function(){ $('postFiles').click(); });
-$('postFiles').addEventListener('change', function(){
+on('postPick', 'click', function(){ $('postFiles').click(); });
+on('postFiles', 'change', function(){
   var fs = Array.prototype.slice.call(this.files || []);
   pendingPostImages = pendingPostImages.concat(fs).slice(0, 6);
   this.value = '';
@@ -1939,8 +1933,8 @@ async function hydrateSigned(){
   renderFeed();
 }
 
-$('pickBtn').addEventListener('click', function(){ $('uplFile').click(); });
-$('uplFile').addEventListener('change', function(){
+on('pickBtn', 'click', function(){ $('uplFile').click(); });
+on('uplFile', 'change', function(){
   var f = this.files && this.files[0];
   if(!f) return;
   pendingFile = f;
@@ -1949,8 +1943,8 @@ $('uplFile').addEventListener('change', function(){
   if(/^image\//.test(f.type)){ $('uplThumb').src = URL.createObjectURL(f); $('uplThumb').hidden = false; }
   else { $('uplThumb').hidden = true; }
 });
-$('uplGo').addEventListener('click', uploadPending);
-$('uplCancel').addEventListener('click', resetUpload);
+on('uplGo', 'click', uploadPending);
+on('uplCancel', 'click', resetUpload);
 
 /* ---------- البروفايل ---------- */
 function openProfile(uid){
@@ -2578,7 +2572,7 @@ async function chPlay(mv){
   else if(st === 'draw'){ patch.status = 'draw'; }
 
   var r = await sb.from('chess_games').update(patch).eq('id', CH_GAME.id);
-  if(r.error){ alert('مش قدرت أنقل: ' + r.error.message); return; }
+  if(r.error){ sayError('مش قدرت أنقل — جرّب تاني', r.error); return; }
   CH = next;
   CH_SEL = -1; CH_LEGAL = [];
   CH_LAST = { from: mv.from, to: mv.to };
@@ -2626,7 +2620,7 @@ async function chNewGame(){
     if(!u.error){ CH_GAME = Object.assign({}, CH_GAME, row); CH = chFromFen(CH_START); CH_SEL=-1; CH_LEGAL=[]; CH_LAST=null; renderChess(); chDeal(); return; }
   }
   var r = await sb.from('chess_games').insert(row).select().maybeSingle();
-  if(r.error){ alert('مش قدرت أبدأ لعبة: ' + r.error.message); return; }
+  if(r.error){ sayError('مش قدرت أبدأ لعبة — جرّب تاني', r.error); return; }
   CH_GAME = r.data;
   CH = chFromFen(CH_START);
   CH_SEL = -1; CH_LEGAL = []; CH_LAST = null;
@@ -2730,7 +2724,7 @@ function renderXo(){
 
   var line, cls2 = 'xo-turn';
   if(XO_GAME.status === 'win'){
-    line = (XO_GAME.winner === me) ? 'كسبت! 🎉' : (xoNameOf(XO_GAME.winner) + ' كسبت');
+    line = (XO_GAME.winner === me) ? 'كسبت! 🎉' : (xoNameOf(XO_GAME.winner) + ' كسب');
     if(XO_GAME.winner === me) cls2 += ' you';
   } else if(XO_GAME.status === 'draw'){
     line = 'تعادل';
@@ -2786,7 +2780,7 @@ async function xoPlay(i){
   var r = await sb.from('xo_games').update(patch).eq('id', XO_GAME.id);
   XO_BUSY = false;
   if(r.error){
-    alert('مش قدرت أسجّل النقلة: ' + r.error.message);
+    sayError('مش قدرت أسجّل النقلة — جرّب تاني', r.error);
     await xoLoad();
   }
 }
@@ -3023,7 +3017,7 @@ async function c4Play(col){
   var r = await sb.from('c4_games').update(patch).eq('id', C4.id);
   C4_BUSY = false;
   if(r.error){
-    alert('مش قدرت أنزل القطعة: ' + r.error.message);
+    sayError('مش قدرت أنزل القطعة — جرّب تاني', r.error);
     await c4Load();
   }
 }
@@ -3272,7 +3266,7 @@ async function dPlay(mv){
   var r = await sb.from('dama_games').update(patch).eq('id', D.id);
   D_BUSY = false;
   if(r.error){
-    alert('مش قدرت أنقل: ' + r.error.message);
+    sayError('مش قدرت أنقل — جرّب تاني', r.error);
     await dmLoad();
   }
 }
@@ -3523,7 +3517,7 @@ async function domPlay(idx){
   renderDom({ put: true });
   var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
   DOM_BUSY = false;
-  if(r.error){ alert('مش قدرت ألعب البلاطة: ' + r.error.message); await domLoad(); }
+  if(r.error){ sayError('مش قدرت ألعب البلاطة — جرّب تاني', r.error); await domLoad(); }
 }
 
 async function domDraw(){
@@ -3540,7 +3534,7 @@ async function domDraw(){
   renderDom({ draw: true });
   var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
   DOM_BUSY = false;
-  if(r.error){ alert('مش قدرت أسحب: ' + r.error.message); await domLoad(); }
+  if(r.error){ sayError('مش قدرت أسحب — جرّب تاني', r.error); await domLoad(); }
 }
 
 async function domPass(){
@@ -3562,7 +3556,7 @@ async function domPass(){
   renderDom();
   var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
   DOM_BUSY = false;
-  if(r.error){ alert('مش قدرت أدوّر: ' + r.error.message); await domLoad(); }
+  if(r.error){ sayError('مش قدرت أدوّر — جرّب تاني', r.error); await domLoad(); }
 }
 
 async function domLoad(){
@@ -3825,7 +3819,7 @@ async function bgRoll(){
   renderBg();
   var r = await sb.from('bg_games').update(patch).eq('id', BG.id);
   BG_BUSY = false;
-  if(r.error){ alert('مش قدرت أرمي الزهر: ' + r.error.message); await bgLoad(); }
+  if(r.error){ sayError('مش قدرت أرمي الزهر — جرّب تاني', r.error); await bgLoad(); }
 }
 
 async function bgPass(){
@@ -3841,7 +3835,7 @@ async function bgPass(){
   renderBg();
   var r = await sb.from('bg_games').update(patch).eq('id', BG.id);
   BG_BUSY = false;
-  if(r.error){ alert('مش قدرت أعدّي: ' + r.error.message); await bgLoad(); }
+  if(r.error){ sayError('مش قدرت أعدّي — جرّب تاني', r.error); await bgLoad(); }
 }
 
 async function bgPlay(f, die, t){
@@ -3882,7 +3876,7 @@ async function bgPlay(f, die, t){
   renderBg();
   var r = await sb.from('bg_games').update(patch).eq('id', BG.id);
   BG_BUSY = false;
-  if(r.error){ alert('مش قدرت ألعب: ' + r.error.message); await bgLoad(); }
+  if(r.error){ sayError('مش قدرت ألعب — جرّب تاني', r.error); await bgLoad(); }
 }
 
 function bgTap(kind, val){
@@ -4096,7 +4090,7 @@ async function otPlay(i){
   renderOt();
   var r = await sb.from('ot_games').update(patch).eq('id', OT.id);
   OT_BUSY = false;
-  if(r.error){ alert('مش قدرت ألعب: ' + r.error.message); await otLoad(); }
+  if(r.error){ sayError('مش قدرت ألعب — جرّب تاني', r.error); await otLoad(); }
 }
 
 async function otLoad(){
@@ -4561,6 +4555,14 @@ $('feedSortBtn').addEventListener('click', function(){
   try{ localStorage.setItem('m_feed_order_v1', feedOrder); }catch(e){}
   renderFeed();
 });
+function paintTabHint(){
+  var box = document.querySelector('.tabs');
+  if(!box) return;
+  var more = box.scrollWidth - box.clientWidth - box.scrollLeft > 4;
+  var start = box.scrollLeft > 4;
+  if(more) box.classList.add('has-more'); else box.classList.remove('has-more');
+  if(start) box.classList.add('has-more-start'); else box.classList.remove('has-more-start');
+}
 function syncFab(){
   var f = document.getElementById('fabCompose');
   if(!f) return;
@@ -4571,6 +4573,12 @@ function wireNewUI(){
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
     t.addEventListener('click', function(){ setTimeout(syncFab, 0); });
   });
+  var tabsBox = document.querySelector('.tabs');
+  if(tabsBox){
+    tabsBox.addEventListener('scroll', paintTabHint);
+    window.addEventListener('resize', paintTabHint);
+    setTimeout(paintTabHint, 50);
+  }
   syncFab();
 $('forgotBtn').addEventListener('click', sendResetLink);
 $('resetSave').addEventListener('click', saveNewPassword);
