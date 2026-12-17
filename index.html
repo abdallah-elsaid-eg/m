@@ -1027,7 +1027,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 var CFG = { url:'https://lnujoonifbclwmbozpra.supabase.co', key:'sb_publishable_uXVj2yy1XdKo9UaucNTLSA_nPo3IYza' };
-var sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit' } });
+var sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit', storage: window.localStorage } });
 
 var ME_ID = '19309b4c-a449-4f16-841a-7e91f6b90d06';
 var HER_ID = 'cbd44376-cdf9-4a0a-ac0c-2a88c06d3706';
@@ -4738,10 +4738,30 @@ applyLook(lookCacheGet());
 })();
 
 /* ---------- الإقلاع ---------- */
+var booted = false;
+async function startApp(s){
+  if(booted) return;
+  booted = true;
+  session = s;
+  document.body.classList.remove('gate-open');
+  try{ await boot(); }catch(e){ booted = false; }
+}
 (async function(){
   var r = await sb.auth.getSession();
-  if(r.data && r.data.session){ session = r.data.session; document.body.classList.remove('gate-open'); await boot(); }
+  if(r.data && r.data.session){ await startApp(r.data.session); return; }
+  /* ممكن العميل لسه بيسترجع الجلسة من التخزين — نستنى لحظة قبل ما نعرض شاشة الدخول */
+  var unsub = null;
+  var sub = sb.auth.onAuthStateChange(function(ev, s){
+    if(s){ if(unsub){ try{ unsub(); }catch(e){} } startApp(s); }
+  });
+  unsub = function(){ try{ sub.data.subscription.unsubscribe(); }catch(e){} };
+  setTimeout(function(){ if(!booted) unsub(); }, 3000);
 })();
+sb.auth.onAuthStateChange(function(ev, s){
+  if(ev === 'TOKEN_REFRESHED' && s) session = s;
+  if(ev === 'SIGNED_IN' && s && !booted) startApp(s);
+  if(ev === 'SIGNED_OUT'){ session = null; booted = false; document.body.classList.add('gate-open'); }
+});
 </script>
 
 <button id="fabCompose" class="fab" type="button" aria-label="بوست جديد"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
