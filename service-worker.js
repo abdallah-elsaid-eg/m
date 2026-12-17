@@ -1,9 +1,19 @@
 /* ذكرياتنا — service worker
-   الشبكة الأول دايمًا: مفيش نسخة قديمة محفوظة تتقدم على الموقع الحي.
-   موجود كمان عشان تثبيت التطبيق (offline shell). مفيش إشعارات خالص. */
-var SHELL_CACHE = 'mem-shell-v2';
+   الشبكة الأول للصفحة (عشان التصليحات تبان فورًا)، وكاش حقيقي للأيقونات والـmanifest
+   عشان التطبيق المثبّت يفتح من غير نت. مفيش إشعارات خالص. */
+var SHELL_CACHE = 'mem-shell-v3';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
-self.addEventListener('install', function(){ self.skipWaiting(); });
+self.addEventListener('install', function(event){
+  event.waitUntil((async function(){
+    try{
+      var c = await caches.open(SHELL_CACHE);
+      await c.addAll(SHELL);
+    }catch(e){}
+    try{ await self.skipWaiting(); }catch(e){}
+  })());
+});
+
 self.addEventListener('activate', function(event){
   event.waitUntil((async function(){
     try{
@@ -18,13 +28,40 @@ self.addEventListener('fetch', function(event){
   var req = event.request;
   if(req.method !== 'GET') return;
   if(req.url.indexOf(self.location.origin) !== 0) return;
-  event.respondWith(
-    fetch(req).catch(function(){
-      return caches.open(SHELL_CACHE).then(function(c){ return c.match(req); }).then(function(r){
-        return r || new Response('', { status: 503, statusText: 'offline' });
-      });
-    })
-  );
+
+  var isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0;
+
+  if(isDoc){
+    /* الشبكة الأول: أحدث نسخة دايمًا، والكاش بس لو مفيش نت */
+    event.respondWith((async function(){
+      try{
+        var res = await fetch(req);
+        try{
+          var c = await caches.open(SHELL_CACHE);
+          c.put('./index.html', res.clone());
+        }catch(e){}
+        return res;
+      }catch(e){
+        var c2 = await caches.open(SHELL_CACHE);
+        return (await c2.match('./index.html')) || (await c2.match('./')) || new Response('', { status: 503, statusText: 'offline' });
+      }
+    })());
+    return;
+  }
+
+  /* الأصول: الكاش الأول، وبعدين الشبكة مع تخزين */
+  event.respondWith((async function(){
+    var c = await caches.open(SHELL_CACHE);
+    var hit = await c.match(req);
+    if(hit) return hit;
+    try{
+      var res = await fetch(req);
+      if(res && res.ok && res.type === 'basic'){ try{ c.put(req, res.clone()); }catch(e){} }
+      return res;
+    }catch(e){
+      return new Response('', { status: 503, statusText: 'offline' });
+    }
+  })());
 });
 
 /* مفيش push ولا notificationclick: الموقع للذكريات، مش للتنبيهات. */
