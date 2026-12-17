@@ -1701,19 +1701,36 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ---------- الريال تايم ---------- */
+function applyRow(list, payload){
+  var row = payload.new || payload.old;
+  if(!row || !row.id) return list;
+  if(payload.eventType === 'INSERT'){
+    if(!list.some(function(x){ return x.id === row.id; })) list.push(row);
+  } else if(payload.eventType === 'UPDATE'){
+    var i = list.findIndex(function(x){ return x.id === row.id; });
+    if(i >= 0) list[i] = Object.assign({}, list[i], row);
+  } else if(payload.eventType === 'DELETE'){
+    list = list.filter(function(x){ return x.id !== row.id; });
+  }
+  return list;
+}
 function subscribe(){
   sb.channel('feed')
-    .on('postgres_changes', { event:'*', schema:'public', table:'posts' }, async function(){
-      await loadPosts(); renderFeed(); refreshTimes();
+    .on('postgres_changes', { event:'*', schema:'public', table:'posts' }, function(payload){
+      posts = applyRow(posts, payload);
+      renderFeed(); refreshTimes();
     })
-    .on('postgres_changes', { event:'*', schema:'public', table:'post_loves' }, async function(){
-      await loadLoves(); renderFeed();
+    .on('postgres_changes', { event:'*', schema:'public', table:'post_loves' }, function(payload){
+      loves = applyRow(loves, payload);
+      renderFeed();
     })
-    .on('postgres_changes', { event:'*', schema:'public', table:'post_comments' }, async function(){
-      await loadComments(); renderFeed();
+    .on('postgres_changes', { event:'*', schema:'public', table:'post_comments' }, function(payload){
+      comments = applyRow(comments, payload);
+      renderFeed();
     })
-    .on('postgres_changes', { event:'*', schema:'public', table:'post_images' }, async function(){
-      await loadPostImages(); await hydrateImages(); renderFeed();
+    .on('postgres_changes', { event:'*', schema:'public', table:'post_images' }, function(payload){
+      postImages = applyRow(postImages, payload);
+      hydrateImages(); renderFeed();
     })
     .subscribe();
   sb.channel('chess')
@@ -1794,8 +1811,12 @@ function subscribe(){
     })
     .subscribe();
   sb.channel('chat')
-    .on('postgres_changes', { event:'*', schema:'public', table:'messages' }, async function(payload){
-      await loadMessages(); renderChat();
+    .on('postgres_changes', { event:'*', schema:'public', table:'messages' }, function(payload){
+      msgs = applyRow(msgs, payload);
+      if(payload.eventType === 'INSERT'){
+        msgs.sort(function(a,b){ return new Date(a.created_at) - new Date(b.created_at); });
+      }
+      renderChat();
       if(chatOpen && payload.new && payload.new.sender !== me) markRead();
     })
     .subscribe();
