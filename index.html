@@ -207,6 +207,7 @@
   .thumbs .t{position:relative;width:62px;height:62px;border-radius:10px;overflow:hidden}
   .thumbs .t img{width:100%;height:100%;object-fit:cover;display:block}
   .thumbs .t button{position:absolute;top:2px;inset-inline-end:2px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:19px;height:19px;font-size:11px;line-height:1;cursor:pointer}
+  .thumbs .t .tvid{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:rgba(176,48,77,.14);color:#b0304d;font-size:19px;line-height:1}
   .post-mine{display:flex;gap:2px;margin-inline-start:auto}
   .post-mine button{border:0;background:transparent;color:#8b8489;font:inherit;font-size:12px;cursor:pointer;padding:4px 6px}
   .edit-area{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14.5px;min-height:70px;margin-top:9px;outline:none;resize:vertical}
@@ -756,7 +757,7 @@
       <textarea id="postBody" rows="1" placeholder="اكتب حاجة…"></textarea>
       <button class="att" id="postPick" type="button" aria-label="ضيف صور"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.6h2.3l1.4-2.1h8.6l1.4 2.1H20a1.4 1.4 0 0 1 1.4 1.4v8A1.4 1.4 0 0 1 20 19.4H4A1.4 1.4 0 0 1 2.6 18v-8A1.4 1.4 0 0 1 4 8.6Z"/><circle cx="12" cy="13.6" r="3.2"/></svg></button>
       <button class="send" id="postBtn" type="button" disabled>انشر</button>
-      <input type="file" id="postFiles" accept="image/*" multiple hidden>
+      <input type="file" id="postFiles" accept="image/*,video/*" multiple hidden>
       <div class="thumbs" id="postThumbs"></div>
     </div>
     <div class="card" id="uploadCard">
@@ -1186,19 +1187,24 @@ async function publishPost(){
   try{
     var keys = [];
     for(var i=0;i<pendingPostImages.length;i++){
+      var f = pendingPostImages[i];
       btn.textContent = 'برفع ' + arNum(i+1) + '/' + arNum(pendingPostImages.length);
-      keys.push(await uploadImage(pendingPostImages[i]));
+      if(isVideoFile(f)){ await uploadVideo(f); continue; }
+      if(!/^image\//.test(f.type || '')) throw new Error('الملف ده مش صورة ولا فيديو');
+      keys.push(await uploadImage(f));
     }
-    var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
-    if(r.error) throw r.error;
-    var post = r.data;
-    for(var j=0;j<keys.length;j++){
-      var pr = await sb.from('post_images').insert({ post_id:post.id, path:keys[j], position:j }).select().maybeSingle();
-      if(pr.data) postImages.push(pr.data);
+    if(body || keys.length){
+      var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
+      if(r.error) throw r.error;
+      var post = r.data;
+      for(var j=0;j<keys.length;j++){
+        var pr = await sb.from('post_images').insert({ post_id:post.id, path:keys[j], position:j }).select().maybeSingle();
+        if(pr.data) postImages.push(pr.data);
+      }
+      posts.unshift(post);
     }
     ta.value = ''; ta.style.height = 'auto';
     pendingPostImages = []; paintThumbs();
-    posts.unshift(post);
     renderFeed(); refreshTimes();
   }catch(e){
     alert('مش قدرت أنشر: ' + (e.message || e));
@@ -1211,7 +1217,10 @@ async function publishPost(){
 function paintThumbs(){
   var box = $('postThumbs');
   box.innerHTML = pendingPostImages.map(function(f, i){
-    return '<div class="t"><img src="' + esc(URL.createObjectURL(f)) + '" alt=""><button data-rmimg="' + i + '" type="button">✕</button></div>';
+    var media = isVideoFile(f)
+      ? '<div class="tvid">▶</div>'
+      : '<img src="' + esc(URL.createObjectURL(f)) + '" alt="">';
+    return '<div class="t">' + media + '<button data-rmimg="' + i + '" type="button">✕</button></div>';
   }).join('');
   $('postBtn').disabled = !($('postBody').value.trim() || pendingPostImages.length);
 }
@@ -1707,6 +1716,26 @@ async function uploadImage(file){
   var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type':'image/jpeg' } });
   if(!put.ok) throw new Error('upload ' + put.status);
   signedCache[key] = URL.createObjectURL(blob);
+  return key;
+}
+
+function isVideoFile(f){
+  if(!f) return false;
+  return /^video\//.test(f.type || '') || /\.(mp4|m4v|webm|mov|3gp|mkv|ogv)$/i.test(f.name || '');
+}
+
+async function uploadVideo(file){
+  var ext = ((file.name || '').split('.').pop() || 'mp4').toLowerCase();
+  if(!/^(mp4|m4v|webm|mov|3gp|mkv|ogv)$/.test(ext)) ext = (file.type === 'video/webm' ? 'webm' : 'mp4');
+  var key = 'm/' + crypto.randomUUID() + '.' + ext;
+  var url = await signUrl('put', key);
+  var put = await fetch(url, { method:'PUT', body:file, headers:{ 'Content-Type': file.type || 'video/mp4' } });
+  if(!put.ok) throw new Error('upload ' + put.status);
+  var row = { owner:me, storage_path:key, storage_backend:'b2', kind:'video', caption:null, taken_on:new Date().toISOString().slice(0,10) };
+  var ins = await sb.from('memories').insert(row).select().maybeSingle();
+  if(ins.error) throw ins.error;
+  signedCache[key] = URL.createObjectURL(file);
+  memories.unshift(ins.data);
   return key;
 }
 
