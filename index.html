@@ -706,6 +706,44 @@
   .gate-card button{width:100%;border:0;background:var(--accent);color:#fff;border-radius:12px;padding:13px;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
   .err{color:#b9425c;font-size:12.5px;min-height:18px;margin:8px 0 0}
   .hint{font-size:11.5px;color:#a29b9f;margin-top:14px;line-height:1.6}
+
+  /* ===== شاشة النشر ===== */
+  .fab{position:fixed;left:16px;bottom:92px;width:56px;height:56px;border-radius:50%;border:0;z-index:40;
+    background:linear-gradient(145deg,#c94566,#a52a49);color:#fff;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 8px 22px rgba(176,48,77,.38),0 2px 6px rgba(0,0,0,.12);cursor:pointer}
+  .fab:active{transform:scale(.96)}
+  .sheet{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column}
+  .sheet[hidden]{display:none!important}
+  .sheet-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+  .sheet-title{flex:1;text-align:center;font-weight:600;font-size:16px}
+  .sheet-head .ghost{border:0;background:transparent;font:inherit;font-size:14px;color:var(--muted);padding:6px 4px;cursor:pointer}
+  .sheet-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+  #cmpText{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:15px;
+    background:var(--card);color:var(--ink);resize:vertical;min-height:92px;box-sizing:border-box}
+  .cmp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .cmp-grid:empty{display:none}
+  .cmp-item{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:1/1}
+  .cmp-item img,.cmp-item video{width:100%;height:100%;object-fit:cover;display:block}
+  .cmp-item .tag{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 6px;border-radius:8px}
+  .cmp-item .x{position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:13px;line-height:1;cursor:pointer}
+  .cmp-item .edit{position:absolute;bottom:0;left:0;right:0;border:0;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:12px;padding:6px;cursor:pointer}
+  .cmp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cmp-actions button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+  .cmp-actions .state{font-size:13px;color:var(--muted)}
+  .ed-stage{background:#111;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;min-height:200px}
+  .ed-stage img,.ed-stage video{max-width:100%;max-height:44vh;display:block}
+  .ed-stage .cropbox{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;justify-content:center}
+  .ed-stage .cropbox img{position:absolute;left:50%;top:50%;transform-origin:center center}
+  .ed-controls{display:flex;flex-direction:column;gap:10px}
+  .ed-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink)}
+  .ed-row label{width:62px;color:var(--muted);flex:none}
+  .ed-row input[type=range]{flex:1;accent-color:#b0304d}
+  .ed-row .val{width:42px;text-align:left;color:var(--muted);font-size:12px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
+  .chips button.on{border-color:#b0304d;color:#b0304d;background:var(--accent-soft)}
+  .imgs video.pvid{width:100%;display:block;border-radius:12px;background:#000}
+
 </style>
 </head>
 <body class="gate-open">
@@ -1279,7 +1317,13 @@ function postImagesHtml(p){
   if(!imgs.length) return '';
   var cls = imgs.length === 1 ? 'one' : (imgs.length === 2 ? 'two' : 'many');
   return '<div class="imgs ' + cls + '">' + imgs.map(function(i){
-    var u = signedCache[i.path];
+    var pm = parsePath(i.path);
+    var u = signedCache[i.path] || signedCache[pm.key];
+    if(isVidPath(pm.key)){
+      if(!u) return '<div class="imgph"></div>';
+      var stl = pm.meta.f ? ' style="filter:' + vfilterCss(pm.meta.f) + '"' : '';
+      return '<video class="pvid" controls playsinline preload="metadata" src="' + esc(u) + '" data-s="' + (pm.meta.s || '') + '" data-e="' + (pm.meta.e || '') + '"' + stl + '></video>';
+    }
     return u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<div class="imgph"></div>';
   }).join('') + '</div>';
 }
@@ -1735,7 +1779,7 @@ async function hydrateImages(){
   var todo = paths.filter(function(pth){ return pth && !signedCache[pth]; });
   if(!todo.length) return;
   for(var i=0;i<todo.length;i++){
-    try{ signedCache[todo[i]] = await signUrl('get', todo[i]); }catch(e){}
+    try{ signedCache[todo[i]] = await signUrl('get', parsePath(todo[i]).key); }catch(e){}
   }
   renderFeed(); renderChat();
 }
@@ -4086,6 +4130,312 @@ function urlB64ToUint8Array(base64String){
 }
 
 
+
+/* ================= شاشة النشر الكاملة ================= */
+var VFILTERS = [
+  ['none','بدون',''],
+  ['warm','دافئ','saturate(1.15) sepia(.18) contrast(1.05)'],
+  ['cool','بارد','saturate(.95) hue-rotate(-8deg) brightness(1.03)'],
+  ['bw','أبيض وأسود','grayscale(1) contrast(1.08)'],
+  ['vivid','حيوي','saturate(1.45) contrast(1.12)'],
+  ['soft','هادي','saturate(.8) brightness(1.06) contrast(.95)'],
+  ['vintage','قديم','sepia(.35) contrast(1.1) saturate(.9)']
+];
+var cmpMedia = [], edItem = null;
+
+function vfilterCss(id){ for(var i=0;i<VFILTERS.length;i++){ if(VFILTERS[i][0]===id) return VFILTERS[i][2]; } return ''; }
+function imgFilterCss(it){
+  var a = it.adj || {};
+  return 'brightness(' + (a.b||1) + ') contrast(' + (a.c||1) + ') saturate(' + (a.s||1) + ') sepia(' + (a.w||0) + ')';
+}
+function parsePath(pth){
+  var s = pth || '', i = s.indexOf('#');
+  if(i < 0) return { key:s, meta:{} };
+  var meta = {};
+  s.slice(i+1).split('&').forEach(function(kv){
+    var j = kv.indexOf('='); if(j > 0) meta[decodeURIComponent(kv.slice(0,j))] = decodeURIComponent(kv.slice(j+1));
+  });
+  return { key:s.slice(0,i), meta:meta };
+}
+function isVidPath(k){ return /\.(mp4|m4v|webm|mov|3gp|mkv|ogv)$/i.test(k || ''); }
+function metaSuffix(it){
+  var q = [];
+  if(it.kind === 'video'){
+    if(it.filter && it.filter !== 'none') q.push('f=' + encodeURIComponent(it.filter));
+    if(it.trim && it.trim.s > 0.05) q.push('s=' + it.trim.s.toFixed(2));
+    if(it.trim && it.trim.e > 0.05) q.push('e=' + it.trim.e.toFixed(2));
+  } else {
+    if(it.crop && it.crop.a && it.crop.a !== 'orig') q.push('a=' + encodeURIComponent(it.crop.a));
+    var a = it.adj || {};
+    if(a.b && Math.abs(a.b-1) > 0.01) q.push('b=' + a.b.toFixed(2));
+    if(a.c && Math.abs(a.c-1) > 0.01) q.push('c=' + a.c.toFixed(2));
+    if(a.s && Math.abs(a.s-1) > 0.01) q.push('s=' + a.s.toFixed(2));
+    if(a.w && a.w > 0.01) q.push('w=' + a.w.toFixed(2));
+  }
+  return q.length ? '#' + q.join('&') : '';
+}
+function extOf(f){
+  var e = ((f && f.name || '').split('.').pop() || '').toLowerCase();
+  return /^(mp4|m4v|webm|mov|3gp|mkv|ogv)$/.test(e) ? e : 'mp4';
+}
+async function uploadBlob(blob, ext, ct){
+  var key = 'm/' + crypto.randomUUID() + '.' + ext;
+  var url = await signUrl('put', key);
+  var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type': ct } });
+  if(!put.ok) throw new Error('upload ' + put.status);
+  signedCache[key] = URL.createObjectURL(blob);
+  return key;
+}
+function aspectVal(a, w, h){
+  if(a === '1:1') return 1;
+  if(a === '4:5') return 4/5;
+  if(a === '16:9') return 16/9;
+  return w / h;
+}
+function cropRect(w, h, A, z, ox, oy){
+  var cw, ch;
+  if(w / h > A){ ch = h; cw = h * A; } else { cw = w; ch = w / A; }
+  z = Math.max(1, z || 1);
+  cw = cw / z; ch = ch / z;
+  var cx = (w - cw) / 2 + (ox || 0) * (w - cw) / 2;
+  var cy = (h - ch) / 2 + (oy || 0) * (h - ch) / 2;
+  cx = Math.max(0, Math.min(w - cw, cx));
+  cy = Math.max(0, Math.min(h - ch, cy));
+  return { x:cx, y:cy, w:cw, h:ch };
+}
+async function imageBlob(it){
+  var img = new Image();
+  img.src = it.url;
+  await img.decode();
+  var A = aspectVal((it.crop && it.crop.a) || 'orig', img.naturalWidth, img.naturalHeight);
+  var r = cropRect(img.naturalWidth, img.naturalHeight, A, (it.crop && it.crop.z) || 1, (it.crop && it.crop.x) || 0, (it.crop && it.crop.y) || 0);
+  var k = Math.min(1, 1600 / Math.max(r.w, r.h));
+  var c = document.createElement('canvas');
+  c.width = Math.round(r.w * k); c.height = Math.round(r.h * k);
+  var ctx = c.getContext('2d');
+  ctx.filter = imgFilterCss(it);
+  ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  return await new Promise(function(res){ c.toBlob(res, 'image/jpeg', 0.85); });
+}
+
+function openCompose(){
+  cmpMedia = []; $('cmpText').value = ''; $('cmpState').textContent = '';
+  renderCmpGrid(); paintCmpBtn();
+  $('composePanel').hidden = false;
+}
+function closeCompose(){ $('composePanel').hidden = true; }
+function paintCmpBtn(){
+  var allUploaded = cmpMedia.every(function(it){ return !!it.path; });
+  var has = $('cmpText').value.trim() || cmpMedia.length;
+  $('cmpPublish').disabled = !has || !allUploaded;
+  $('cmpUpload').disabled = !cmpMedia.some(function(it){ return !it.path; });
+}
+function renderCmpGrid(){
+  var box = $('cmpGrid');
+  box.innerHTML = cmpMedia.map(function(it, i){
+    var media;
+    if(it.kind === 'video'){
+      var f = it.filter && it.filter !== 'none' ? ' style="filter:' + vfilterCss(it.filter) + '"' : '';
+      media = '<video muted playsinline preload="metadata" src="' + esc(it.url) + '"' + f + '></video>';
+    } else {
+      media = '<img src="' + esc(it.url) + '" alt="" style="filter:' + imgFilterCss(it) + '">';
+    }
+    var tag = it.kind === 'video' ? 'فيديو' : 'صورة';
+    return '<div class="cmp-item">' + media +
+      '<span class="tag">' + tag + (it.path ? ' ✓' : '') + '</span>' +
+      '<button class="x" type="button" data-rm="' + i + '">✕</button>' +
+      '<button class="edit" type="button" data-ed="' + i + '">تعديل</button></div>';
+  }).join('');
+  paintCmpBtn();
+}
+function addCmpFiles(files, kind){
+  for(var i=0;i<files.length;i++){
+    var f = files[i];
+    if(!f) continue;
+    if(kind === 'video' && !/^video\//.test(f.type || '') && !isVidPath(f.name)) continue;
+    cmpMedia.push({ file:f, kind:kind, url:URL.createObjectURL(f), filter:'none',
+      trim:{ s:0, e:0 }, adj:{ b:1, c:1, s:1, w:0 }, crop:{ a:'orig', z:1, x:0, y:0 }, path:null });
+  }
+  renderCmpGrid();
+}
+
+/* ---------- شاشة التعديل ---------- */
+function openEditor(i){
+  edItem = cmpMedia[i];
+  if(!edItem) return;
+  $('editPanel').hidden = false;
+  $('edTitle').textContent = edItem.kind === 'video' ? 'تعديل الفيديو' : 'تعديل الصورة';
+  if(edItem.kind === 'video') buildVideoEditor(); else buildImageEditor();
+}
+function closeEditor(){ $('editPanel').hidden = true; edItem = null; renderCmpGrid(); }
+
+function buildImageEditor(){
+  var it = edItem;
+  $('edStage').innerHTML = '<div class="cropbox" id="cropBox"><img id="cropImg" src="' + esc(it.url) + '"></div>';
+  var img = $('cropImg');
+  function paint(){
+    var box = $('cropBox');
+    var A = aspectVal(it.crop.a, img.naturalWidth || 1, img.naturalHeight || 1);
+    var bw = box.clientWidth || 320;
+    var bh = bw / A;
+    if(bh > window.innerHeight * 0.42){ bh = window.innerHeight * 0.42; bw = bh * A; }
+    box.style.aspectRatio = String(A);
+    box.style.width = '100%';
+    box.style.maxHeight = '44vh';
+    var base = Math.max(bw / (img.naturalWidth || 1), bh / (img.naturalHeight || 1));
+    img.style.width = (img.naturalWidth * base) + 'px';
+    img.style.height = (img.naturalHeight * base) + 'px';
+    img.style.transform = 'translate(-50%,-50%) scale(' + it.crop.z + ') translate(' + (it.crop.x * 50 / it.crop.z) + '%,' + (it.crop.y * 50 / it.crop.z) + '%)';
+    img.style.filter = imgFilterCss(it);
+  }
+  var chips = [['orig','الأصلي'],['1:1','١:١'],['4:5','٤:٥'],['16:9','١٦:٩']]
+    .map(function(c){ return '<button type="button" data-aspect="' + c[0] + '" class="' + (it.crop.a === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('');
+  $('edControls').innerHTML =
+    '<div class="chips" id="aspChips">' + chips + '</div>' +
+    slider('z','زووم',1,3,0.05,it.crop.z) +
+    slider('x','تحريك أفقي',-1,1,0.05,it.crop.x) +
+    slider('y','تحريك رأسي',-1,1,0.05,it.crop.y) +
+    slider('b','سطوع',0.5,1.6,0.02,it.adj.b) +
+    slider('c','تباين',0.6,1.6,0.02,it.adj.c) +
+    slider('s','تشبع',0,2,0.02,it.adj.s) +
+    slider('w','دفء',0,0.6,0.02,it.adj.w);
+  $('edControls').addEventListener('input', function(e){
+    var k = e.target.getAttribute('data-k'); if(!k) return;
+    var v = parseFloat(e.target.value);
+    if(k === 'z' || k === 'x' || k === 'y') it.crop[k] = v; else it.adj[k] = v;
+    var lab = e.target.parentNode.querySelector('.val'); if(lab) lab.textContent = v.toFixed(2);
+    paint();
+  });
+  $('edControls').addEventListener('click', function(e){
+    var a = e.target.getAttribute && e.target.getAttribute('data-aspect'); if(!a) return;
+    it.crop.a = a;
+    Array.prototype.forEach.call($('edControls').querySelectorAll('[data-aspect]'), function(b){ b.className = b.getAttribute('data-aspect') === a ? 'on' : ''; });
+    paint();
+  });
+  if(img.complete) paint(); else img.onload = paint;
+  setTimeout(paint, 60);
+}
+
+function slider(k, label, min, max, step, val){
+  return '<div class="ed-row"><label>' + label + '</label><input type="range" data-k="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"><span class="val">' + Number(val).toFixed(2) + '</span></div>';
+}
+
+function buildVideoEditor(){
+  var it = edItem;
+  $('edStage').innerHTML = '<video id="edVid" controls playsinline preload="metadata" src="' + esc(it.url) + '"></video>';
+  var v = $('edVid');
+  var dur = 0;
+  var chips = VFILTERS.map(function(f){ return '<button type="button" data-f="' + f[0] + '" class="' + (it.filter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('');
+  $('edControls').innerHTML =
+    '<div class="chips" id="filChips">' + chips + '</div>' +
+    '<div class="ed-row"><label>البداية</label><input type="range" data-k="s" min="0" max="1" step="0.05" value="' + it.trim.s + '"><span class="val" id="sVal">' + it.trim.s.toFixed(2) + '</span></div>' +
+    '<div class="ed-row"><label>النهاية</label><input type="range" data-k="e" min="0" max="1" step="0.05" value="' + it.trim.e + '"><span class="val" id="eVal">' + it.trim.e.toFixed(2) + '</span></div>' +
+    '<div class="ed-row"><span style="color:var(--muted);font-size:12px">المعاينة بتشتغل بالمدة الحقيقية — اسحب البداية والنهاية وأنت شايف.</span></div>';
+  function applyFilter(){ v.style.filter = vfilterCss(it.filter); }
+  applyFilter();
+  v.addEventListener('loadedmetadata', function(){
+    dur = v.duration || 0;
+    var s = $('edControls').querySelector('[data-k="s"]'), e = $('edControls').querySelector('[data-k="e"]');
+    s.max = dur; e.max = dur;
+    if(!it.trim.e) { it.trim.e = dur; e.value = dur; $('eVal').textContent = dur.toFixed(2); }
+    e.min = 0;
+  });
+  v.addEventListener('timeupdate', function(){
+    if(it.trim.e && v.currentTime >= it.trim.e){ v.pause(); }
+  });
+  v.addEventListener('play', function(){
+    if(it.trim.s && v.currentTime < it.trim.s - 0.15) v.currentTime = it.trim.s;
+  });
+  $('edControls').addEventListener('input', function(e){
+    var k = e.target.getAttribute('data-k'); if(!k) return;
+    var val = parseFloat(e.target.value);
+    it.trim[k] = val;
+    if(k === 's' && it.trim.e && val > it.trim.e) { it.trim.e = val; $('edControls').querySelector('[data-k="e"]').value = val; }
+    $('edControls').querySelector('#' + k + 'Val').textContent = val.toFixed(2);
+    if(k === 's'){ v.currentTime = val; }
+  });
+  $('edControls').addEventListener('click', function(e){
+    var f = e.target.getAttribute && e.target.getAttribute('data-f'); if(!f) return;
+    it.filter = f;
+    Array.prototype.forEach.call($('edControls').querySelectorAll('[data-f]'), function(b){ b.className = b.getAttribute('data-f') === f ? 'on' : ''; });
+    applyFilter();
+  });
+}
+
+/* ---------- الرفع والنشر ---------- */
+async function cmpUploadAll(){
+  var st = $('cmpState');
+  try{
+    for(var i=0;i<cmpMedia.length;i++){
+      var it = cmpMedia[i];
+      if(it.path) continue;
+      st.textContent = 'برفع ' + arNum(i+1) + '/' + arNum(cmpMedia.length) + '…';
+      if(it.kind === 'image'){
+        var b = await imageBlob(it);
+        it.path = await uploadBlob(b, 'jpg', 'image/jpeg');
+      } else {
+        it.path = await uploadBlob(it.file, extOf(it.file), it.file.type || 'video/mp4');
+      }
+      renderCmpGrid();
+    }
+    st.textContent = 'اترفع ✓ — عاين قبل ما تنشر';
+  }catch(e){ st.textContent = 'فشل الرفع: ' + (e.message || e); }
+  paintCmpBtn();
+}
+async function cmpPublishNow(){
+  var st = $('cmpState');
+  var body = $('cmpText').value.trim();
+  if(!body && !cmpMedia.length) return;
+  try{
+    $('cmpPublish').disabled = true;
+    st.textContent = 'بنشر…';
+    var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
+    if(r.error) throw r.error;
+    var post = r.data;
+    for(var j=0;j<cmpMedia.length;j++){
+      var it = cmpMedia[j];
+      var stored = (it.path || '') + metaSuffix(it);
+      var pr = await sb.from('post_images').insert({ post_id:post.id, path:stored, position:j }).select().maybeSingle();
+      if(pr.data) postImages.push(pr.data);
+    }
+    posts.unshift(post);
+    closeCompose();
+    renderFeed(); refreshTimes();
+  }catch(e){ st.textContent = 'فشل النشر: ' + (e.message || e); paintCmpBtn(); }
+}
+
+/* ---------- تشغيل القص في الحيط ---------- */
+document.addEventListener('play', function(e){
+  var v = e.target;
+  if(!v || !v.dataset || !v.classList || !v.classList.contains('pvid')) return;
+  var s = parseFloat(v.dataset.s || '0');
+  if(s && v.currentTime < s - 0.15) v.currentTime = s;
+}, true);
+document.addEventListener('timeupdate', function(e){
+  var v = e.target;
+  if(!v || !v.dataset || !v.classList || !v.classList.contains('pvid')) return;
+  var en = parseFloat(v.dataset.e || '0');
+  if(en && v.currentTime >= en) v.pause();
+}, true);
+
+$('fabCompose').addEventListener('click', openCompose);
+$('cmpClose').addEventListener('click', function(){ closeCompose(); });
+$('cmpAddImage').addEventListener('click', function(){ $('cmpImages').click(); });
+$('cmpAddVideo').addEventListener('click', function(){ $('cmpVideos').click(); });
+$('cmpImages').addEventListener('change', function(){ addCmpFiles(this.files, 'image'); this.value = ''; });
+$('cmpVideos').addEventListener('change', function(){ addCmpFiles(this.files, 'video'); this.value = ''; });
+$('cmpText').addEventListener('input', paintCmpBtn);
+$('cmpGrid').addEventListener('click', function(e){
+  var rm = e.target.getAttribute && e.target.getAttribute('data-rm');
+  if(rm !== null && rm !== undefined && rm !== ''){ cmpMedia.splice(Number(rm), 1); renderCmpGrid(); return; }
+  var ed = e.target.getAttribute && e.target.getAttribute('data-ed');
+  if(ed !== null && ed !== undefined && ed !== ''){ openEditor(Number(ed)); return; }
+});
+$('cmpUpload').addEventListener('click', cmpUploadAll);
+$('cmpPublish').addEventListener('click', cmpPublishNow);
+$('edBack').addEventListener('click', closeEditor);
+$('edDone').addEventListener('click', closeEditor);
+
 /* ---------- تنظيف الـservice worker القديم ---------- */
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('service-worker.js').catch(function(){});
@@ -4378,5 +4728,40 @@ applyLook(lookCacheGet());
   if(r.data && r.data.session){ session = r.data.session; document.body.classList.remove('gate-open'); await boot(); }
 })();
 </script>
+
+<button id="fabCompose" class="fab" type="button" aria-label="بوست جديد"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
+<div id="composePanel" class="sheet" hidden>
+  <div class="sheet-head">
+    <button id="cmpClose" class="ghost" type="button">إلغاء</button>
+    <span class="sheet-title">بوست جديد</span>
+    <button id="cmpPublish" class="send" type="button" disabled>انشر</button>
+  </div>
+  <div class="sheet-body">
+    <textarea id="cmpText" rows="3" placeholder="اكتب حاجة…"></textarea>
+    <div id="cmpGrid" class="cmp-grid"></div>
+    <div class="cmp-actions">
+      <button id="cmpAddImage" type="button">+ صور</button>
+      <button id="cmpAddVideo" type="button">+ فيديو</button>
+      <button id="cmpUpload" type="button">ارفع وعاين</button>
+      <span id="cmpState" class="state"></span>
+    </div>
+  </div>
+  <input id="cmpImages" type="file" accept="image/*" multiple hidden>
+  <input id="cmpVideos" type="file" accept="video/*" multiple hidden>
+</div>
+
+<div id="editPanel" class="sheet" hidden>
+  <div class="sheet-head">
+    <button id="edBack" class="ghost" type="button">رجوع</button>
+    <span class="sheet-title" id="edTitle">تعديل</span>
+    <button id="edDone" class="send" type="button">تم</button>
+  </div>
+  <div class="sheet-body">
+    <div id="edStage" class="ed-stage"></div>
+    <div id="edControls" class="ed-controls"></div>
+  </div>
+</div>
+
 </body>
 </html>
