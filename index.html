@@ -546,10 +546,10 @@
   .dom-av.turn{box-shadow:0 0 0 2px var(--accent-soft),0 0 0 3.5px var(--accent);animation:badgePulse 2.6s ease-in-out infinite}
   html,body{overflow-x:hidden}
   #chatPanel,#chessPanel,#xoPanel,#c4Panel,#dmPanel,#bgPanel,#otPanel{max-height:calc(100dvh - var(--hdr-h,104px) - 20px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-  #domPanel{display:flex;flex-direction:column;height:calc(100dvh - var(--hdr-h,104px) - 8px);overflow:hidden}
+  #domPanel{display:flex;flex-direction:column;max-height:calc(100dvh - var(--hdr-h,104px) - 8px);overflow-y:auto}
   #domPanel .gchat{flex:0 0 auto}
-  #domPanel .dom-card{flex:1 1 auto;min-height:0;overflow:hidden;margin:6px 0 8px}
-  #domPanel .dom-chain{flex:1 1 0;min-height:0}
+  #domPanel .dom-card{flex:0 0 auto;min-height:0;margin:6px 0 8px}
+  #domPanel .dom-chain{flex:0 0 auto;min-height:46px}
   #domPanel .dom-hand{flex:0 0 auto;margin-top:8px}
   .dom-other-hand,.dom-stockrow{margin-inline:0;
     -webkit-mask-image:linear-gradient(to right,transparent 0,#000 12px,#000 calc(100% - 12px),transparent 100%);
@@ -4594,8 +4594,23 @@ function syncFab(){
   var f = document.getElementById('fabCompose');
   if(!f) return;
   var onFeed = document.getElementById('tabFeed').classList.contains('on');
-  f.style.display = onFeed ? 'flex' : 'none';
+  f.style.display = (onFeed && !window.__vidPlaying) ? 'flex' : 'none';
 }
+document.addEventListener('play', function(e){
+  var v = e.target;
+  if(!v || !v.tagName || v.tagName !== 'VIDEO') return;
+  window.__vidPlaying = true; syncFab();
+}, true);
+document.addEventListener('pause', function(e){
+  var v = e.target;
+  if(!v || !v.tagName || v.tagName !== 'VIDEO') return;
+  window.__vidPlaying = false; syncFab();
+}, true);
+document.addEventListener('ended', function(e){
+  var v = e.target;
+  if(!v || !v.tagName || v.tagName !== 'VIDEO') return;
+  window.__vidPlaying = false; syncFab();
+}, true);
 function wireNewUI(){
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
     t.addEventListener('click', function(){ setTimeout(syncFab, 0); });
