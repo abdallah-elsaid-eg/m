@@ -543,6 +543,8 @@
   .dom-opp b{font-weight:700;color:var(--ink)}
   .dom-av{width:24px;height:24px;border-radius:50%;background:#8e7cc3;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:0 0 auto}
   .dom-av.turn{box-shadow:0 0 0 2px var(--accent-soft),0 0 0 3.5px var(--accent);animation:badgePulse 2.6s ease-in-out infinite}
+  html,body{overflow-x:hidden}
+  #chatPanel,#chessPanel,#xoPanel,#c4Panel,#dmPanel,#bgPanel,#otPanel{max-height:calc(100dvh - var(--hdr-h,104px) - 20px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   #domPanel{display:flex;flex-direction:column;height:calc(100dvh - var(--hdr-h,104px) - 8px);overflow:hidden}
   #domPanel .gchat{flex:0 0 auto}
   #domPanel .dom-card{flex:1 1 auto;min-height:0;overflow:hidden;margin:6px 0 8px}
