@@ -4657,3 +4657,20 @@ sb.auth.onAuthStateChange(function(ev, s){
     }
   });
 })();
+
+/* زر «فوق» يختفي وانت بتعلّق (مش يزاحم خانة التعليق) */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    document.addEventListener('focusin', function(e){
+      if(e.target && e.target.matches && e.target.matches('[data-cinput]')){
+        var t = document.getElementById('toTop'); if(t) t.classList.add('hide');
+      }
+    }, true);
+    document.addEventListener('focusout', function(e){
+      if(e.target && e.target.matches && e.target.matches('[data-cinput]')){
+        var t = document.getElementById('toTop'); if(t) t.classList.remove('hide');
+      }
+    }, true);
+  });
+})();
