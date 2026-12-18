@@ -4407,3 +4407,123 @@ sb.auth.onAuthStateChange(function(ev, s){
     }, 1200);
   })();
 })();
+
+/* ===== دفعة ٣أ: شاشة النشر صفحة كاملة + عنوان التاب (١٨ ديسمبر) ===== */
+(function(){
+  function $(id){ return document.getElementById(id); }
+
+  /* ---- عنوان الصفحة بيتغير مع التاب (بند ١٦٩) ---- */
+  var TITLES = { wall:'ذكرياتنا', chat:'الشات · ذكرياتنا', games:'الألعاب · ذكرياتنا' };
+  function paintTitle(){
+    var h = (location.hash || '').replace('#','');
+    var t = TITLES[h] || TITLES.wall;
+    if(document.title !== t) document.title = t;
+  }
+  window.addEventListener('hashchange', paintTitle);
+  window.addEventListener('popstate', function(){ setTimeout(paintTitle, 0); });
+  document.addEventListener('click', function(e){
+    if(e.target && e.target.closest && e.target.closest('.bn,.tab')) setTimeout(paintTitle, 30);
+  }, true);
+  setInterval(paintTitle, 2000);
+  paintTitle();
+
+  /* ---- شاشة النشر: تلميح + كاميرا + حجم الملف + سبينر النشر ---- */
+  var panel = $('composePanel'), grid = $('cmpGrid'), text = $('cmpText');
+  if(!panel || !grid) return;
+
+  var drop = document.createElement('div');
+  drop.id = 'cmpDrop';
+  drop.innerHTML = '<b>اسحب صورة أو فيديو هنا</b>أو اختَر من الأزرار تحت — وتقدر تنشر كلام لوحده من غير أي صورة.';
+  grid.parentNode.insertBefore(drop, grid);
+
+  var camInput = document.createElement('input');
+  camInput.type = 'file'; camInput.accept = 'image/*'; camInput.setAttribute('capture','environment');
+  camInput.id = 'cmpCamInput'; camInput.hidden = true;
+  panel.appendChild(camInput);
+
+  var camBtn = document.createElement('button');
+  camBtn.type = 'button'; camBtn.id = 'cmpCam';
+  camBtn.textContent = '📷 كاميرا';
+  var acts = panel.querySelector('.cmp-actions');
+  if(acts) acts.appendChild(camBtn);
+
+  camInput.addEventListener('change', function(){
+    if(this.files && this.files.length && typeof addCmpFiles === 'function') addCmpFiles(this.files, 'image');
+    this.value = '';
+  });
+  camBtn.addEventListener('click', function(){ camInput.click(); });
+
+  function sizeText(b){
+    if(!b) return '';
+    if(b > 1048576) return (b/1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(b/1024)) + ' KB';
+  }
+  function paintDrop(){
+    var has = grid.children.length > 0;
+    drop.hidden = has;
+    grid.style.display = has ? '' : 'none';
+  }
+  function paintSizes(){
+    Array.prototype.forEach.call(grid.querySelectorAll('.cmp-item'), function(el){
+      if(el.querySelector('.cmp-size')) return;
+      var x = el.querySelector('[data-rm]');
+      var i = x ? Number(x.getAttribute('data-rm')) : -1;
+      var it = (typeof cmpMedia !== 'undefined' && cmpMedia[i]) ? cmpMedia[i] : null;
+      if(!it || !it.file) return;
+      var s = document.createElement('span');
+      s.className = 'cmp-size';
+      s.textContent = sizeText(it.file.size);
+      el.appendChild(s);
+    });
+  }
+  var mo = new MutationObserver(function(){ paintDrop(); paintSizes(); });
+  mo.observe(grid, { childList:true, subtree:true });
+  paintDrop();
+
+  /* السحب والإفلات */
+  panel.addEventListener('dragover', function(e){
+    e.preventDefault();
+    if(grid.children.length === 0) drop.classList.add('on');
+  });
+  panel.addEventListener('dragleave', function(){ drop.classList.remove('on'); });
+  panel.addEventListener('drop', function(e){
+    e.preventDefault(); drop.classList.remove('on');
+    if(!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    if(typeof addCmpFiles !== 'function') return;
+    var files = e.dataTransfer.files, imgs = [], vids = [];
+    for(var i=0;i<files.length;i++){
+      var f = files[i];
+      if(/^video\//.test(f.type || '') || /\.(mp4|mov|webm|m4v)$/i.test(f.name || '')) vids.push(f); else imgs.push(f);
+    }
+    if(imgs.length) addCmpFiles(imgs, 'image');
+    if(vids.length) addCmpFiles(vids, 'video');
+  });
+
+  /* سبينر على زر النشر + رسالة نجاح + الرجوع لأول الحيط بعد النشر (٥٩ · ٢٥٢ · ٦٠) */
+  var st = $('cmpState'), pub = $('cmpPublish'), wasPublishing = false;
+  if(st){
+    new MutationObserver(function(){
+      var t = (st.textContent || '');
+      if(pub) pub.classList.toggle('busy', t.indexOf('بنشر') === 0 || t.indexOf('برفع') === 0);
+      if(t.indexOf('بنشر') === 0) wasPublishing = true;
+    }).observe(st, { childList:true, characterData:true, subtree:true });
+  }
+  new MutationObserver(function(){
+    if(panel.hidden && wasPublishing){
+      wasPublishing = false;
+      try{
+        var lt = document.getElementById('lookToast');
+        if(lt){ lt.textContent = 'اتنشر ✓'; lt.hidden = false; setTimeout(function(){ lt.hidden = true; }, 2200); }
+      }catch(e){}
+      try{ window.scrollTo({ top:0, behavior:'smooth' }); }catch(e){ window.scrollTo(0,0); }
+    }
+  }).observe(panel, { attributes:true, attributeFilter:['hidden'] });
+
+  /* الوضع الكامل: منع تمرير الخلفية والشاشة تبدأ من فوق */
+  new MutationObserver(function(){
+    document.body.style.overflow = panel.hidden ? '' : 'hidden';
+    if(!panel.hidden){
+      var b = panel.querySelector('.sheet-body'); if(b) b.scrollTop = 0;
+    }
+  }).observe(panel, { attributes:true, attributeFilter:['hidden'] });
+})();
