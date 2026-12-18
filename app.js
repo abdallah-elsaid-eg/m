@@ -437,12 +437,22 @@ function renderFeed(){
   var items = [];
   var q = (typeof feedQuery === 'string' ? feedQuery : '').trim().toLowerCase();
   function hit(txt){ return !q || String(txt || '').toLowerCase().indexOf(q) >= 0; }
+  var dq = (typeof window.dateQuery === 'function') ? window.dateQuery(feedQuery) : null;
+  function dateHit(iso){
+    if(!dq) return true;
+    var d = new Date(iso);
+    if(dq.y) return d.getFullYear() === dq.y;
+    if(dq.m) return (d.getMonth() + 1) === dq.m;
+    return true;
+  }
   posts.forEach(function(p){
-    if(q && !hit(p.body) && !hit(nameOf(p.author))) return;
+    if(dq){ if(!dateHit(p.created_at)) return; }
+    else if(q && !hit(p.body) && !hit(nameOf(p.author))) return;
     items.push({ t:new Date(p.created_at).getTime(), html:postCard(p) });
   });
   memories.forEach(function(m){
-    if(q && !hit(m.caption)) return;
+    if(dq){ if(!dateHit(m.taken_on || m.created_at)) return; }
+    else if(q && !hit(m.caption)) return;
     var t = new Date(m.taken_on || m.created_at).getTime();
     items.push({ t:t, html:memoryCard(m) });
   });
@@ -785,12 +795,7 @@ document.addEventListener('click', function(e){
       }
     }
   });
-  document.addEventListener('click', function(e){
-    var im = e.target && e.target.closest ? e.target.closest('.imgs img') : null;
-    if(!im || !im.src) return;
-    if(!im.src.indexOf('blob:') && !im.src) return;
-    open(im.src);
-  });
+  /* الفتح بقى من هاندلر الضغط المزدوج (تحت) */
 })();
 
 /* ---------- بحث الحيط ---------- */
@@ -4184,3 +4189,221 @@ sb.auth.onAuthStateChange(function(ev, s){
   if(ev === 'SIGNED_IN' && s && !booted) startApp(s);
   if(ev === 'SIGNED_OUT'){ session = null; booted = false; document.body.classList.add('gate-open'); }
 });
+
+/* ===== دفعة ٢: شكل وهوية + أساسيات الحيط ===== */
+(function(){
+  var VER = '٢ · ١٨ ديسمبر ٢٠٢٦';
+  function $(id){ return document.getElementById(id); }
+
+  /* ٢٤: شعار قلب صغير جنب الاسم */
+  var brand = document.querySelector('.brand');
+  if(brand && !brand.querySelector('svg')){
+    brand.insertAdjacentHTML('afterbegin', '<svg class="brand-heart" viewBox="0 0 24 22" width="15" height="14" aria-hidden="true"><path d="M12 21.6C9.9 20 0 13.4 0 7.1 0 3.2 3.2 0 7.1 0c2 0 3.8.9 4.9 2.5C13.1.9 14.9 0 16.9 0 20.8 0 24 3.2 24 7.1c0 6.3-9.9 12.9-12 14.5z" fill="currentColor"/></svg>');
+  }
+
+  /* ٢١: نسخة الموقع في البروفايل */
+  var out = $('signOutBtn');
+  if(out && !$('verLine')){
+    var p = document.createElement('p');
+    p.id = 'verLine'; p.className = 'prof-msg'; p.style.opacity = '.6'; p.style.fontSize = '11px';
+    p.textContent = 'نسخة ' + VER;
+    out.parentNode.insertBefore(p, out);
+  }
+
+  /* ١٧: شريط منة وحالتها في تاب الحيط */
+  var feedPanel = $('feedPanel');
+  if(feedPanel && !$('stripMe')){
+    var strip = document.createElement('div');
+    strip.className = 'strip-me'; strip.id = 'stripMe';
+    var anchor = feedPanel.querySelector('.feed-sort');
+    feedPanel.insertBefore(strip, anchor ? anchor.nextSibling : feedPanel.firstChild);
+    window.paintStrip = function(){
+      var her = (typeof isMe === 'function' && isMe(me)) ? HER_ID : ME_ID;
+      var pr = (typeof profiles !== 'undefined' && profiles && profiles[her]) || {};
+      var nm = (typeof nameOf === 'function') ? nameOf(her) : '';
+      var st = pr.status || '';
+      strip.innerHTML = avatarHtml(her, 'her small') + '<span class="st"><b>' + esc(nm) + '</b>' + (st ? ' · ' + esc(st) : '') + '</span>';
+    };
+    window.paintStrip();
+  }
+
+  /* ٦: سكيلتون لحد ما البيانات توصل */
+  var feedBox = $('feed');
+  if(feedBox && !feedBox.children.length){
+    var one = '<div class="skel"><div class="sk" style="height:13px;width:36%;margin-bottom:10px"></div>' +
+              '<div class="sk" style="height:11px;width:88%;margin-bottom:7px"></div>' +
+              '<div class="sk" style="height:11px;width:70%;margin-bottom:12px"></div>' +
+              '<div class="sk" style="height:170px"></div></div>';
+    feedBox.innerHTML = one + one + one;
+  }
+
+  /* ٣ + ١٨: هيدر ينحف وياخد ظل مع السكرول */
+  var hdr = document.querySelector('header.top');
+  if(hdr){
+    var onScroll = function(){
+      var y = window.scrollY || 0;
+      hdr.classList.toggle('scrolled', y > 4);
+      hdr.classList.toggle('thin', y > 60);
+    };
+    window.addEventListener('scroll', onScroll, { passive:true });
+    onScroll();
+  }
+
+  function toast(msg){
+    var t = $('lookToast');
+    if(!t) return;
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(t._t);
+    t._t = setTimeout(function(){ t.hidden = true; }, 1800);
+  }
+
+  function burst(el){
+    var r = el.getBoundingClientRect();
+    var d = document.createElement('div');
+    d.className = 'heartburst';
+    d.textContent = '❤️';
+    d.style.left = (r.left + r.width/2 - 31) + 'px';
+    d.style.top = (r.top + r.height/2 - 34) + 'px';
+    document.body.appendChild(d);
+    setTimeout(function(){ d.remove(); }, 650);
+  }
+
+  function marks(){ try{ return JSON.parse(localStorage.getItem('mem_marks') || '[]'); }catch(e){ return []; } }
+  function setMarks(a){ try{ localStorage.setItem('mem_marks', JSON.stringify(a)); }catch(e){} }
+
+  /* ٣٧ + ٣٦ + ٣٤ + ٣٨: اقرا المزيد · جديد · مفضلة · مشاركة */
+  var seenAt = 0;
+  try{ seenAt = Number(localStorage.getItem('mem_seen_at') || 0) || 0; }catch(e){}
+  window.decorateFeed = function(){
+    var m = marks();
+    document.querySelectorAll('.card[data-post]').forEach(function(card){
+      var pid = card.getAttribute('data-post');
+      var body = card.querySelector('.body');
+      if(body && !body.dataset.done){
+        body.dataset.done = '1';
+        var txt = body.textContent || '';
+        if(txt.length > 250){
+          body.classList.add('clip');
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'more-btn'; b.textContent = 'اقرا المزيد';
+          b.addEventListener('click', function(){
+            var clipped = body.classList.toggle('clip');
+            b.textContent = clipped ? 'اقرا المزيد' : 'أقل';
+          });
+          body.parentNode.insertBefore(b, body.nextSibling);
+        }
+      }
+      var when = card.querySelector('.post-head .when');
+      if(when && seenAt && !when.querySelector('.chip-new')){
+        var rel = when.querySelector('[data-rel]');
+        var t0 = rel ? Date.parse(rel.getAttribute('data-rel')) : 0;
+        if(t0 && t0 > seenAt) when.insertAdjacentHTML('beforeend', '<span class="chip-new">جديد</span>');
+      }
+      var bar = card.querySelector('.bar');
+      if(bar && !bar.querySelector('[data-mark]')){
+        var wrap = document.createElement('span');
+        wrap.className = 'post-extra';
+        var on = m.indexOf(pid) >= 0;
+        wrap.innerHTML = '<button type="button" data-mark="' + esc(pid) + '" class="' + (on ? 'on' : '') + '" aria-label="حفظ">' + (on ? '★' : '☆') + '</button>' +
+                         '<button type="button" data-share="' + esc(pid) + '" aria-label="مشاركة">🔗</button>';
+        bar.appendChild(wrap);
+      }
+    });
+  };
+  if(typeof renderFeed === 'function'){
+    var _rf = renderFeed;
+    renderFeed = function(){
+      var r = _rf.apply(null, arguments);
+      try{ window.decorateFeed(); if(window.paintStrip) window.paintStrip(); }catch(e){}
+      return r;
+    };
+  }
+  window.decorateFeed();
+  if(window.paintStrip) window.paintStrip();
+  setTimeout(function(){ try{ localStorage.setItem('mem_seen_at', String(Date.now())); }catch(e){} }, 5000);
+
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    var mk = t.closest ? t.closest('[data-mark]') : null;
+    if(mk){
+      var pid = mk.getAttribute('data-mark');
+      var arr = marks(), i = arr.indexOf(pid);
+      if(i >= 0){ arr.splice(i,1); mk.classList.remove('on'); mk.textContent = '☆'; toast('اتشال من المفضلة'); }
+      else { arr.push(pid); mk.classList.add('on'); mk.textContent = '★'; toast('اتحفظ في المفضلة'); }
+      setMarks(arr);
+      return;
+    }
+    var sh = t.closest ? t.closest('[data-share]') : null;
+    if(sh){
+      var link = location.origin + location.pathname + '#p=' + sh.getAttribute('data-share');
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(link).then(function(){ toast('اتنسخ لينك البوست'); }, function(){ toast(link); });
+      } else { toast(link); }
+      return;
+    }
+  }, false);
+
+  /* ٢٧ + ٣٠: ضغطتين على الصورة = لاڤ · ضغطة = العارض */
+  document.addEventListener('click', function(e){
+    var im = e.target && e.target.closest ? e.target.closest('.imgs img') : null;
+    if(!im || !im.src) return;
+    var now = Date.now();
+    if(im._tap && now - im._tap < 320){
+      clearTimeout(im._view);
+      im._tap = 0;
+      var card = im.closest('.card[data-post]');
+      if(card){
+        var loved = card.querySelector('.act.loved');
+        if(!loved && typeof toggleLove === 'function') toggleLove(card.getAttribute('data-post'));
+        burst(im);
+      }
+      return;
+    }
+    im._tap = now;
+    im._view = setTimeout(function(){ im._tap = 0; if(window.openImgViewer) window.openImgViewer(im.src); }, 300);
+  }, false);
+
+  /* ١٥: افتكرني — ذكرى عشوائية */
+  var hdrAv = $('hdrAv');
+  if(hdrAv && !$('memBtn')){
+    var btn = document.createElement('button');
+    btn.id = 'memBtn'; btn.type = 'button'; btn.className = 'hdr-mem';
+    btn.setAttribute('aria-label', 'افتكرني');
+    btn.textContent = '✨';
+    btn.addEventListener('click', function(){
+      var cards = document.querySelectorAll('#feed .card');
+      if(!cards.length){ toast('لسه مفيش ذكريات'); return; }
+      var pick = cards[Math.floor(Math.random() * cards.length)];
+      pick.scrollIntoView({ behavior:'smooth', block:'center' });
+      pick.classList.remove('flash');
+      void pick.offsetWidth;
+      pick.classList.add('flash');
+      var im = pick.querySelector('.imgs img');
+      if(im && window.openImgViewer) setTimeout(function(){ window.openImgViewer(im.src); }, 420);
+    });
+    if(hdrAv.parentNode) hdrAv.parentNode.insertBefore(btn, hdrAv.nextSibling);
+  }
+
+  /* ٣٣: بحث بالتاريخ (سنة أو شهر عربي) */
+  var MONTHS = {'يناير':1,'فبراير':2,'مارس':3,'ابريل':4,'أبريل':4,'مايو':5,'يونيو':6,'يوليو':7,'اغسطس':8,'أغسطس':8,'سبتمبر':9,'اكتوبر':10,'أكتوبر':10,'نوفمبر':11,'ديسمبر':12};
+  window.dateQuery = function(q){
+    q = String(q || '').trim();
+    if(!q) return null;
+    var y = q.match(/^(20\d\d)$/);
+    if(y) return { y:Number(y[1]) };
+    var mo = MONTHS[q];
+    if(mo) return { m:mo };
+    return null;
+  };
+
+  /* لينك مباشر لبوست */
+  (function(){
+    var h = location.hash || '';
+    if(h.indexOf('#p=') !== 0) return;
+    var pid = h.slice(3);
+    setTimeout(function(){
+      var card = document.querySelector('.card[data-post="' + pid + '"]');
+      if(card){ card.scrollIntoView({ block:'center' }); card.classList.add('flash'); }
+    }, 1200);
+  })();
+})();
