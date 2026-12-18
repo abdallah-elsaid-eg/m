@@ -4904,11 +4904,14 @@ sb.auth.onAuthStateChange(function(ev, s){
   ready(function(){
     if(typeof window.afterTabChange !== 'function' || typeof TAB_SCROLL === 'undefined') return;
     var pendingY = null;
+    /* مصدر واحد للحقيقة: نوقف آلية الصفحة القديمة (mem_scroll) اللي كانت بتزحلق لرقم قديم */
+    try{ localStorage.setItem('mem_scroll', '0'); }catch(e){}
     var nav = document.getElementById('bnav');
     if(nav){
       nav.addEventListener('click', function(){
         pendingY = window.scrollY || 0;
         if(typeof CUR_TAB === 'string' && CUR_TAB) TAB_SCROLL[CUR_TAB] = pendingY;
+        try{ localStorage.setItem('mem_scroll', '0'); }catch(e){}
       }, true);
     }
     var orig = window.afterTabChange;
