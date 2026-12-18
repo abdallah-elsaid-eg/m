@@ -2649,6 +2649,10 @@ function renderDom(opts){
       }).join('')
     : '<span class="dom-empty">إيدك فاضية</span>';
 
+  $('domHand').classList.toggle('locked', active && !!me &&
+    (me === DOM.p1 || me === DOM.p2) &&
+    (DOM.turn === 1 || DOM.turn === 2) && DOM.turn !== mySlot);
+
   var line, cls2 = 'dom-turn';
   if(DOM.status === 'win'){
     line = (DOM.winner === me) ? 'كسبت! 🎉' : (nameOf(DOM.winner) + ' كسب');
