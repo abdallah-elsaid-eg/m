@@ -2389,6 +2389,8 @@ function renderDm(){
     html += '<button class="' + cls + '" type="button" data-dm="' + i + '">' + piece + '</button>';
   }
   $('dmBoard').innerHTML = html;
+  $('dmBoard').classList.toggle('locked', active && !!me &&
+    (me === D.p1 || me === D.p2) && (D.turn === 1 || D.turn === 2) && D.turn !== mySlot);
   $('dmNameP1').textContent = dNameOfSlot(1);
   $('dmNameP2').textContent = dNameOfSlot(2);
   $('dmScoreP1').textContent = arNum(D.wins_p1 || 0);
@@ -5017,30 +5019,5 @@ sb.auth.onAuthStateChange(function(ev, s){
       }
       return out;
     };
-  });
-})();
-
-/* ===== بند ١٣١: تعطيل اللوح لما مش دورك — باقي الألعاب ===== */
-(function(){
-  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
-  ready(function(){
-    var MAP = [['xoTurn','xoBoard'],['dmTurn','dmBoard'],['bgTurn','bgBoard'],['otTurn','otBoard'],['domTurn','domHand']];
-    function paint(){
-      MAP.forEach(function(pair){
-        var t = document.getElementById(pair[0]);
-        var b = document.getElementById(pair[1]);
-        if(!t || !b) return;
-        var txt = (t.textContent || '').trim();
-        if(!txt || txt === '…') return;
-        var mine = txt.indexOf('دورك') === 0;
-        b.classList.toggle('locked', !mine);
-      });
-    }
-    MAP.forEach(function(pair){
-      var t = document.getElementById(pair[0]);
-      if(t) new MutationObserver(paint).observe(t, { childList:true, subtree:true, characterData:true });
-    });
-    setInterval(paint, 1500);
-    setTimeout(paint, 1500);
   });
 })();
