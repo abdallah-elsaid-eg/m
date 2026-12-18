@@ -628,7 +628,7 @@ setTimeout(hideSplash, 4500);
 var TAB_NAME = {tabFeed:'feed', tabChat:'chat', tabGames:'games', tabChess:'games', tabXo:'games',
                 tabC4:'games', tabDm:'games', tabDom:'games', tabBg:'games', tabOt:'games'};
 var TAB_HASH = {feed:'wall', chat:'chat', games:'games'};
-var CUR_TAB = null, TAB_SCROLL = {}, navSilent = false;
+var CUR_TAB = null, TAB_SCROLL = {}, navSilent = false, lastY = 0;
 function setNav(name){
   var map = {bnFeed:'feed', bnChat:'chat', bnGames:'games'};
   Object.keys(map).forEach(function(bid){
@@ -642,7 +642,7 @@ function setNav(name){
 function afterTabChange(id){
   var name = TAB_NAME[id] || 'feed';
   var prev = CUR_TAB;
-  if(prev && prev !== name) TAB_SCROLL[prev] = window.scrollY || 0;
+  if(prev && prev !== name) TAB_SCROLL[prev] = Math.max(window.scrollY || 0, lastY);
   CUR_TAB = name;
   try{ localStorage.setItem('mem_tab', id); }catch(e){}
   setNav(name);
@@ -4183,6 +4183,7 @@ applyLook(lookCacheGet());
   }
   var tmr = 0;
   window.addEventListener('scroll', function(){
+    lastY = window.scrollY || 0;
     if(tmr) return;
     tmr = setTimeout(function(){ tmr = 0; saveScroll(); }, 200);
   }, { passive:true });
