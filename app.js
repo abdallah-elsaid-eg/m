@@ -4933,3 +4933,26 @@ sb.auth.onAuthStateChange(function(ev, s){
     };
   });
 })();
+
+/* ===== بند ٤٩: كارت «ذكرى عشوائية» تحت سؤال النهاردة ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var feed = document.getElementById('feed');
+    if(!feed || document.getElementById('rndCard')) return;
+    var card = document.createElement('div');
+    card.id = 'rndCard';
+    card.innerHTML = '<b>ذكرى عشوائية</b><span>افتح حاجة من زمان</span><button type="button" id="rndBtn">افتح ذكرى</button>';
+    feed.parentNode.insertBefore(card, feed);
+    var b = card.querySelector('#rndBtn');
+    b.addEventListener('click', function(){
+      var btn = document.getElementById('memBtn');
+      if(btn){ btn.click(); return; }
+      var cards = document.querySelectorAll('#feed .card');
+      if(!cards.length) return;
+      var pick = cards[Math.floor(Math.random() * cards.length)];
+      pick.scrollIntoView({ behavior:'smooth', block:'center' });
+      pick.classList.remove('flash'); void pick.offsetWidth; pick.classList.add('flash');
+    });
+  });
+})();
