@@ -184,3 +184,7 @@ body{background-image:repeating-linear-gradient(0deg,rgba(34,29,31,.022) 0 1px,t
 @keyframes mFadeIn{from{opacity:0}to{opacity:1}}
 @keyframes mHeartPop{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.97)}100%{transform:scale(1)}}
 #cmpCam{min-width:44px;min-height:44px;font-size:15px}
+
+/* ٢٢٠ · حجم ثابت للإيموجي في السطر · ٢٠٩ · سطر الحقوق ١٢px */
+img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;object-fit:contain}
+.wall-foot{font-size:12px;line-height:1.6;color:var(--muted);text-align:center;padding:16px 8px 8px}
