@@ -4903,6 +4903,12 @@ sb.auth.onAuthStateChange(function(ev, s){
   function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
   ready(function(){
     if(typeof window.afterTabChange !== 'function' || typeof TAB_SCROLL === 'undefined') return;
+    var nav = document.getElementById('bnav');
+    if(nav){
+      nav.addEventListener('click', function(){
+        if(typeof CUR_TAB === 'string' && CUR_TAB) TAB_SCROLL[CUR_TAB] = window.scrollY || 0;
+      }, true);
+    }
     var orig = window.afterTabChange;
     window.afterTabChange = function(id){
       var name = (typeof TAB_NAME !== 'undefined' && TAB_NAME[id]) ? TAB_NAME[id] : 'feed';
