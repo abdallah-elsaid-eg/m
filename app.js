@@ -405,7 +405,7 @@ function coupleCard(){
   var first = list.reduce(function(a, b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
   var days = Math.max(1, Math.round((Date.now() - new Date(first.created_at).getTime()) / 86400000));
   return '<div class="card couple">' +
-    '<div class="couple-av">' + avatarHtml(ME_ID, 'av') + avatarHtml(HER_ID, 'av') + '</div>' +
+    '<div class="couple-av">' + avatarHtml(ME_ID) + avatarHtml(HER_ID) + '</div>' +
     '<div class="couple-txt"><b>إحنا الاتنين</b><span>مع بعض من ' + arDate(first.created_at) + '</span></div>' +
     '<div class="couple-days">' + arNum(days) + '<i>يوم</i></div>' +
   '</div>';
