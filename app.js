@@ -1934,6 +1934,9 @@ function renderXo(){
   }
   html += '<div class="xo-line" id="xoLine"></div>';
   $('xoBoard').innerHTML = html;
+  $('xoBoard').classList.toggle('locked', XO_GAME.status === 'active' && !!me &&
+    (me === XO_GAME.x_player || me === XO_GAME.o_player) &&
+    (XO_GAME.turn === 'x' || XO_GAME.turn === 'o') && XO_GAME.turn !== mine);
   $('xoNameX').textContent = xoNameX();
   $('xoNameO').textContent = xoNameO();
   $('xoScoreX').textContent = arNum(XO_GAME.wins_x || 0);
