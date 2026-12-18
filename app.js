@@ -4689,3 +4689,16 @@ sb.auth.onAuthStateChange(function(ev, s){
     }
   });
 })();
+
+/* ===== دفعة ٣هـ: زر إرسال الشات يبان لما تكتب بس (١١٦) ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var inp = document.getElementById('chatInput');
+    var box = inp ? inp.closest('.chat-in') : null;
+    if(!inp || !box) return;
+    function paint(){ box.classList.toggle('send-idle', !inp.value.trim()); }
+    inp.addEventListener('input', paint);
+    paint();
+  });
+})();
