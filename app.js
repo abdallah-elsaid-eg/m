@@ -17,7 +17,7 @@ function nameOf(uid){ var p = profiles[uid]; if(p && p.display_name) return p.di
 function avatarHtml(uid, cls){
   var u = avatars[uid];
   var c = 'av ' + (cls || avClass(uid));
-  if(u) return '<div class="' + c + '"><img src="' + esc(u) + '" alt=""></div>';
+  if(u) return '<div class="' + c + '"><img src="' + esc(u) + '" alt="صورة ' + esc(nameOf(uid)) + '"></div>';
   return '<div class="' + c + '">' + initial(uid) + '</div>';
 }
 function initial(uid){ return nameOf(uid).charAt(0); }
@@ -313,7 +313,7 @@ function memoryCard(m){
   if(m.kind === 'video' && m.storage_path){
     media = '<div class="media"><video controls playsinline src="' + esc(mediaUrl(m)) + '"></video></div>';
   } else if(m.storage_path){
-    media = '<div class="media"><img loading="lazy" src="' + esc(mediaUrl(m)) + '" alt=""></div>';
+    media = '<div class="media"><img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')" src="' + esc(mediaUrl(m)) + '" alt="' + esc(String(m.caption || m.body || ('ذكرى من ' + nameOf(m.owner))).slice(0, 90)) + '"></div>';
   }
   var cap = m.caption || m.body || '';
   var when = m.taken_on ? m.taken_on : m.created_at;
@@ -328,6 +328,11 @@ function mediaUrl(m){
   return p.data ? p.data.publicUrl : '';
 }
 
+function postAlt(p){
+  var t = String((p && p.body) || '').replace(/\s+/g, ' ').trim();
+  if(t.length > 90) t = t.slice(0, 90).trim() + '…';
+  return t || ('صورة من بوست ' + nameOf(p.author));
+}
 function postImagesHtml(p){
   var imgs = postImages.filter(function(i){ return i.post_id === p.id; });
   if(!imgs.length) return '';
@@ -340,7 +345,9 @@ function postImagesHtml(p){
       var stl = pm.meta.f ? ' style="filter:' + vfilterCss(pm.meta.f) + '"' : '';
       return '<video class="pvid" controls playsinline preload="metadata" src="' + esc(u) + '" data-s="' + (pm.meta.s || '') + '" data-e="' + (pm.meta.e || '') + '"' + stl + '></video>';
     }
-    return u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<div class="imgph"></div>';
+    if(!u) return '<div class="imgph"></div>';
+    var alt = postAlt(p);
+    return '<img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')" src="' + esc(u) + '" alt="' + esc(alt) + '">';
   }).join('') + '</div>';
 }
 
@@ -392,6 +399,17 @@ function paintSortBtn(){
   b.setAttribute('aria-label', feedOrder === 'new' ? 'الترتيب: الأحدث الأول' : 'الترتيب: الأقدم الأول');
 }
 
+function coupleCard(){
+  var list = (posts || []).filter(function(p){ return p && p.created_at; });
+  if(!list.length) return '';
+  var first = list.reduce(function(a, b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
+  var days = Math.max(1, Math.round((Date.now() - new Date(first.created_at).getTime()) / 86400000));
+  return '<div class="card couple">' +
+    '<div class="couple-av">' + avatarHtml(ME_ID, 'av') + avatarHtml(HER_ID, 'av') + '</div>' +
+    '<div class="couple-txt"><b>إحنا الاتنين</b><span>مع بعض من ' + arDate(first.created_at) + '</span></div>' +
+    '<div class="couple-days">' + arNum(days) + '<i>يوم</i></div>' +
+  '</div>';
+}
 function renderFeed(){
   var items = [];
   var q = (typeof feedQuery === 'string' ? feedQuery : '').trim().toLowerCase();
@@ -417,8 +435,11 @@ function renderFeed(){
   });
   items.sort(function(a,b){ return feedOrder === 'old' ? (a.t - b.t) : (b.t - a.t); });
   paintSortBtn();
+  var top = (!q && !dq) ? coupleCard() : '';
   if(items.length){
-    $('feed').innerHTML = items.map(function(i){ return i.html; }).join('');
+    $('feed').innerHTML = top + items.map(function(i){ return i.html; }).join('');
+  } else if(top){
+    $('feed').innerHTML = top + '<div class="empty">لسه مفيش حاجة هنا — اكتب أول بوست فوق.</div>';
   } else {
     $('feed').innerHTML = q
       ? '<div class="empty">مفيش نتايج عن «' + esc(feedQuery.trim()) + '» — جرّب كلمة تانية أو امسح البحث.</div>'
