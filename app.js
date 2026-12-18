@@ -5000,3 +5000,22 @@ sb.auth.onAuthStateChange(function(ev, s){
     }
   });
 })();
+
+/* ===== بند ١٣١ (شطرنج): تعطيل اللوح لما مش دورك ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    if(typeof window.renderChess !== 'function' || typeof window.chIsMyTurn !== 'function') return;
+    var orig = window.renderChess;
+    window.renderChess = function(){
+      var out = orig.apply(this, arguments);
+      var b = document.getElementById('chBoard');
+      if(b){
+        var my = true;
+        try{ my = !!window.chIsMyTurn(); }catch(e){ my = true; }
+        b.classList.toggle('locked', !my);
+      }
+      return out;
+    };
+  });
+})();
