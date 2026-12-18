@@ -99,3 +99,6 @@ button,.tab,.bn,.act,.send,.ghost,.load-old,.chip{touch-action:manipulation;-web
 .cmt-in input,#chatInput,#loginEmail,#loginPass,textarea,input[type="email"],input[type="password"],input[type="text"]{font-size:16px}
 ::-webkit-scrollbar{width:0;height:0}
 .cmts,.tabs,.cmp-grid{-webkit-overflow-scrolling:touch}
+
+/* ===== إصلاح: زر «ردّ» كان بيبان كلمة مقطوعة ===== */
+#qdayBtn{min-width:52px;min-height:32px;padding:6px 14px;font-size:13px;font-weight:700;white-space:nowrap;letter-spacing:.2px;border-radius:999px;line-height:1.2;flex:0 0 auto}
