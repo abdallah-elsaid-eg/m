@@ -102,3 +102,7 @@ button,.tab,.bn,.act,.send,.ghost,.load-old,.chip{touch-action:manipulation;-web
 
 /* ===== إصلاح: زر «ردّ» كان بيبان كلمة مقطوعة ===== */
 #qdayBtn{min-width:52px;min-height:32px;padding:6px 14px;font-size:13px;font-weight:700;white-space:nowrap;letter-spacing:.2px;border-radius:999px;line-height:1.2;flex:0 0 auto}
+
+/* ===== دفعة ٣هـ: الشات — فاصل اليوم ثابت + زر الإرسال عند الحاجة ===== */
+#chatBody .daysep{position:sticky;top:0;z-index:2}
+.chat-in.send-idle #chatBtn{opacity:.45}
