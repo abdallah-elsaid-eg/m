@@ -1,8 +1,8 @@
 /* ذكرياتنا — service worker
    الشبكة الأول للصفحة (عشان التصليحات تبان فورًا)، وكاش حقيقي للأيقونات والـmanifest
    عشان التطبيق المثبّت يفتح من غير نت. مفيش إشعارات خالص. */
-var SHELL_CACHE = 'mem-shell-v3';
-var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+var SHELL_CACHE = 'mem-shell-v4';
+var SHELL = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(event){
   event.waitUntil((async function(){
@@ -49,7 +49,25 @@ self.addEventListener('fetch', function(event){
     return;
   }
 
-  /* الأصول: الكاش الأول، وبعدين الشبكة مع تخزين */
+  /* السكربت والستايل: الشبكة الأول عشان أي تحديث يبان فورًا، والكاش لو مفيش نت */
+  var isCode = /\.(?:css|js)$/.test(new URL(req.url).pathname);
+  if(isCode){
+    event.respondWith((async function(){
+      try{
+        var res = await fetch(req, { cache:'no-store' });
+        try{
+          if(res && res.ok){ var c0 = await caches.open(SHELL_CACHE); c0.put(req, res.clone()); }
+        }catch(e){}
+        return res;
+      }catch(e){
+        var c1 = await caches.open(SHELL_CACHE);
+        return (await c1.match(req)) || new Response('', { status: 503, statusText: 'offline' });
+      }
+    })());
+    return;
+  }
+
+  /* باقي الأصول: الكاش الأول، وبعدين الشبكة مع تخزين */
   event.respondWith((async function(){
     var c = await caches.open(SHELL_CACHE);
     var hit = await c.match(req);
