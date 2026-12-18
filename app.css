@@ -188,3 +188,7 @@ body{background-image:repeating-linear-gradient(0deg,rgba(34,29,31,.022) 0 1px,t
 /* ٢٢٠ · حجم ثابت للإيموجي في السطر · ٢٠٩ · سطر الحقوق ١٢px */
 img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;object-fit:contain}
 .wall-foot{font-size:12px;line-height:1.6;color:var(--muted);text-align:center;padding:16px 8px 8px}
+
+/* ١٧٠ · زر «فوق» يظهر لما تنزل */
+.to-top{position:fixed;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;font-weight:700;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.16);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease}
+.to-top.on{opacity:1;pointer-events:auto;transform:none}
