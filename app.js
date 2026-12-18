@@ -2171,6 +2171,9 @@ function renderC4(){
   }
   html += '<div class="c4-line" id="c4Line"></div>';
   $('c4Board').innerHTML = html;
+  $('c4Board').classList.toggle('locked', C4.status === 'active' && !!me &&
+    (me === C4.p1 || me === C4.p2) &&
+    (C4.turn === 1 || C4.turn === 2) && C4.turn !== mySlot);
   $('c4NameP1').textContent = c4NameOfSlot(1);
   $('c4NameP2').textContent = c4NameOfSlot(2);
   $('c4ScoreP1').textContent = arNum(C4.wins_p1 || 0);
