@@ -4596,3 +4596,64 @@ sb.auth.onAuthStateChange(function(ev, s){
     if(x) x.addEventListener('click', function(){ eb.classList.remove('on'); });
   });
 })();
+
+/* ===== دفعة ٣ج: تعليقات فاضية + شات فاضي (١٨ ديسمبر) ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    /* ٢٥٠: سطر «كون أول واحد يعلّق» جوه أي بوست من غير تعليقات */
+    var feed = document.getElementById('feed');
+    if(feed){
+      var decorate = function(){
+        Array.prototype.forEach.call(feed.querySelectorAll('.cmts'), function(c){
+          var has = c.querySelector('.cmt');
+          var hint = c.querySelector('.cmt-none');
+          if(!has && !hint){
+            var d = document.createElement('div');
+            d.className = 'cmt-none';
+            d.textContent = 'كون أول واحد يعلّق — كلمة صغيرة بتفرق.';
+            c.insertBefore(d, c.firstChild);
+          } else if(has && hint){
+            hint.remove();
+          }
+        });
+      };
+      var queued = false;
+      new MutationObserver(function(){
+        if(queued) return;
+        queued = true;
+        requestAnimationFrame(function(){ queued = false; decorate(); });
+      }).observe(feed, { childList:true, subtree:true });
+      setTimeout(decorate, 1500);
+    }
+
+    /* ٢٤٤: شات فاضي — رسالة ترحيب */
+    var body = document.getElementById('chatBody');
+    if(body){
+      var box = document.createElement('div');
+      box.id = 'chatEmpty';
+      box.innerHTML = '<b>لسه مفيش كلام هنا</b>ابعت أول رسالة — «وحشتني» بتكفي.';
+      body.parentNode.insertBefore(box, body);
+      var check = function(){
+        var n = body.querySelectorAll('.msg').length;
+        box.classList.toggle('on', n === 0);
+      };
+      new MutationObserver(check).observe(body, { childList:true });
+      setTimeout(check, 2000);
+    }
+  });
+})();
+
+/* ===== إصلاح: سطر إسناد قطع الشطرنج مكانه جوه تاب الشطرنج بس ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var c = document.querySelector('.credit');
+    var chess = document.getElementById('chessPanel');
+    if(c && chess){
+      chess.appendChild(c);
+      c.style.margin = '10px auto 4px';
+      c.style.padding = '0 12px 6px';
+    }
+  });
+})();
