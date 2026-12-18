@@ -4956,3 +4956,47 @@ sb.auth.onAuthStateChange(function(ev, s){
     });
   });
 })();
+
+/* ===== دفعة ٣س: منع الحركة المزدوجة + ترتيب يد الدومنة (١٣٢ · ١٤٧) ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    /* ١٣٢: ضغطتين سريعتين على نفس الخانة = حركة واحدة */
+    var panels = ['chessPanel','xoPanel','dmPanel','domPanel','bgPanel','otPanel','c4Panel'];
+    var lastEl = null, lastT = 0;
+    panels.forEach(function(id){
+      var p = document.getElementById(id);
+      if(!p) return;
+      p.addEventListener('click', function(e){
+        var t = e.target;
+        if(!t) return;
+        var now = Date.now();
+        if(t === lastEl && now - lastT < 350){
+          e.stopPropagation();
+          e.preventDefault();
+          lastT = now;
+          return;
+        }
+        lastEl = t; lastT = now;
+      }, true);
+    });
+
+    /* ١٤٧: ترتيب يد الدومنة */
+    var head = document.querySelector('.dom-head');
+    if(head && !document.getElementById('domSort')){
+      var b = document.createElement('button');
+      b.id = 'domSort'; b.type = 'button'; b.textContent = 'ترتيب اليد';
+      head.appendChild(b);
+      b.addEventListener('click', function(){
+        try{
+          var key = domHandKey();
+          var arr = domSet(DOM[key]);
+          if(!arr.length) return;
+          arr.sort(function(x, y){ return domPipsOf(y) - domPipsOf(x); });
+          DOM[key] = arr.join(' ');
+          renderDom();
+        }catch(err){}
+      });
+    }
+  });
+})();
