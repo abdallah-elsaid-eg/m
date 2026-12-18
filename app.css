@@ -84,3 +84,18 @@ button,.bn,.tab{font-weight:600}
 #chatEmpty.on{display:block}
 #chatEmpty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
 #toTop.hide{opacity:0;pointer-events:none;transition:opacity .15s}
+
+/* ===== دفعة ٣د: اللمس والموبايل ===== */
+html,body{overflow-x:hidden;max-width:100%}
+button,.tab,.bn,.act,.send,.ghost,.load-old,.chip{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.act{min-height:44px}
+.send{min-height:44px}
+.load-old{min-height:44px;padding:10px 18px}
+.chips button{min-height:40px}
+.bn,.tab{min-height:56px}
+.cmp-item .x{width:32px;height:32px;font-size:15px;top:6px;left:6px}
+.cmp-item .edit{padding:9px;font-size:12.5px}
+.card{padding:16px}
+.cmt-in input,#chatInput,#loginEmail,#loginPass,textarea,input[type="email"],input[type="password"],input[type="text"]{font-size:16px}
+::-webkit-scrollbar{width:0;height:0}
+.cmts,.tabs,.cmp-grid{-webkit-overflow-scrolling:touch}
