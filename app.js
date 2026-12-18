@@ -3780,28 +3780,78 @@ async function cmpUploadAll(){
   }catch(e){ st.textContent = 'فشل الرفع: ' + (e.message || e); }
   paintCmpBtn();
 }
+var cmpDraft = null;
+function cmpNewDraftId(){
+  try{ if(window.crypto && crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
+  return null;
+}
+function cmpDraftFor(body, rows){
+  var sig = body + '|' + rows.map(function(r){ return r.path; }).join('|') + '|' + rows.length;
+  if(cmpDraft && cmpDraft.sig === sig) return cmpDraft.id;
+  cmpDraft = { id: cmpNewDraftId(), sig: sig };
+  return cmpDraft.id;
+}
+async function cmpFetchPost(pid){
+  var g = await sb.from('posts').select('*,post_images(*)').eq('id', pid).maybeSingle();
+  if(g && !g.error && g.data) return g.data;
+  return null;
+}
+async function cmpFinishPost(post, rows, existed){
+  var imgs = (post.post_images || []).slice();
+  if(imgs.length !== rows.length && post.id){
+    var again = await cmpFetchPost(post.id);
+    if(again){ post = again; imgs = (again.post_images || []).slice(); }
+  }
+  if(imgs.length !== rows.length) throw new Error('البوست اتحفظ من غير كل المرفقات');
+  imgs.sort(function(a, b){ return (a.position || 0) - (b.position || 0); });
+  delete post.post_images;
+  for(var k = 0; k < imgs.length; k++) postImages.push(imgs[k]);
+  var known = posts.some(function(x){ return x.id === post.id; });
+  if(!known) posts.unshift(post);
+  cmpDraft = null;
+  closeCompose();
+  renderFeed(); refreshTimes();
+}
 async function cmpPublishNow(){
   var st = $('cmpState');
   var body = $('cmpText').value.trim();
   if(!body && !cmpMedia.length) return;
+  var rows = cmpMedia.map(function(it, j){ return { path:(it.path || '') + metaSuffix(it), position:j }; });
+  var pid = cmpDraftFor(body, rows);
+  var post = null;
   try{
     $('cmpPublish').disabled = true;
     st.textContent = 'بنشر…';
-    var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
-    if(r.error) throw r.error;
-    var post = r.data;
-    for(var j=0;j<cmpMedia.length;j++){
-      var it = cmpMedia[j];
-      var stored = (it.path || '') + metaSuffix(it);
-      var pr = await sb.from('post_images').insert({ post_id:post.id, path:stored, position:j }).select().maybeSingle();
-      if(pr.data) postImages.push(pr.data);
+    var payload = { author:me, body:body };
+    if(pid) payload.id = pid;
+    var r = await sb.from('posts').insert(payload).select().maybeSingle();
+    if(r.error){
+      if(pid && String(r.error.code) === '23505'){
+        var had = await cmpFetchPost(pid);
+        if(had) return await cmpFinishPost(had, rows, true);
+      }
+      throw r.error;
     }
-    posts.unshift(post);
-    closeCompose();
-    renderFeed(); refreshTimes();
-  }catch(e){ st.textContent = 'فشل النشر: ' + (e.message || e); paintCmpBtn(); }
+    post = r.data;
+    if(!post || !post.id) throw new Error('مفيش رد من السيرفر');
+    for(var j = 0; j < rows.length; j++){
+      var pr = await sb.from('post_images').insert({ post_id:post.id, path:rows[j].path, position:j }).select().maybeSingle();
+      if(pr.error) throw pr.error;
+      if(!pr.data) throw new Error('مفيش رد من السيرفر');
+    }
+    await cmpFinishPost(post, rows, false);
+  }catch(e){
+    if(post && post.id){
+      var d = await sb.from('posts').delete().eq('id', post.id);
+      if(d && d.error){
+        st.textContent = 'فشل النشر: ' + (e.message || e) + ' — البوست ممكن يكون موجود ناقص، افتح الحي واتأكد';
+        paintCmpBtn(); return;
+      }
+    }
+    st.textContent = 'فشل النشر: ' + (e.message || e) + ' — مفيش بوست اتنشر، جرّب تاني';
+    paintCmpBtn();
+  }
 }
-
 /* ---------- تشغيل القص في الحيط ---------- */
 document.addEventListener('play', function(e){
   var v = e.target;
