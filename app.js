@@ -642,7 +642,8 @@ function setNav(name){
 function afterTabChange(id){
   var name = TAB_NAME[id] || 'feed';
   var prev = CUR_TAB;
-  if(prev && prev !== name) TAB_SCROLL[prev] = Math.max(window.scrollY || 0, lastY);
+  var prevName = prev || 'feed';
+  if(prevName !== name) TAB_SCROLL[prevName] = Math.max(window.scrollY || 0, lastY);
   CUR_TAB = name;
   try{ localStorage.setItem('mem_tab', id); }catch(e){}
   setNav(name);
