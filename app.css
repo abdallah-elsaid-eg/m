@@ -151,3 +151,17 @@ body{background-image:repeating-linear-gradient(0deg,rgba(34,29,31,.022) 0 1px,t
 .acc-row{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 6px}
 .acc-dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
 .acc-dot.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+
+/* كارت إحنا الاتنين */
+.couple{display:flex;align-items:center;gap:10px}
+.couple-av{display:flex}
+.couple-av .av{width:34px;height:34px;border-radius:50%;overflow:hidden;border:2px solid var(--card);font-size:14px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.couple-av .av+.av{margin-right:-11px}
+.couple-txt{display:flex;flex-direction:column;line-height:1.3;flex:1;min-width:0}
+.couple-txt b{font-size:14px}
+.couple-txt span{font-size:11.5px;color:var(--muted)}
+.couple-days{font-size:21px;font-weight:800;color:var(--accent);text-align:center;line-height:1}
+.couple-days i{display:block;font-size:10px;font-weight:600;color:var(--muted);font-style:normal;margin-top:2px}
+/* بلور-أب للصور */
+.blurup{filter:blur(10px)}
+.blurup.ok{filter:none;transition:filter .28s ease}
