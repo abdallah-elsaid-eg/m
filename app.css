@@ -65,7 +65,7 @@ button,.bn,.tab{font-weight:600}
 .bn.on svg{stroke-width:2.2}
 .bnav{-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);min-height:56px}
 .bn{min-height:56px}
-#toTop{position:fixed;inset-inline-start:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:44;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--accent);font-size:17px;display:none;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(23,17,19,.14);cursor:pointer}
+#toTop{position:fixed;inset-inline-start:14px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:44;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--accent);font-size:17px;display:none;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(23,17,19,.14);cursor:pointer}
 #toTop.on{display:flex}
 #emptyWall{display:none;text-align:center;padding:34px 18px;color:var(--muted);line-height:1.9}
 #emptyWall.on{display:block}
