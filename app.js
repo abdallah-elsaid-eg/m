@@ -4809,3 +4809,91 @@ sb.auth.onAuthStateChange(function(ev, s){
     setTimeout(yearPass, 1500);
   });
 })();
+
+/* ===== دفعة ٣و: مين لاف + تنسيق بسيط (٤٤ · ٥١) ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var feed = document.getElementById('feed');
+    if(!feed) return;
+
+    /* ٥١: **عريض** و«- » كنقط، جوه نص البوست من غير ما نكسر الإيموجي */
+    function fmtTextNode(node){
+      var t = node.nodeValue;
+      if(!t) return;
+      if(t.indexOf('**') < 0 && t.indexOf('- ') < 0) return;
+      var out = t.replace(/(^|\n)- /g, '$1• ');
+      var parts = out.split(/(\*\*[^*\n]+\*\*)/g);
+      if(parts.length < 2){ node.nodeValue = out; return; }
+      var frag = document.createDocumentFragment();
+      parts.forEach(function(p){
+        if(/^\*\*[^*\n]+\*\*$/.test(p)){
+          var b = document.createElement('b');
+          b.textContent = p.slice(2, -2);
+          frag.appendChild(b);
+        } else if(p){
+          frag.appendChild(document.createTextNode(p));
+        }
+      });
+      node.parentNode.replaceChild(frag, node);
+    }
+    function fmtBodies(){
+      Array.prototype.forEach.call(feed.querySelectorAll('.body'), function(b){
+        if(b.dataset.fmt === '1') return;
+        b.dataset.fmt = '1';
+        var walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, null);
+        var nodes = [];
+        while(walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(fmtTextNode);
+      });
+    }
+
+    /* ٤٤: عدّاد اللاڤ يفتح ليستة مين لاف */
+    var sheet = document.createElement('div');
+    sheet.id = 'loveSheet';
+    sheet.innerHTML = '<div class="ls-in"><h4>مين لاف</h4><div id="lsBody"></div></div>';
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', function(e){ if(e.target === sheet) sheet.classList.remove('on'); });
+
+    function openLoves(pid){
+      var ls = (typeof lovesFor === 'function') ? lovesFor(pid) : [];
+      var box = sheet.querySelector('#lsBody');
+      if(!ls.length){ box.innerHTML = '<div class="ls-row" style="color:var(--muted)">لسه محدش لاف</div>'; }
+      else{
+        box.innerHTML = ls.map(function(l){
+          return '<div class="ls-row">' + avatarHtml(l.user_id, avClass(l.user_id) + ' small') +
+                 '<span>' + esc(nameOf(l.user_id)) + '</span></div>';
+        }).join('');
+      }
+      sheet.classList.add('on');
+    }
+
+    feed.addEventListener('click', function(e){
+      var el = e.target && e.target.closest ? e.target.closest('[data-lovecount]') : null;
+      if(!el) return;
+      e.preventDefault();
+      openLoves(el.getAttribute('data-lovecount'));
+    }, true);
+
+    function decorate(){
+      fmtBodies();
+      Array.prototype.forEach.call(feed.querySelectorAll('.card[data-post]'), function(card){
+        var pid = card.getAttribute('data-post');
+        var span = card.querySelector('.counts span');
+        if(!span) return;
+        var txt = (span.textContent || '');
+        if(txt.indexOf('لاڤ') >= 0 && !span.hasAttribute('data-lovecount')){
+          span.setAttribute('data-lovecount', pid);
+          span.classList.add('lovelist');
+          span.setAttribute('role','button');
+        }
+      });
+    }
+    var queued = false;
+    new MutationObserver(function(){
+      if(queued) return; queued = true;
+      requestAnimationFrame(function(){ queued = false; decorate(); });
+    }).observe(feed, { childList:true, subtree:true });
+    setTimeout(decorate, 1200);
+  });
+})();
