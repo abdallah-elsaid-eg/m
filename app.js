@@ -2985,6 +2985,8 @@ function renderBg(){
 
   var board = $('bgBoard');
   board.className = 'bg-board' + (mySlot === 2 ? ' flip' : '');
+  board.classList.toggle('locked', active && !!me && (me === BG.p1 || me === BG.p2) &&
+    (BG.turn === 1 || BG.turn === 2) && BG.turn !== mySlot);
 
   var tg = bgTargets();
   var html = '';
