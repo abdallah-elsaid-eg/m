@@ -139,3 +139,6 @@ button,.tab,.bn,.act,.send,.ghost,.load-old,.chip{touch-action:manipulation;-web
 
 /* ===== بند ١٣١ (شطرنج): اللوح باهت لما مش دورك ===== */
 .ch-board.locked{opacity:.55;filter:saturate(.65);pointer-events:none}
+
+/* ===== بند ١٣١: باهت لما مش دورك في باقي الألعاب ===== */
+#xoBoard.locked,#dmBoard.locked,#bgBoard.locked,#otBoard.locked,#domHand.locked{opacity:.55;filter:saturate(.65);pointer-events:none}
