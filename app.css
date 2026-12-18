@@ -144,3 +144,10 @@ button,.tab,.bn,.act,.send,.ghost,.load-old,.chip{touch-action:manipulation;-web
 #c4Board.locked,#xoBoard.locked,#dmBoard.locked,#bgBoard.locked,#otBoard.locked,#domHand.locked{opacity:.55;filter:saturate(.65);pointer-events:none}
 
 .ot-turn.result{white-space:pre-line;line-height:1.45;overflow-wrap:anywhere}
+
+/* ورق خفيف خلف الحيط */
+body{background-image:repeating-linear-gradient(0deg,rgba(34,29,31,.022) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(34,29,31,.022) 0 1px,transparent 1px 3px)}
+/* اختيار لون الموقع */
+.acc-row{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0 6px}
+.acc-dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.acc-dot.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
