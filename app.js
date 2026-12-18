@@ -4702,3 +4702,110 @@ sb.auth.onAuthStateChange(function(ev, s){
     paint();
   });
 })();
+
+/* ===== دفعة ٣هـ/٢: بحث في الشات + نسخ بضغطة مطوّلة + فاصل «من سنة» ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var body = document.getElementById('chatBody');
+    var head = document.querySelector('.chat-head');
+    if(!body || !head) return;
+
+    var btn = document.createElement('button');
+    btn.id = 'chatSearchBtn'; btn.type = 'button'; btn.setAttribute('aria-label','بحث في الشات'); btn.textContent = '🔍';
+    head.appendChild(btn);
+
+    var bar = document.createElement('div');
+    bar.id = 'chatSearchBar';
+    bar.innerHTML = '<input id="chatSearchInput" placeholder="دوّر في الرسايل…" autocomplete="off"><span id="chatSearchCount"></span>';
+    head.parentNode.insertBefore(bar, body);
+
+    var input = bar.querySelector('#chatSearchInput');
+    var count = bar.querySelector('#chatSearchCount');
+
+    function applyFilter(){
+      var q = (input.value || '').trim();
+      var shown = 0;
+      Array.prototype.forEach.call(body.querySelectorAll('.msg'), function(el){
+        if(!q){ el.classList.remove('hide'); shown++; return; }
+        var hit = (el.textContent || '').indexOf(q) >= 0;
+        el.classList.toggle('hide', !hit);
+        if(hit) shown++;
+      });
+      count.textContent = q ? (shown ? shown + ' نتيجة' : 'مفيش') : '';
+      Array.prototype.forEach.call(body.querySelectorAll('.daysep,.yearsep'), function(s){ s.classList.toggle('hide', !!q); });
+    }
+    btn.addEventListener('click', function(){
+      bar.classList.toggle('on');
+      if(bar.classList.contains('on')) input.focus(); else { input.value = ''; applyFilter(); }
+    });
+    input.addEventListener('input', applyFilter);
+
+    function toastMsg(t){
+      var lt = document.getElementById('lookToast');
+      if(lt){ lt.textContent = t; lt.hidden = false; clearTimeout(lt._t); lt._t = setTimeout(function(){ lt.hidden = true; }, 1600); }
+    }
+    function copyText(t){
+      try{ if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t); }catch(e){}
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }catch(e){}
+      return Promise.resolve();
+    }
+    var timer = null, target = null;
+    function start(el){
+      target = el;
+      timer = setTimeout(function(){
+        if(!target) return;
+        var clone = target.cloneNode(true);
+        var m = clone.querySelector('.meta'); if(m) m.remove();
+        var q = clone.querySelector('.quote'); if(q) q.remove();
+        copyText((clone.textContent || '').trim());
+        target.classList.add('copied');
+        var el = target;
+        setTimeout(function(){ el.classList.remove('copied'); }, 700);
+        toastMsg('اتنسخت الرسالة');
+        try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
+      }, 550);
+    }
+    function stop(){ clearTimeout(timer); }
+    body.addEventListener('touchstart', function(e){
+      var el = e.target && e.target.closest ? e.target.closest('.msg') : null;
+      if(el) start(el); else stop();
+    }, { passive:true });
+    body.addEventListener('touchend', stop);
+    body.addEventListener('touchmove', stop);
+    body.addEventListener('mousedown', function(e){
+      var el = e.target && e.target.closest ? e.target.closest('.msg') : null;
+      if(el) start(el); else stop();
+    });
+    body.addEventListener('mouseup', stop);
+    body.addEventListener('mouseleave', stop);
+
+    function yearPass(){
+      Array.prototype.forEach.call(body.querySelectorAll('.yearsep'), function(s){ s.remove(); });
+      var prevYear = null;
+      Array.prototype.forEach.call(body.querySelectorAll('.msg[data-msg]'), function(el){
+        var id = el.getAttribute('data-msg');
+        var m = (typeof msgById === 'function') ? msgById(id) : null;
+        if(!m || !m.created_at) return;
+        var y = new Date(m.created_at).getFullYear();
+        if(prevYear !== null && y !== prevYear){
+          var d = document.createElement('div');
+          d.className = 'yearsep';
+          d.textContent = 'من سنة ' + y;
+          el.parentNode.insertBefore(d, el);
+        }
+        prevYear = y;
+      });
+    }
+    var q2 = false;
+    new MutationObserver(function(){
+      if(q2) return; q2 = true;
+      requestAnimationFrame(function(){ q2 = false; yearPass(); });
+    }).observe(body, { childList:true });
+    setTimeout(yearPass, 1500);
+  });
+})();
