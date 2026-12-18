@@ -4674,3 +4674,18 @@ sb.auth.onAuthStateChange(function(ev, s){
     }, true);
   });
 })();
+
+/* ===== دفعة ٣د: الكيبورد ما يغطيش حقل الشات (٢٢٥) ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    var chat = document.getElementById('chatInput');
+    if(chat){
+      chat.addEventListener('focus', function(){
+        setTimeout(function(){
+          try{ chat.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){ chat.scrollIntoView(); }
+        }, 300);
+      });
+    }
+  });
+})();
