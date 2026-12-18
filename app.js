@@ -1,0 +1,4186 @@
+var CFG = { url:'https://lnujoonifbclwmbozpra.supabase.co', key:'sb_publishable_uXVj2yy1XdKo9UaucNTLSA_nPo3IYza' };
+var sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true, flowType:'implicit', storage: window.localStorage } });
+
+var ME_ID = '19309b4c-a449-4f16-841a-7e91f6b90d06';
+var HER_ID = 'cbd44376-cdf9-4a0a-ac0c-2a88c06d3706';
+var NAMES = {}; NAMES[ME_ID] = 'عبدالله'; NAMES[HER_ID] = 'منة';
+
+var session = null, me = null, posts = [], loves = [], comments = [], msgs = [], memories = [];
+var profiles = {}, avatars = {}, profTarget = null;
+var postImages = [], pendingPostImages = [], editingPost = null, replyTo = null, pendingChatImage = null;
+var chatOpen = false, seenTick = null;
+
+function $(id){ return document.getElementById(id); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+function isMe(uid){ return uid === ME_ID; }
+function nameOf(uid){ var p = profiles[uid]; if(p && p.display_name) return p.display_name; return NAMES[uid] || 'حد'; }
+function avatarHtml(uid, cls){
+  var u = avatars[uid];
+  var c = 'av ' + (cls || avClass(uid));
+  if(u) return '<div class="' + c + '"><img src="' + esc(u) + '" alt=""></div>';
+  return '<div class="' + c + '">' + initial(uid) + '</div>';
+}
+function initial(uid){ return nameOf(uid).charAt(0); }
+function avClass(uid){ return isMe(uid) ? 'me' : 'her'; }
+
+/* ---------- الوقت النسبي ---------- */
+function arNum(n){
+  var d = '٠١٢٣٤٥٦٧٨٩';
+  return String(n).split('').map(function(c){ return /[0-9]/.test(c) ? d[+c] : c; }).join('');
+}
+function relTime(iso){
+  if(!iso) return '';
+  var t = new Date(iso).getTime(), d = Date.now() - t;
+  var m = Math.floor(d/60000);
+  if(m < 1) return 'دلوقتي';
+  if(m === 1) return 'من دقيقة';
+  if(m === 2) return 'من دقيقتين';
+  if(m <= 10) return 'من ' + arNum(m) + ' دقايق';
+  if(m < 60) return 'من ' + arNum(m) + ' دقيقة';
+  var h = Math.floor(m/60);
+  if(h === 1) return 'من ساعة';
+  if(h === 2) return 'من ساعتين';
+  if(h <= 10) return 'من ' + arNum(h) + ' ساعات';
+  if(h < 24) return 'من ' + arNum(h) + ' ساعة';
+  var days = Math.floor(h/24);
+  if(days === 1) return 'امبارح';
+  if(days === 2) return 'من يومين';
+  if(days <= 10) return 'من ' + arNum(days) + ' أيام';
+  if(days < 30) return 'من ' + arNum(days) + ' يوم';
+  var dt = new Date(iso);
+  return arNum(dt.getDate()) + '/' + arNum(dt.getMonth()+1) + '/' + arNum(dt.getFullYear());
+}
+function clock(iso){
+  var d = new Date(iso);
+  var h = d.getHours(), m = d.getMinutes();
+  var ap = h < 12 ? 'ص' : 'م';
+  var hh = h % 12; if(hh === 0) hh = 12;
+  return arNum(hh) + ':' + arNum(m < 10 ? '0' + m : m) + ' ' + ap;
+}
+function refreshTimes(){
+  document.querySelectorAll('[data-rel]').forEach(function(el){
+    var iso = el.getAttribute('data-rel');
+    el.textContent = relTime(iso);
+  });
+  paintSeen();
+}
+
+/* ---------- ارتفاع الهيدر وثيم النظام ---------- */
+(function(){
+  var hdr = document.querySelector('header.top');
+  function hdrH(){
+    if(!hdr) return;
+    document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
+  }
+  hdrH();
+  window.addEventListener('resize', hdrH);
+  window.addEventListener('orientationchange', function(){ setTimeout(hdrH, 120); });
+  if(window.ResizeObserver && hdr) new ResizeObserver(hdrH).observe(hdr);
+  var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function themeColor(){
+    var c = (mq && mq.matches) ? '#151213' : '#f4f1ee';
+    var ms = document.querySelectorAll('meta[name="theme-color"]');
+    for(var i = 0; i < ms.length; i++) ms[i].setAttribute('content', c);
+  }
+  themeColor();
+  if(mq && mq.addEventListener) mq.addEventListener('change', themeColor);
+})();
+
+/* ---------- الدخول ---------- */
+$('loginBtn').addEventListener('click', async function(){
+  var btn = this, email = $('loginEmail').value.trim(), pass = $('loginPass').value, err = $('loginErr');
+  err.textContent = '';
+  if(!email || !pass){ err.textContent = 'اكتب الإيميل و كلمة السر'; return; }
+  btn.disabled = true;
+  var res = await sb.auth.signInWithPassword({ email: email, password: pass });
+  btn.disabled = false;
+  if(res.error){ err.textContent = 'الإيميل أو كلمة السر غلط'; return; }
+  session = res.data.session;
+  $('loginPass').value = '';
+  document.body.classList.remove('gate-open');
+  await boot();
+});
+
+var recoveryMode = false;
+
+async function sendResetLink(){
+  var err = $('loginErr'), email = $('loginEmail').value.trim();
+  err.style.color = '';
+  err.textContent = '';
+  if(!email){ err.textContent = 'اكتب الإيميل الأول'; $('loginEmail').focus(); return; }
+  var btn = $('forgotBtn');
+  btn.disabled = true;
+  try{
+    var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if(r.error) throw r.error;
+    err.style.color = '#2e7d4f';
+    err.textContent = 'بعتنالك لينك على ' + email + ' — افتحه واكتب باسورد جديد. لو مش لاقيه بص في السبام.';
+  }catch(e){
+    err.style.color = '';
+    err.textContent = 'مش قدرت أبعت اللينك: ' + (e.message || e);
+  }
+  btn.disabled = false;
+}
+
+function openResetBox(){
+  recoveryMode = true;
+  $('resetBox').hidden = false;
+  $('loginBtn').hidden = true;
+  $('forgotBtn').hidden = true;
+  $('loginErr').textContent = 'اكتب كلمة السر الجديدة';
+  $('resetPass').focus();
+}
+
+async function saveNewPassword(){
+  var err = $('loginErr'), p1 = $('resetPass').value, p2 = $('resetPass2').value;
+  if(p1.length < 6){ err.textContent = 'كلمة السر ٦ حروف على الأقل'; return; }
+  if(p1 !== p2){ err.textContent = 'الكلمتين مش زي بعض'; return; }
+  try{
+    var r = await sb.auth.updateUser({ password: p1 });
+    if(r.error) throw r.error;
+    err.textContent = 'اتحفظت ✓ — ادخل بيها من دلوقتي';
+    $('resetBox').hidden = true;
+    $('loginBtn').hidden = false;
+    $('forgotBtn').hidden = false;
+    $('loginPass').value = '';
+    var s2 = await sb.auth.getSession();
+    if(s2.data && s2.data.session) await startApp(s2.data.session);
+  }catch(e){ err.textContent = 'مش قدرت أحفظ: ' + (e.message || e); }
+}
+
+function sayError(msg, e){
+  try{ if(e) console.error(msg, e); }catch(_e){}
+  try{ alert(msg); }catch(_e){}
+}
+function on(id, ev, fn){ var el = $(id); if(el) el.addEventListener(ev, fn); }
+async function boot(){
+  me = session.user.id;
+  NAMES[me] = isMe(me) ? 'عبدالله' : 'منة';
+  var hdr = $('hdrAv');
+  if(hdr) hdr.textContent = initial(me);
+  var other = isMe(me) ? HER_ID : ME_ID;
+  loadChatLook();
+  var first = [loadProfiles, loadMemories, loadPosts, loadLoves, loadComments, loadMessages, loadPostImages];
+  var res = await Promise.allSettled(first.map(function(fn){
+    try{ return Promise.resolve(fn()); }catch(e){ return Promise.reject(e); }
+  }));
+  var failed = [];
+  res.forEach(function(r, i){ if(r.status === 'rejected') failed.push(first[i].name.replace('load','')); });
+  if(failed.length){
+    var box = $('feed');
+    if(box){
+      box.innerHTML = '<div class="empty">فيه حاجة مش راضية تحمّل (' + failed.join(' · ') + ').<br>جرّب تسحب الصفحة لتحت للتحديث، ولو فضلت كده اقفل الموقع وافتحه تاني.</div>';
+    }
+  }
+  try{ await hydrateImages(); }catch(e){}
+  try{ await hydrateAvatars(); }catch(e){}
+  paintStaticAvatars();
+  paintStats(); paintDailyQ();
+  [chLoad, xoLoad, c4Load, dmLoad, domLoad, bgLoad, otLoad].forEach(function(fn){
+    try{ var r = fn(); if(r && r.catch) r.catch(function(){}); }catch(e){}
+  });
+  renderFeed(); renderChat(); refreshTimes();
+  paintStats(); paintOnThisDay(); paintDailyQ();
+  hydrateSigned();
+  subscribe();
+  if(seenTick) clearInterval(seenTick);
+  seenTick = setInterval(refreshTimes, 30000);
+  hideSplash();
+}
+
+/* ---------- تحميل ---------- */
+async function loadMemories(){
+  var r = await sb.from('memories').select('*').order('created_at', { ascending:false }).limit(200);
+  memories = r.data || [];
+}
+async function loadPosts(){
+  var r = await sb.from('posts').select('*').order('created_at', { ascending:false }).limit(200);
+  posts = r.data || [];
+}
+async function loadLoves(){
+  var r = await sb.from('post_loves').select('*');
+  loves = r.data || [];
+}
+async function loadPostImages(){
+  var r = await sb.from('post_images').select('*').order('position', { ascending:true });
+  postImages = r.data || [];
+}
+async function loadComments(){
+  var r = await sb.from('post_comments').select('*').order('created_at', { ascending:true });
+  comments = r.data || [];
+}
+var MSG_LIMIT = 50, msgsHasMore = false;
+async function loadMessages(){
+  var r = await sb.from('messages').select('*').order('created_at', { ascending:false }).limit(MSG_LIMIT);
+  var rows = r.data || [];
+  msgsHasMore = rows.length >= MSG_LIMIT;
+  msgs = rows.slice().reverse();
+}
+async function loadOlderMsgs(){
+  if(!msgs.length) return;
+  var b = $('chatBody');
+  var before = b ? b.scrollHeight : 0, top = b ? b.scrollTop : 0;
+  var btn = $('loadOld');
+  if(btn){ btn.disabled = true; btn.textContent = 'بحمّل…'; }
+  var r = await sb.from('messages').select('*').lt('created_at', msgs[0].created_at)
+            .order('created_at', { ascending:false }).limit(MSG_LIMIT);
+  var rows = r.data || [];
+  msgsHasMore = rows.length >= MSG_LIMIT;
+  msgs = rows.slice().reverse().concat(msgs);
+  renderChat(false);
+  if(b) b.scrollTop = top + (b.scrollHeight - before);
+}
+
+/* ---------- الريفلكشن ---------- */
+function lovesFor(pid){ return loves.filter(function(l){ return l.post_id === pid; }); }
+function commentsFor(pid){ return comments.filter(function(c){ return c.post_id === pid; }); }
+
+async function toggleLove(pid){
+  var mine = loves.find(function(l){ return l.post_id === pid && l.user_id === me; });
+  if(mine){
+    loves = loves.filter(function(l){ return l !== mine; });
+    renderFeed();
+    await sb.from('post_loves').delete().eq('post_id', pid).eq('user_id', me);
+  } else {
+    var row = { post_id:pid, user_id:me };
+    loves.push(row);
+    renderFeed();
+    var r = await sb.from('post_loves').insert(row);
+    if(r.error){ loves = loves.filter(function(l){ return l !== row; }); renderFeed(); }
+  }
+}
+
+async function addComment(pid, input){
+  var body = input.value.trim();
+  if(!body) return;
+  input.value = '';
+  var row = { post_id:pid, author:me, body:body, created_at:new Date().toISOString(), id:'tmp-' + Date.now() };
+  comments.push(row);
+  renderFeed();
+  var r = await sb.from('post_comments').insert({ post_id:pid, author:me, body:body }).select().maybeSingle();
+  if(r.error){ comments = comments.filter(function(c){ return c !== row; }); renderFeed(); }
+  else if(r.data){ row.id = r.data.id; }
+}
+
+async function publishPost(){
+  var ta = $('postBody');
+  if(!ta) return;
+  var body = ta.value.trim();
+  if(!body && !pendingPostImages.length) return;
+  var btn = $('postBtn');
+  btn.disabled = true;
+  try{
+    var hasImage = false;
+    for(var q=0;q<pendingPostImages.length;q++){ if(!isVideoFile(pendingPostImages[q])) hasImage = true; }
+    var vidCap = (body && !hasImage) ? body : null, vidCapUsed = false;
+    var keys = [];
+    for(var i=0;i<pendingPostImages.length;i++){
+      var f = pendingPostImages[i];
+      btn.textContent = 'برفع ' + arNum(i+1) + '/' + arNum(pendingPostImages.length);
+      if(isVideoFile(f)){ await uploadVideo(f, vidCapUsed ? null : vidCap); if(vidCap) vidCapUsed = true; continue; }
+      if(!/^image\//.test(f.type || '')) throw new Error('الملف ده مش صورة ولا فيديو');
+      keys.push(await uploadImage(f));
+    }
+    if(keys.length || (body && !vidCap)){
+      var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
+      if(r.error) throw r.error;
+      var post = r.data;
+      for(var j=0;j<keys.length;j++){
+        var pr = await sb.from('post_images').insert({ post_id:post.id, path:keys[j], position:j }).select().maybeSingle();
+        if(pr.data) postImages.push(pr.data);
+      }
+      posts.unshift(post);
+    }
+    ta.value = ''; ta.style.height = 'auto';
+    pendingPostImages = []; paintThumbs();
+    renderFeed(); refreshTimes();
+  }catch(e){
+    sayError('مش قدرت أنشر — جرّب تاني', e);
+  }finally{
+    btn.textContent = 'انشر';
+    if($('postBody')) btn.disabled = !($('postBody').value.trim() || pendingPostImages.length);
+  }
+}
+
+function paintThumbs(){
+  var box = $('postThumbs');
+  if(!box) return;
+  box.innerHTML = pendingPostImages.map(function(f, i){
+    var media = isVideoFile(f)
+      ? '<div class="tvid">▶</div>'
+      : '<img src="' + esc(URL.createObjectURL(f)) + '" alt="">';
+    return '<div class="t">' + media + '<button data-rmimg="' + i + '" type="button">✕</button></div>';
+  }).join('');
+  if($('postBtn')) $('postBtn').disabled = !($('postBody') && $('postBody').value.trim() || pendingPostImages.length);
+}
+
+async function editPost(pid){
+  var ta = $('editArea');
+  if(!ta) return;
+  var body = ta.value.trim();
+  var r = await sb.from('posts').update({ body:body, edited_at:new Date().toISOString() }).eq('id', pid);
+  if(r.error){ sayError('مش قدرت أعدّل — جرّب تاني', r.error); return; }
+  var p = posts.find(function(x){ return x.id === pid; });
+  if(p){ p.body = body; p.edited_at = new Date().toISOString(); }
+  editingPost = null;
+  renderFeed();
+}
+
+function askConfirm(text, onYes, yesLabel){
+  $('confirmText').textContent = text;
+  $('confirmYes').textContent = yesLabel || 'احذف';
+  $('confirmBox').classList.add('on');
+  $('confirmYes').onclick = function(){ $('confirmBox').classList.remove('on'); onYes(); };
+  $('confirmNo').onclick = function(){ $('confirmBox').classList.remove('on'); };
+}
+
+async function deletePost(pid){
+  askConfirm('متأكد إنك عايز تحذف البوست؟ الحذف نهائي.', function(){ doDeletePost(pid); });
+}
+
+async function doDeletePost(pid){
+  var r = await sb.from('posts').delete().eq('id', pid);
+  if(r.error){ sayError('مش قدرت أحذف — جرّب تاني', r.error); return; }
+  posts = posts.filter(function(x){ return x.id !== pid; });
+  postImages = postImages.filter(function(x){ return x.post_id !== pid; });
+  comments = comments.filter(function(x){ return x.post_id !== pid; });
+  loves = loves.filter(function(x){ return x.post_id !== pid; });
+  renderFeed();
+}
+
+/* ---------- الرسم ---------- */
+function memoryCard(m){
+  var media = '';
+  if(m.kind === 'video' && m.storage_path){
+    media = '<div class="media"><video controls playsinline src="' + esc(mediaUrl(m)) + '"></video></div>';
+  } else if(m.storage_path){
+    media = '<div class="media"><img loading="lazy" src="' + esc(mediaUrl(m)) + '" alt=""></div>';
+  }
+  var cap = m.caption || m.body || '';
+  var when = m.taken_on ? m.taken_on : m.created_at;
+  return '<div class="card">' +
+    '<div class="post-head">' + avatarHtml(m.owner) +
+      '<div><div class="who">' + esc(nameOf(m.owner)) + '</div><div class="when">' + esc(relTime(when)) + '</div></div></div>' +
+    media + (cap ? '<div class="cap">' + emoEsc(cap) + '</div>' : '') + '</div>';
+}
+function mediaUrl(m){
+  if(m.storage_backend === 'b2') return signedCache[m.storage_path] || '';
+  var p = sb.storage.from('photos').getPublicUrl(m.storage_path);
+  return p.data ? p.data.publicUrl : '';
+}
+
+function postImagesHtml(p){
+  var imgs = postImages.filter(function(i){ return i.post_id === p.id; });
+  if(!imgs.length) return '';
+  var cls = imgs.length === 1 ? 'one' : (imgs.length === 2 ? 'two' : 'many');
+  return '<div class="imgs ' + cls + '">' + imgs.map(function(i){
+    var pm = parsePath(i.path);
+    var u = signedCache[i.path] || signedCache[pm.key];
+    if(isVidPath(pm.key)){
+      if(!u) return '<div class="imgph"></div>';
+      var stl = pm.meta.f ? ' style="filter:' + vfilterCss(pm.meta.f) + '"' : '';
+      return '<video class="pvid" controls playsinline preload="metadata" src="' + esc(u) + '" data-s="' + (pm.meta.s || '') + '" data-e="' + (pm.meta.e || '') + '"' + stl + '></video>';
+    }
+    return u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<div class="imgph"></div>';
+  }).join('') + '</div>';
+}
+
+function postCard(p){
+  var ls = lovesFor(p.id), cs = commentsFor(p.id);
+  var mine = ls.some(function(l){ return l.user_id === me; });
+  var isMine = (p.author === me);
+  var counts = '<div class="counts">' +
+      '<span>' + (ls.length ? '❤️ ' + arNum(ls.length) + ' لاڤ' : '') + '</span>' +
+      '<span>' + (cs.length ? arNum(cs.length) + ' تعليق' : 'بدون تعليقات') + '</span>' +
+    '</div>';
+  var cmts = cs.map(function(c){
+    return '<div class="cmt">' + avatarHtml(c.author, avClass(c.author) + ' small') +
+      '<div class="bubble"><b>' + esc(nameOf(c.author)) + '</b>' + emoEsc(c.body) + '</div></div>';
+  }).join('');
+  var ownerActions = isMine ? '<div class="post-mine">' +
+      '<button data-edit="' + esc(p.id) + '" type="button">تعديل</button>' +
+      '<button data-del="' + esc(p.id) + '" type="button">حذف</button></div>' : '';
+  var bodyBlock;
+  if(editingPost === p.id){
+    bodyBlock = '<textarea class="edit-area" id="editArea">' + esc(p.body) + '</textarea>' +
+      '<div class="bar"><button class="act" data-saveedit="' + esc(p.id) + '" type="button">حفظ</button>' +
+      '<button class="act" data-canceledit="1" type="button">إلغاء</button></div>';
+  } else {
+    bodyBlock = '<div class="body">' + emoEsc(p.body) + '</div>';
+  }
+  return '<div class="card" data-post="' + esc(p.id) + '">' +
+    '<div class="post-head">' + avatarHtml(p.author) +
+      '<div><div class="who">' + esc(nameOf(p.author)) + '</div>' +
+      '<div class="when"><span data-rel="' + esc(p.created_at) + '">' + esc(relTime(p.created_at)) + '</span>' +
+      (p.edited_at ? ' · اتعدّل' : '') + '</div></div>' + ownerActions + '</div>' +
+    bodyBlock + postImagesHtml(p) + counts +
+    '<div class="bar">' +
+      '<button class="act ' + (mine?'loved':'') + '" data-love="' + esc(p.id) + '">' + (mine?'❤️':'🤍') + ' لاڤ</button>' +
+      '<button class="act" data-cfocus="' + esc(p.id) + '">تعليق</button>' +
+    '</div>' +
+    '<div class="cmts">' + cmts +
+      '<div class="cmt-in">' + avatarHtml(me, avClass(me) + ' small') +
+      '<input data-cinput="' + esc(p.id) + '" placeholder="اكتب تعليق…"></div>' +
+    '</div></div>';
+}
+
+var feedOrder = 'new';
+try{ feedOrder = localStorage.getItem('m_feed_order_v1') || 'new'; }catch(e){}
+function paintSortBtn(){
+  var b = $('feedSortBtn');
+  if(!b) return;
+  b.textContent = feedOrder === 'new' ? 'الأحدث ⌄' : 'الأقدم ⌃';
+  b.setAttribute('aria-label', feedOrder === 'new' ? 'الترتيب: الأحدث الأول' : 'الترتيب: الأقدم الأول');
+}
+
+function renderFeed(){
+  var items = [];
+  var q = (typeof feedQuery === 'string' ? feedQuery : '').trim().toLowerCase();
+  function hit(txt){ return !q || String(txt || '').toLowerCase().indexOf(q) >= 0; }
+  posts.forEach(function(p){
+    if(q && !hit(p.body) && !hit(nameOf(p.author))) return;
+    items.push({ t:new Date(p.created_at).getTime(), html:postCard(p) });
+  });
+  memories.forEach(function(m){
+    if(q && !hit(m.caption)) return;
+    var t = new Date(m.taken_on || m.created_at).getTime();
+    items.push({ t:t, html:memoryCard(m) });
+  });
+  items.sort(function(a,b){ return feedOrder === 'old' ? (a.t - b.t) : (b.t - a.t); });
+  paintSortBtn();
+  if(items.length){
+    $('feed').innerHTML = items.map(function(i){ return i.html; }).join('');
+  } else {
+    $('feed').innerHTML = q
+      ? '<div class="empty">مفيش نتايج عن «' + esc(feedQuery.trim()) + '» — جرّب كلمة تانية أو امسح البحث.</div>'
+      : '<div class="empty">لسه مفيش حاجة هنا — اكتب أول بوست فوق.</div>';
+  }
+  paintStats(); paintOnThisDay(); paintDailyQ();
+}
+
+/* ---------- الشات ---------- */
+function msgById(id){ return msgs.find(function(x){ return x.id === id; }); }
+
+var chatRendered = false;
+function dayKey(iso){ var d = new Date(iso); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
+function dayLabel(iso){
+  var d = new Date(iso), now = new Date();
+  var a = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  var b = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  var diff = Math.round((a - b) / 86400000);
+  if(diff === 0) return 'النهاردة';
+  if(diff === 1) return 'امبارح';
+  var wd = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'][d.getDay()];
+  if(diff < 7) return wd;
+  return wd + ' ' + arNum(d.getDate()) + '/' + arNum(d.getMonth() + 1);
+}
+function renderChat(forceBottom){
+  var body = $('chatBody');
+  var near = !!forceBottom || !chatRendered || !chatOpen || (body.scrollHeight - body.scrollTop - body.clientHeight) < 90;
+  var lastDay = null, lastSender = null, html = '';
+  msgs.forEach(function(m){
+    var dk = dayKey(m.created_at);
+    if(dk !== lastDay){
+      html += '<div class="daysep">' + dayLabel(m.created_at) + '</div>';
+      lastDay = dk; lastSender = null;
+    }
+    var mine = m.sender === me;
+    var tick = mine ? '<span class="tick">' + (m.read_at ? '✓✓' : '✓') + '</span>' : '';
+    var q = '';
+    if(m.reply_to){
+      var o = msgById(m.reply_to);
+      if(o) q = '<div class="quote">' + esc(nameOf(o.sender)) + ': ' + emoEsc((o.body || 'صورة').slice(0, 45)) + '</div>';
+    }
+    var img = (m.image_path && signedCache[m.image_path]) ? '<img class="chatimg" src="' + esc(signedCache[m.image_path]) + '" alt="">' : '';
+    var grp = (lastSender === m.sender) ? ' grp' : '';
+    html += '<div class="msg ' + (mine ? 'mine' : 'hers') + grp + '" data-msg="' + esc(m.id) + '">' + q +
+      (m.body ? emoEsc(m.body) : '') + img +
+      '<div class="meta"><span class="tm">' + clock(m.created_at) + '</span>' + tick +
+      '<button class="re" data-reply="' + esc(m.id) + '" type="button">رد</button></div></div>';
+    lastSender = m.sender;
+  });
+  var older = msgsHasMore ? '<button class="load-old" id="loadOld" type="button">حمّل الأقدم</button>' : '';
+  body.innerHTML = older + (html || '<div class="empty">لسه مفيش كلام — ابدأ من هنا.</div>');
+  if(near) body.scrollTop = body.scrollHeight;
+  /* الصور بتوصل بعد الرسم فبتزحّط المحتوى — نثبّت على الآخر طالما إحنا تحت */
+  if(near) Array.prototype.forEach.call(body.querySelectorAll('img'), function(im){
+    im.addEventListener('load', function(){ body.scrollTop = body.scrollHeight; });
+  });
+  chatRendered = true;
+  paintSeen();
+  paintBadge();
+  if(!document.querySelector('.gchat')) buildGameChats(); else paintGameChat();
+}
+function chatToBottom(){
+  var b = $('chatBody');
+  if(!b) return;
+  b.scrollTop = b.scrollHeight;
+}
+
+/* ---------- شريط الرسالة + صندوق الإرسال فوق كل لعبة ---------- */
+var GAME_KEYS = ['chess','xo','c4','dm','dom','bg','ot'];
+function gchatHtml(){
+  return '<div class="gchat">' +
+    '<div class="gchat-msg"><div class="av her" data-gcav>م</div>' +
+      '<div class="gchat-tx"><div class="gchat-nm" data-gcnm>—</div><div class="gchat-bd" data-gcbd>لسه مفيش رسايل…</div></div>' +
+      '<div class="gchat-tm" data-gctm></div></div>' +
+    '<div class="gchat-in"><input data-gcin type="text" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send">' +
+      '<button class="send" data-gcsend type="button" aria-label="ابعت">➤</button></div>' +
+  '</div>';
+}
+function buildGameChats(){
+  GAME_KEYS.forEach(function(k){
+    var p = $(k + 'Panel');
+    if(!p || p.querySelector('.gchat')) return;
+    p.insertAdjacentHTML('afterbegin', gchatHtml());
+  });
+  paintGameChat();
+}
+function lastMsg(){
+  var best = null, bt = -Infinity;
+  msgs.forEach(function(m){
+    var t = new Date(m.created_at).getTime();
+    if(t >= bt){ bt = t; best = m; }
+  });
+  return best;
+}
+function paintGameChat(){
+  var m = lastMsg();
+  Array.prototype.forEach.call(document.querySelectorAll('.gchat'), function(g){
+    var av = g.querySelector('[data-gcav]'), nm = g.querySelector('[data-gcnm]');
+    var bd = g.querySelector('[data-gcbd]'), tm = g.querySelector('[data-gctm]');
+    if(!m){ nm.textContent = '—'; bd.textContent = 'لسه مفيش رسايل…'; tm.textContent = ''; av.className = 'av her'; av.textContent = 'م'; return; }
+    nm.textContent = nameOf(m.sender);
+    bd.textContent = m.body ? m.body : (m.image_path ? '📷 صورة' : '');
+    tm.textContent = clock(m.created_at);
+    av.className = 'av ' + avClass(m.sender);
+    av.innerHTML = avatars[m.sender] ? '<img src="' + esc(avatars[m.sender]) + '" alt="">' : initial(m.sender);
+  });
+}
+async function gchatSend(inp){
+  if(!inp) return;
+  var body = (inp.value || '').trim();
+  if(!body || !me) return;
+  inp.value = '';
+  try{
+    var r = await sb.from('messages').insert({ sender:me, body:body }).select().maybeSingle();
+    if(r.error) throw r.error;
+    if(r.data){ msgs.push(r.data); renderChat(); }
+  }catch(e){
+    inp.value = body;
+    sayError('مش قدرت أبعت — جرّب تاني', e);
+  }
+}
+function paintSeen(){
+  var other = isMe(me) ? HER_ID : ME_ID;
+  var last = null;
+  for(var i = msgs.length - 1; i >= 0; i--){ if(msgs[i].sender === other){ last = msgs[i]; break; } }
+  if(!last){ $('herSeen').textContent = 'مفيش رسايل لسه'; return; }
+  $('herSeen').textContent = last.read_at ? ('آخر ظهور ' + relTime(last.read_at)) : ('آخر رسالة ' + relTime(last.created_at));
+}
+function paintBadge(){ return; }
+async function sendMsg(){
+  var inp = $('chatInput'), body = inp.value.trim();
+  if(!body && !pendingChatImage) return;
+  var payload = { sender:me, body:body };
+  if(replyTo) payload.reply_to = replyTo;
+  var keep = pendingChatImage;
+  pendingChatImage = null;
+  try{
+    if(keep) payload.image_path = await uploadImage(keep);
+    var r = await sb.from('messages').insert(payload).select().maybeSingle();
+    if(r.error) throw r.error;
+    inp.value = '';
+    if(r.data){ msgs.push(r.data); renderChat(); }
+    clearReply();
+  }catch(e){
+    inp.value = body;
+    pendingChatImage = keep;
+    sayError('مش قدرت أبعت — جرّب تاني', e);
+  }
+}
+
+function setReply(mid){
+  replyTo = mid;
+  var o = msgById(mid);
+  $('replyText').textContent = 'بترد على ' + (o ? nameOf(o.sender) : '') + ': ' + (o ? (o.body || 'صورة').slice(0, 40) : '');
+  $('replyBar').classList.add('on');
+}
+function clearReply(){
+  replyTo = null;
+  $('replyBar').classList.remove('on');
+  $('replyText').textContent = '';
+}
+async function markRead(){
+  var other = isMe(me) ? HER_ID : ME_ID;
+  var unread = msgs.filter(function(m){ return m.sender === other && !m.read_at; });
+  if(!unread.length) return;
+  var now = new Date().toISOString();
+  unread.forEach(function(m){ m.read_at = now; });
+  renderChat();
+  await sb.from('messages').update({ read_at:now }).is('read_at', null).eq('sender', other);
+}
+
+
+/* ---------- شاشة التحميل ---------- */
+function hideSplash(){
+  var s = document.getElementById('splash');
+  if(!s || s.classList.contains('out')) return;
+  s.classList.add('out');
+  setTimeout(function(){ if(s && s.parentNode) s.parentNode.removeChild(s); }, 520);
+}
+setTimeout(hideSplash, 4500);
+
+/* ---------- تنقل موحّد: تابات تحت + تاريخ + سكرول لكل تاب ---------- */
+var TAB_NAME = {tabFeed:'feed', tabChat:'chat', tabGames:'games', tabChess:'games', tabXo:'games',
+                tabC4:'games', tabDm:'games', tabDom:'games', tabBg:'games', tabOt:'games'};
+var TAB_HASH = {feed:'wall', chat:'chat', games:'games'};
+var CUR_TAB = null, TAB_SCROLL = {}, navSilent = false;
+function setNav(name){
+  var map = {bnFeed:'feed', bnChat:'chat', bnGames:'games'};
+  Object.keys(map).forEach(function(bid){
+    var b = $(bid);
+    if(!b) return;
+    var on = (map[bid] === name);
+    b.classList.toggle('on', on);
+    if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+}
+function afterTabChange(id){
+  var name = TAB_NAME[id] || 'feed';
+  var prev = CUR_TAB;
+  if(prev && prev !== name) TAB_SCROLL[prev] = window.scrollY || 0;
+  CUR_TAB = name;
+  try{ localStorage.setItem('mem_tab', id); }catch(e){}
+  setNav(name);
+  var back = $('backGames');
+  if(back) back.hidden = (name !== 'games' || id === 'tabGames');
+  if(prev !== name){
+    var y = TAB_SCROLL[name] || 0;
+    requestAnimationFrame(function(){ window.scrollTo(0, y); });
+  }
+  if(!navSilent){
+    try{ history.pushState({ tab:id }, '', '#' + (TAB_HASH[name] || 'wall')); }catch(e){}
+  }
+  hideSplash();
+}
+document.addEventListener('click', function(e){
+  var t = e.target && e.target.closest ? e.target.closest('.tab') : null;
+  if(!t || !t.id) return;
+  afterTabChange(t.id);
+}, false);
+window.addEventListener('popstate', function(ev){
+  var id = (ev.state && ev.state.tab) || 'tabFeed';
+  var el = $(id);
+  if(!el) return;
+  navSilent = true;
+  try{ el.click(); }catch(e){}
+  navSilent = false;
+});
+['bnFeed','bnChat','bnGames'].forEach(function(bid){
+  var b = $(bid);
+  if(!b) return;
+  b.addEventListener('click', function(){
+    var target = {bnFeed:'tabFeed', bnChat:'tabChat', bnGames:'tabGames'}[bid];
+    var el = $(target);
+    if(el) el.click();
+  });
+});
+(function(){
+  var g = $('tabGames');
+  if(g) g.addEventListener('click', function(){ $('gamesPanel').style.display = 'block'; });
+  var back = $('backGames');
+  if(back) back.addEventListener('click', function(){ var t = $('tabGames'); if(t) t.click(); });
+})();
+document.addEventListener('click', function(e){
+  var c = e.target && e.target.closest ? e.target.closest('[data-game]') : null;
+  if(!c) return;
+  var el = $(c.getAttribute('data-game'));
+  if(el) el.click();
+});
+
+/* ---------- الكيبورد ما يغطيش حقل الشات ---------- */
+(function(){
+  var vv = window.visualViewport;
+  if(!vv) return;
+  function sync(){
+    var kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty('--kb', kb + 'px');
+    var open = kb > 60;
+    if(open !== document.body.classList.contains('kb-open')){
+      document.body.classList.toggle('kb-open', open);
+      if(open && typeof chatToBottom === 'function'){ setTimeout(chatToBottom, 60); setTimeout(chatToBottom, 260); }
+    }
+  }
+  vv.addEventListener('resize', sync);
+  vv.addEventListener('scroll', sync);
+  sync();
+})();
+
+/* ---------- عارض الصور بملء الشاشة + زوم ---------- */
+(function(){
+  var v = $('iview'), img = $('iviewImg'), stage = $('iviewStage'), x = $('iviewX');
+  if(!v || !img || !stage) return;
+  var sc = 1, tx = 0, ty = 0, pinch = null, drag = null, lastTap = 0;
+  function apply(){ img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')'; }
+  function reset(){ sc = 1; tx = 0; ty = 0; apply(); }
+  function open(src){
+    img.src = src;
+    reset();
+    v.hidden = false;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(function(){ v.classList.add('on'); });
+  }
+  function close(){
+    v.classList.remove('on');
+    document.body.style.overflow = '';
+    setTimeout(function(){ v.hidden = true; img.removeAttribute('src'); }, 220);
+  }
+  window.openImgViewer = open;
+  if(x) x.addEventListener('click', close);
+  v.addEventListener('click', function(e){ if(e.target === stage || e.target === v) close(); });
+  function dist(a, b){ var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY; return Math.sqrt(dx*dx + dy*dy); }
+  function mid(a, b){ return { x:(a.clientX + b.clientX)/2, y:(a.clientY + b.clientY)/2 }; }
+  stage.addEventListener('touchstart', function(e){
+    if(e.touches.length === 2){
+      pinch = { d: dist(e.touches[0], e.touches[1]), sc: sc };
+      drag = null;
+    } else if(e.touches.length === 1){
+      var now = Date.now();
+      if(now - lastTap < 300){
+        sc = (sc > 1.2) ? 1 : 2.3;
+        tx = 0; ty = 0; apply();
+        lastTap = 0;
+        e.preventDefault();
+        return;
+      }
+      lastTap = now;
+      if(sc > 1.02) drag = { x:e.touches[0].clientX, y:e.touches[0].clientY, tx:tx, ty:ty };
+    }
+  }, { passive:true });
+  stage.addEventListener('touchmove', function(e){
+    if(pinch && e.touches.length === 2){
+      var d = dist(e.touches[0], e.touches[1]);
+      sc = Math.min(4, Math.max(1, pinch.sc * (d / (pinch.d || 1))));
+      if(sc <= 1.01){ tx = 0; ty = 0; }
+      apply();
+      e.preventDefault();
+    } else if(drag && e.touches.length === 1 && sc > 1.02){
+      tx = drag.tx + (e.touches[0].clientX - drag.x);
+      ty = drag.ty + (e.touches[0].clientY - drag.y);
+      apply();
+      e.preventDefault();
+    }
+  }, { passive:false });
+  stage.addEventListener('touchend', function(e){
+    if(e.touches.length < 2) pinch = null;
+    if(e.touches.length === 0){
+      drag = null;
+      if(sc <= 1.05){ reset(); }
+      else {
+        var lim = Math.max(0, (img.clientWidth * (sc - 1)) / 2);
+        tx = Math.max(-lim, Math.min(lim, tx));
+        ty = Math.max(-lim, Math.min(lim, ty));
+        apply();
+      }
+    }
+  });
+  document.addEventListener('click', function(e){
+    var im = e.target && e.target.closest ? e.target.closest('.imgs img') : null;
+    if(!im || !im.src) return;
+    if(!im.src.indexOf('blob:') && !im.src) return;
+    open(im.src);
+  });
+})();
+
+/* ---------- بحث الحيط ---------- */
+var feedQuery = '';
+document.addEventListener('input', function(e){
+  if(!e.target || e.target.id !== 'feedSearch') return;
+  feedQuery = e.target.value || '';
+  renderFeed();
+});
+
+/* ---------- التابات ---------- */
+$('tabFeed').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabFeed').classList.add('on');
+  $('feedPanel').style.display = 'block'; $('chatPanel').style.display = 'none'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none'; $('c4Panel').style.display = 'none';
+  paintBadge(); paintXoBadge(); paintC4Badge();
+});
+$('tabChat').addEventListener('click', function(){
+  chatOpen = true;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabChat').classList.add('on');
+  $('feedPanel').style.display = 'none'; $('chatPanel').style.display = 'block'; $('chessPanel').style.display = 'none'; $('xoPanel').style.display = 'none'; $('c4Panel').style.display = 'none';
+  renderChat(true); markRead(); paintXoBadge(); paintC4Badge();
+  chatToBottom();
+  requestAnimationFrame(chatToBottom);
+  setTimeout(chatToBottom, 90);
+  setTimeout(chatToBottom, 350);
+});
+
+/* ---------- أحداث ---------- */
+on('postBody', 'input', function(){
+  this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+  $('postBtn').disabled = !(this.value.trim() || pendingPostImages.length);
+});
+on('postBtn', 'click', publishPost);
+$('chatBtn').addEventListener('click', sendMsg);
+$('chatInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ sendMsg(); } });
+/* صندوق الإرسال اللي فوق الألعاب */
+document.addEventListener('click', function(e){
+  if(e.target && e.target.id === 'loadOld'){ loadOlderMsgs(); return; }
+  var b = e.target.closest ? e.target.closest('[data-gcsend]') : null;
+  if(b){ gchatSend(b.parentNode.querySelector('[data-gcin]')); }
+});
+document.addEventListener('keydown', function(e){
+  var i = e.target.closest ? e.target.closest('[data-gcin]') : null;
+  if(i && e.key === 'Enter'){ e.preventDefault(); gchatSend(i); }
+});
+document.addEventListener('input', function(e){
+  var i = e.target.closest ? e.target.closest('[data-gcin]') : null;
+  if(!i) return;
+  var btn = i.parentNode.querySelector('[data-gcsend]');
+  if(btn) btn.disabled = !i.value.trim();
+});
+
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-love]');
+  if(t){ toggleLove(t.getAttribute('data-love')); return; }
+  var f = e.target.closest('[data-cfocus]');
+  if(f){ var pid = f.getAttribute('data-cfocus'); var inp = document.querySelector('[data-cinput="' + pid + '"]'); if(inp) inp.focus(); return; }
+  var ed = e.target.closest('[data-edit]');
+  if(ed){ editingPost = ed.getAttribute('data-edit'); renderFeed(); var ta = $('editArea'); if(ta) ta.focus(); return; }
+  var sv = e.target.closest('[data-saveedit]');
+  if(sv){ editPost(sv.getAttribute('data-saveedit')); return; }
+  var cn = e.target.closest('[data-canceledit]');
+  if(cn){ editingPost = null; renderFeed(); return; }
+  var dl = e.target.closest('[data-del]');
+  if(dl){ deletePost(dl.getAttribute('data-del')); return; }
+  var rm = e.target.closest('[data-rmimg]');
+  if(rm){ pendingPostImages.splice(Number(rm.getAttribute('data-rmimg')), 1); paintThumbs(); return; }
+  var rp = e.target.closest('[data-reply]');
+  if(rp){ setReply(rp.getAttribute('data-reply')); $('chatInput').focus(); return; }
+});
+
+on('postPick', 'click', function(){ $('postFiles').click(); });
+on('postFiles', 'change', function(){
+  var fs = Array.prototype.slice.call(this.files || []);
+  pendingPostImages = pendingPostImages.concat(fs).slice(0, 6);
+  this.value = '';
+  paintThumbs();
+});
+$('chatPick').addEventListener('click', function(){ $('chatFile').click(); });
+$('chatFile').addEventListener('change', function(){
+  var f = this.files && this.files[0];
+  this.value = '';
+  if(!f) return;
+  pendingChatImage = f;
+  $('chatInput').value = $('chatInput').value || '';
+  $('chatInput').placeholder = 'صورة جاهزة للإرسال — اضغط ➤';
+});
+$('replyCancel').addEventListener('click', clearReply);
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Enter') return;
+  var inp = e.target.closest('[data-cinput]');
+  if(inp){ e.preventDefault(); addComment(inp.getAttribute('data-cinput'), inp); }
+});
+
+/* ---------- الريال تايم ---------- */
+function applyRow(list, payload){
+  var row = payload.new || payload.old;
+  if(!row || !row.id) return list;
+  if(payload.eventType === 'INSERT'){
+    if(!list.some(function(x){ return x.id === row.id; })) list.push(row);
+  } else if(payload.eventType === 'UPDATE'){
+    var i = list.findIndex(function(x){ return x.id === row.id; });
+    if(i >= 0) list[i] = Object.assign({}, list[i], row);
+  } else if(payload.eventType === 'DELETE'){
+    list = list.filter(function(x){ return x.id !== row.id; });
+  }
+  return list;
+}
+function subscribe(){
+  sb.channel('feed')
+    .on('postgres_changes', { event:'*', schema:'public', table:'posts' }, function(payload){
+      posts = applyRow(posts, payload);
+      renderFeed(); refreshTimes();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'post_loves' }, function(payload){
+      loves = applyRow(loves, payload);
+      renderFeed();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'post_comments' }, function(payload){
+      comments = applyRow(comments, payload);
+      renderFeed();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'post_images' }, function(payload){
+      postImages = applyRow(postImages, payload);
+      hydrateImages(); renderFeed();
+    })
+    .subscribe();
+  sb.channel('chess')
+    .on('postgres_changes', { event:'*', schema:'public', table:'chess_games' }, async function(){
+      var prevBoard = (CH && CH.board) ? CH.board.slice() : null;
+      var prevN = (CH_GAME && CH_GAME.moves) ? CH_GAME.moves.length : -1;
+      var r = await sb.from('chess_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){
+        CH_GAME = rows[0];
+        CH = chFromFen(CH_GAME.fen);
+        CH_SEL = -1; CH_LEGAL = [];
+        var list = CH_GAME.moves || [];
+        var anim = null;
+        if(prevBoard && list.length === prevN + 1 && list[list.length-1] && list[list.length-1].f){
+          var f = chSqFromName(list[list.length-1].f), t = chSqFromName(list[list.length-1].t);
+          anim = { from: f, to: t, cap: prevBoard[t] || null };
+          var pm = prevBoard[f];
+          if(pm && pm.t === 'k' && Math.abs((f % 8) - (t % 8)) === 2){
+            anim.rook = t > f ? { from: t + 1, to: t - 1 } : { from: t - 2, to: t + 1 };
+          }
+        }
+        renderChess(anim);
+      }
+    })
+    .subscribe();
+  sb.channel('xo')
+    .on('postgres_changes', { event:'*', schema:'public', table:'xo_games' }, async function(){
+      var r = await sb.from('xo_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ XO_GAME = rows[0]; renderXo(); }
+    })
+    .subscribe();
+  sb.channel('c4')
+    .on('postgres_changes', { event:'*', schema:'public', table:'c4_games' }, async function(){
+      var r = await sb.from('c4_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ C4 = rows[0]; renderC4(); }
+    })
+    .subscribe();
+  sb.channel('dama')
+    .on('postgres_changes', { event:'*', schema:'public', table:'dama_games' }, async function(){
+      var r = await sb.from('dama_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ D = rows[0]; D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false; renderDm(); }
+    })
+    .subscribe();
+  sb.channel('dom')
+    .on('postgres_changes', { event:'*', schema:'public', table:'dom_games' }, async function(){
+      var r = await sb.from('dom_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ DOM = rows[0]; renderDom({ put: true }); }
+    })
+    .subscribe();
+  sb.channel('bg')
+    .on('postgres_changes', { event:'*', schema:'public', table:'bg_games' }, async function(){
+      var r = await sb.from('bg_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ BG = rows[0]; BG_SEL = -1; renderBg(); }
+    })
+    .subscribe();
+  sb.channel('ot')
+    .on('postgres_changes', { event:'*', schema:'public', table:'ot_games' }, async function(){
+      var r = await sb.from('ot_games').select('*').order('updated_at', { ascending:false }).limit(1);
+      var rows = r.data || [];
+      if(rows.length){ OT = rows[0]; renderOt(); }
+    })
+    .subscribe();
+  sb.channel('chatlook')
+    .on('postgres_changes', { event:'*', schema:'public', table:'chat_settings' }, function(payload){
+      var row = payload && payload.new;
+      if(!row || !row.id) return;
+      chatLookRow = row;
+      var st = lookFromRow(row);
+      applyLook(st);
+      lookCacheSet(st);
+      if(row.updated_by && row.updated_by !== me) lookToast(row.updated_by);
+    })
+    .subscribe();
+  sb.channel('chat')
+    .on('postgres_changes', { event:'*', schema:'public', table:'messages' }, function(payload){
+      msgs = applyRow(msgs, payload);
+      if(payload.eventType === 'INSERT'){
+        msgs.sort(function(a,b){ return new Date(a.created_at) - new Date(b.created_at); });
+      }
+      renderChat();
+      if(chatOpen && payload.new && payload.new.sender !== me) markRead();
+    })
+    .subscribe();
+}
+
+/* ---------- رفع الصور والفيديو (ضغط + B2) ---------- */
+var pendingFile = null, signedCache = {};
+var FN_URL = CFG.url + '/functions/v1/b2-sign';
+
+async function signUrl(action, key){
+  var s = await sb.auth.getSession();
+  var tok = (s.data && s.data.session) ? s.data.session.access_token : '';
+  var r = await fetch(FN_URL, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + tok }, body: JSON.stringify({ action:action, key:key }) });
+  if(!r.ok) throw new Error('sign ' + r.status);
+  var j = await r.json();
+  return j.url;
+}
+
+async function uploadImage(file){
+  var blob = await compressImage(file);
+  var key = 'm/' + crypto.randomUUID() + '.jpg';
+  var url = await signUrl('put', key);
+  var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type':'image/jpeg' } });
+  if(!put.ok) throw new Error('upload ' + put.status);
+  signedCache[key] = URL.createObjectURL(blob);
+  return key;
+}
+
+function isVideoFile(f){
+  if(!f) return false;
+  return /^video\//.test(f.type || '') || /\.(mp4|m4v|webm|mov|3gp|mkv|ogv)$/i.test(f.name || '');
+}
+
+async function uploadVideo(file, caption){
+  var ext = ((file.name || '').split('.').pop() || 'mp4').toLowerCase();
+  if(!/^(mp4|m4v|webm|mov|3gp|mkv|ogv)$/.test(ext)) ext = (file.type === 'video/webm' ? 'webm' : 'mp4');
+  var key = 'm/' + crypto.randomUUID() + '.' + ext;
+  var url = await signUrl('put', key);
+  var put = await fetch(url, { method:'PUT', body:file, headers:{ 'Content-Type': file.type || 'video/mp4' } });
+  if(!put.ok) throw new Error('upload ' + put.status);
+  var row = { owner:me, storage_path:key, storage_backend:'b2', kind:'video', caption:caption || null, taken_on:new Date().toISOString().slice(0,10) };
+  var ins = await sb.from('memories').insert(row).select().maybeSingle();
+  if(ins.error) throw ins.error;
+  signedCache[key] = URL.createObjectURL(file);
+  memories.unshift(ins.data);
+  return key;
+}
+
+async function hydrateImages(){
+  var paths = [];
+  postImages.forEach(function(i){ paths.push(i.path); });
+  msgs.forEach(function(m){ if(m.image_path) paths.push(m.image_path); });
+  var todo = paths.filter(function(pth){ return pth && !signedCache[pth]; });
+  if(!todo.length) return;
+  for(var i=0;i<todo.length;i++){
+    try{ signedCache[todo[i]] = await signUrl('get', parsePath(todo[i]).key); }catch(e){}
+  }
+  renderFeed(); renderChat();
+}
+
+async function compressImage(file){
+  var maxDim = 1600, quality = 0.82;
+  var bmp = await createImageBitmap(file);
+  var w = bmp.width, h = bmp.height;
+  if(w > maxDim || h > maxDim){ var k = Math.min(maxDim/w, maxDim/h); w = Math.round(w*k); h = Math.round(h*k); }
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  var out = await new Promise(function(res){ c.toBlob(res, 'image/jpeg', quality); });
+  return out || file;
+}
+
+function resetUpload(){
+  pendingFile = null; $('uplFile').value = '';
+  $('uplPanel').classList.remove('on');
+  $('uplThumb').hidden = true; $('uplThumb').removeAttribute('src');
+  $('uplCap').value = '';
+}
+
+async function uploadPending(){
+  if(!pendingFile) return;
+  var st = $('uplState');
+  try{
+    var file = pendingFile, isImg = /^image\//.test(file.type);
+    st.textContent = isImg ? 'بضغط الصورة…' : 'بجهّز الفيديو…';
+    var blob = isImg ? await compressImage(file) : file;
+    var ext = isImg ? 'jpg' : ((file.name.split('.').pop() || 'mp4').toLowerCase());
+    var key = 'm/' + crypto.randomUUID() + '.' + ext;
+    st.textContent = 'برفع…';
+    var url = await signUrl('put', key);
+    var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type': isImg ? 'image/jpeg' : (file.type || 'application/octet-stream') } });
+    if(!put.ok) throw new Error('upload ' + put.status);
+    st.textContent = 'بحفظ…';
+    var row = { owner:me, storage_path:key, storage_backend:'b2', kind: isImg ? 'photo' : 'video',
+                caption: $('uplCap').value.trim() || null, taken_on: $('uplDate').value || null };
+    var ins = await sb.from('memories').insert(row).select().maybeSingle();
+    if(ins.error) throw ins.error;
+    signedCache[key] = URL.createObjectURL(blob);
+    memories.unshift(ins.data);
+    resetUpload();
+    st.textContent = 'تم ✓';
+    renderFeed();
+    setTimeout(function(){ st.textContent = ''; }, 2500);
+  } catch(e){
+    st.textContent = 'فشل: ' + (e.message || e);
+  }
+}
+
+async function loadProfiles(){
+  var r = await sb.from('profiles').select('*').in('id', [ME_ID, HER_ID]);
+  profiles = {};
+  (r.data || []).forEach(function(p){ profiles[p.id] = p; });
+}
+async function hydrateAvatars(){
+  for(var uid in profiles){
+    var p = profiles[uid];
+    if(p && p.avatar_path && !avatars[uid]){
+      try{ avatars[uid] = await signUrl('get', p.avatar_path); }catch(e){}
+    }
+  }
+}
+function paintStaticAvatars(){
+  var other = isMe(me) ? HER_ID : ME_ID;
+  var myAvEl = $('myAv');
+  if(myAvEl) myAvEl.outerHTML = avatarHtml(me, 'me').replace('class="av me"', 'class="av me" id="myAv"');
+  var herAvEl = $('herAv');
+  if(herAvEl) herAvEl.outerHTML = avatarHtml(other, 'her').replace('class="av her"', 'class="av her" id="herAv"');
+  $('hdrAv').innerHTML = avatars[me] ? '<img src="' + esc(avatars[me]) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : initial(me);
+  $('herName').textContent = nameOf(other);
+}
+
+async function hydrateSigned(){
+  var todo = memories.filter(function(m){ return m.storage_backend === 'b2' && m.storage_path && !signedCache[m.storage_path]; });
+  if(!todo.length) return;
+  for(var i=0;i<todo.length;i++){
+    try{ signedCache[todo[i].storage_path] = await signUrl('get', todo[i].storage_path); }catch(e){}
+  }
+  renderFeed();
+}
+
+on('pickBtn', 'click', function(){ $('uplFile').click(); });
+on('uplFile', 'change', function(){
+  var f = this.files && this.files[0];
+  if(!f) return;
+  pendingFile = f;
+  $('uplPanel').classList.add('on');
+  $('uplDate').value = new Date().toISOString().slice(0,10);
+  if(/^image\//.test(f.type)){ $('uplThumb').src = URL.createObjectURL(f); $('uplThumb').hidden = false; }
+  else { $('uplThumb').hidden = true; }
+});
+on('uplGo', 'click', uploadPending);
+on('uplCancel', 'click', resetUpload);
+
+/* ---------- البروفايل ---------- */
+function openProfile(uid){
+  profTarget = uid;
+  var mine = (uid === me);
+  var p = profiles[uid] || {};
+  $('profAv').innerHTML = avatars[uid] ? '<img src="' + esc(avatars[uid]) + '" alt="" style="width:100%;height:100%;object-fit:cover">' : initial(uid);
+  $('profStatusView').textContent = p.status || '';
+  $('profName').value = nameOf(uid);
+  $('profStatus').value = p.status || '';
+  $('profName').disabled = !mine;
+  $('profStatus').disabled = !mine;
+  document.querySelectorAll('.own-only').forEach(function(el){ el.style.display = mine ? '' : 'none'; });
+  $('profMsg').textContent = '';
+  $('pwMsg').textContent = '';
+  $('profOther').textContent = mine ? ('شوف بروفايل ' + nameOf(isMe(me) ? HER_ID : ME_ID)) : 'رجّعني لبروفايلي';
+  $('profPanel').classList.add('on');
+}
+function closeProfile(){ $('profPanel').classList.remove('on'); }
+
+async function saveProfile(){
+  var nm = $('profName').value.trim();
+  var st = $('profStatus').value.trim();
+  if(!nm){ $('profMsg').textContent = 'الاسم ما ينفعش يبقى فاضي'; return; }
+  if(st.length > 140){ $('profMsg').textContent = 'الحالة أطول من ١٤٠ حرف'; return; }
+  var r = await sb.from('profiles').update({ display_name:nm, status: st || null, updated_at:new Date().toISOString() }).eq('id', me);
+  if(r.error){ $('profMsg').textContent = 'فشل: ' + r.error.message; return; }
+  profiles[me] = Object.assign({}, profiles[me], { display_name:nm, status: st || null });
+  $('profMsg').textContent = 'تم ✓';
+  paintStaticAvatars(); renderFeed(); renderChat();
+}
+
+async function compressSquare(file, size, q){
+  var bmp = await createImageBitmap(file);
+  var side = Math.min(bmp.width, bmp.height);
+  var sx = (bmp.width - side) / 2, sy = (bmp.height - side) / 2;
+  var c = document.createElement('canvas'); c.width = size; c.height = size;
+  c.getContext('2d').drawImage(bmp, sx, sy, side, side, 0, 0, size, size);
+  var out = await new Promise(function(res){ c.toBlob(res, 'image/jpeg', q); });
+  return out || file;
+}
+
+async function uploadAvatar(file){
+  var msg = $('profMsg');
+  try{
+    msg.textContent = 'بضغط الصورة…';
+    var blob = await compressSquare(file, 512, 0.85);
+    var key = 'm/avatar-' + crypto.randomUUID() + '.jpg';
+    msg.textContent = 'برفع…';
+    var url = await signUrl('put', key);
+    var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type':'image/jpeg' } });
+    if(!put.ok) throw new Error('upload ' + put.status);
+    var r = await sb.from('profiles').update({ avatar_path:key, avatar_backend:'b2', updated_at:new Date().toISOString() }).eq('id', me);
+    if(r.error) throw r.error;
+    profiles[me] = Object.assign({}, profiles[me], { avatar_path:key, avatar_backend:'b2' });
+    avatars[me] = URL.createObjectURL(blob);
+    openProfile(me);
+    paintStaticAvatars(); renderFeed(); renderChat();
+    msg.textContent = 'تم ✓';
+  } catch(e){ msg.textContent = 'فشل: ' + (e.message || e); }
+}
+
+async function changePassword(){
+  var msg = $('pwMsg');
+  var o = $('pwOld').value, n = $('pwNew').value, n2 = $('pwNew2').value;
+  if(n.length < 8){ msg.textContent = 'كلمة السر الجديدة ٨ حروف على الأقل'; return; }
+  if(n !== n2){ msg.textContent = 'الكلمتين مش زي بعض'; return; }
+  msg.textContent = 'بتأكد…';
+  var email = session.user.email || '';
+  var chk = await sb.auth.signInWithPassword({ email:email, password:o });
+  if(chk.error){ msg.textContent = 'كلمة السر الحالية غلط'; return; }
+  session = chk.data.session;
+  var up = await sb.auth.updateUser({ password:n });
+  if(up.error){ msg.textContent = 'فشل: ' + up.error.message; return; }
+  $('pwOld').value = $('pwNew').value = $('pwNew2').value = '';
+  msg.textContent = 'اتغيرت ✓';
+}
+
+$('hdrAv').addEventListener('click', function(){ openProfile(me); });
+$('profClose').addEventListener('click', closeProfile);
+$('profPanel').addEventListener('click', function(e){ if(e.target === this) closeProfile(); });
+$('profPick').addEventListener('click', function(){ $('profFile').click(); });
+$('profFile').addEventListener('change', function(){ if(this.files && this.files[0]) uploadAvatar(this.files[0]); });
+$('profSave').addEventListener('click', saveProfile);
+$('pwGo').addEventListener('click', changePassword);
+$('profOther').addEventListener('click', function(){ openProfile(profTarget === me ? (isMe(me) ? HER_ID : ME_ID) : me); });
+
+/* ---------- لمسات يومية ---------- */
+var DAILY_Q = [
+  'إيه أول حاجة عجبتك فيّ؟',
+  'إيه أحلى يوم قضيناه مع بعض؟',
+  'لو سافرنا بكرة، تحب نروح فين؟',
+  'إيه الحاجة اللي بتخليك تضحك من قلبك؟',
+  'إيه أكتر حاجة بحبها فيك ومقولتهاش؟',
+  'فاكر أول مرة قلتلك فيها إني بحبك؟',
+  'إيه أكلة نفسك ناكلها مع بعض؟',
+  'إيه اللي نفسك تعمله السنة الجاية؟',
+  'إيه أحلى كلمة قالتها لك؟',
+  'إيه الحاجة الصغيرة اللي بتعملهالي وبتحبها؟',
+  'لو تكتب لي جملة واحدة دلوقتي، هتكون إيه؟',
+  'إيه أكتر موقف ضحكنا فيه لحد ما عيّطنا؟',
+  'إيه الحاجة اللي نفسك نتكلم فيها أكتر؟',
+  'إيه أحلى هدية اتهديتها؟',
+  'إيه أول انطباع أخدته عني؟',
+  'إيه الحاجة اللي بتخاف منها ومش بتقولها؟',
+  'إيه أكثر حاجة بتحس بيها إننا قريبين؟',
+  'إيه الحلم اللي نفسك نحققه سوا؟',
+  'إيه اليوم اللي نفسك تعيده تاني؟',
+  'إيه الحاجة اللي بتشكر ربنا عليها فينا؟'
+];
+
+function dayIndex(){ var d = new Date(); var start = new Date(d.getFullYear(), 0, 0); return Math.floor((d - start) / 86400000); }
+
+function paintStats(){
+  var all = [];
+  posts.forEach(function(p){ all.push(new Date(p.created_at)); });
+  memories.forEach(function(m){ all.push(new Date(m.taken_on || m.created_at)); });
+  var strip = $('statsStrip');
+  if(!all.length){ strip.innerHTML = 'لسه في البداية — أول بوست هيبدأ الحكاية'; return; }
+  var first = new Date(Math.min.apply(null, all));
+  var days = Math.max(1, Math.floor((Date.now() - first.getTime()) / 86400000) + 1);
+  var imgs = postImages.length + memories.filter(function(m){ return m.storage_path; }).length;
+  var parts = ['بقالكم <b>' + arNum(days) + '</b> ' + (days === 1 ? 'يوم' : 'يوم'),
+               '<b>' + arNum(posts.length + memories.length) + '</b> حاجة',
+               '<b>' + arNum(imgs) + '</b> صورة'];
+  strip.innerHTML = parts.join(' · ');
+  var sig = days + '|' + (posts.length + memories.length) + '|' + imgs;
+  if(statsPrev !== null && statsPrev !== sig){
+    Array.prototype.forEach.call(strip.querySelectorAll('b'), function(el, i){
+      el.classList.add('bump');
+      el.style.animationDelay = (i * 45) + 'ms';
+    });
+  }
+  statsPrev = sig;
+}
+var statsPrev = null, otdPrev = null;
+
+function paintOnThisDay(){
+  var box = $('otdCard');
+  var items = [];
+  posts.forEach(function(p){ items.push({ at:new Date(p.created_at), html:postCard(p), kind:'post' }); });
+  memories.forEach(function(m){ items.push({ at:new Date(m.taken_on || m.created_at), html:memoryCard(m), kind:'memory' }); });
+  if(!items.length){ box.hidden = true; return; }
+  var now = new Date();
+  var same = items.filter(function(x){
+    return x.at.getDate() === now.getDate() && x.at.getMonth() === now.getMonth() && x.at.getFullYear() < now.getFullYear();
+  });
+  if(!same.length){ box.hidden = true; return; }
+  var pick = same[0];
+  var yrs = now.getFullYear() - pick.at.getFullYear();
+  var label = 'في اليوم ده — من ' + arNum(yrs) + (yrs === 1 ? ' سنة' : ' سنين');
+  box.hidden = false;
+  box.innerHTML = '<div class="lbl">🕰 ' + esc(label) + '</div>' + pick.html.replace('class="card"', 'class="otd-inner"');
+  if(otdPrev !== null && otdPrev !== label){
+    box.classList.remove('otd-bump');
+    void box.offsetWidth;
+    box.classList.add('otd-bump');
+  }
+  otdPrev = label;
+}
+
+function paintDailyQ(){
+  var q = DAILY_Q[dayIndex() % DAILY_Q.length];
+  var row = $('qdayRow');
+  var answered = posts.some(function(p){
+    return new Date(p.created_at).toDateString() === new Date().toDateString() && (p.body || '').indexOf(q) >= 0;
+  });
+  if(answered){ row.innerHTML = 'سؤال النهاردة اتجاوب ✓'; return; }
+  row.innerHTML = '<span>سؤال النهاردة: ' + esc(q) + '</span><button id="qdayBtn" type="button">ردّ</button>';
+  $('qdayBtn').onclick = function(){
+    openCompose();
+    var ct = $('cmpText');
+    if(ct){ ct.value = q; ct.focus(); }
+    paintCmpBtn();
+  };
+}
+
+/* ================= شطرنج ================= */
+var CH = null;            /* {board:[64], turn, castling:{wK,wQ,bK,bQ}, ep, half, full} */
+var CH_SEL = -1;          /* selected square */
+var CH_LEGAL = [];        /* legal moves for the selected square */
+var CH_LAST = null;       /* {from,to} */
+var CH_GAME = null;       /* db row */
+var CH_PENDING_PROMO = null;
+var CH_LOCK_UNTIL = 0;
+var CH_VIEW = false;
+
+var CH_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+var CH_VS = '\uFE0E'; /* VS15: ارسم القطعة كنص مش إيموجي ملوّن */
+var CH_GLYPH = {
+  wK:'♚'+CH_VS, wQ:'♛'+CH_VS, wR:'♜'+CH_VS, wB:'♝'+CH_VS, wN:'♞'+CH_VS, wP:'♟'+CH_VS,
+  bK:'♚'+CH_VS, bQ:'♛'+CH_VS, bR:'♜'+CH_VS, bB:'♝'+CH_VS, bN:'♞'+CH_VS, bP:'♟'+CH_VS
+};
+var CB_PIECES = {
+  wP: '<path fill="#fff" stroke="#000000" stroke-linecap="round" stroke-width="1.5" d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"/>',
+  wN: '<g fill="none" fill-rule="evenodd" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path fill="#fff" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path fill="#fff" d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/><path fill="#000000" d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5"/></g>',
+  wB: '<g fill="none" fill-rule="evenodd" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path stroke-linejoin="miter" d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5"/></g>',
+  wR: '<g fill="#fff" fill-rule="evenodd" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linecap="butt" d="M9 39h27v-3H9zm3-3v-4h21v4zm-1-22V9h4v2h5V9h5v2h5V9h4v5"/><path d="m34 14-3 3H14l-3-3"/><path stroke-linecap="butt" stroke-linejoin="miter" d="M31 17v12.5H14V17"/><path d="m31 29.5 1.5 2.5h-20l1.5-2.5"/><path fill="none" stroke-linejoin="miter" d="M11 14h23"/></g>',
+  wQ: '<g fill="#fff" fill-rule="evenodd" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0m16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/><path stroke-linecap="butt" d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14z"/><path stroke-linecap="butt" d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path fill="none" d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0"/></g>',
+  wK: '<g fill="none" fill-rule="evenodd" stroke="#000000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path stroke-linejoin="miter" d="M22.5 11.63V6M20 8h5"/><path fill="#fff" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#fff" d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g>',
+  bP: '<path stroke="#FFFFFF" stroke-linecap="round" stroke-width="1.15" d="M22.5 9a4 4 0 0 0-3.22 6.38 6.48 6.48 0 0 0-.87 10.65c-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47a6.46 6.46 0 0 0-.87-10.65A4.01 4.01 0 0 0 22.5 9z"/>',
+  bN: '<g fill="none" fill-rule="evenodd" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15"><path fill="#000000" d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path fill="#000000" d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-1-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-2 2.5-3c1 0 1 3 1 3"/><path fill="#ececec" stroke="#ececec" d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0m5.43-9.75a.5 1.5 30 1 1-.86-.5.5 1.5 30 1 1 .86.5"/><path fill="#ececec" stroke="none" d="m24.55 10.4-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34s-5.79-6.64-9.19-7.16z"/></g>',
+  bB: '<g fill="none" fill-rule="evenodd" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15"><g fill="#000000" stroke-linecap="butt"><path d="M9 36c3.4-1 10.1.4 13.5-2 3.4 2.4 10.1 1 13.5 2 0 0 1.6.5 3 2-.7 1-1.6 1-3 .5-3.4-1-10.1.5-13.5-1-3.4 1.5-10.1 0-13.5 1-1.4.5-2.3.5-3-.5 1.4-2 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path stroke="#ececec" stroke-linejoin="miter" d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5"/></g>',
+  bR: '<g fill-rule="evenodd" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15"><path stroke-linecap="butt" d="M9 39h27v-3H9zm3.5-7 1.5-2.5h17l1.5 2.5zm-.5 4v-4h21v4z"/><path stroke-linecap="butt" stroke-linejoin="miter" d="M14 29.5v-13h17v13z"/><path stroke-linecap="butt" d="M14 16.5 11 14h23l-3 2.5zM11 14V9h4v2h5V9h5v2h5V9h4v5z"/><path fill="none" stroke="#ececec" stroke-linejoin="miter" stroke-width="1" d="M12 35.5h21m-20-4h19m-18-2h17m-17-13h17M11 14h23"/></g>',
+  bQ: '<g fill-rule="evenodd" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15"><g stroke="none"><circle cx="6" cy="12" r="2.75"/><circle cx="14" cy="9" r="2.75"/><circle cx="22.5" cy="8" r="2.75"/><circle cx="31" cy="9" r="2.75"/><circle cx="39" cy="12" r="2.75"/></g><path stroke-linecap="butt" d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5z"/><path stroke-linecap="butt" d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/><path fill="none" stroke-linecap="butt" d="M11 38.5a35 35 1 0 0 23 0"/><path fill="none" stroke="#ececec" d="M11 29a35 35 1 0 1 23 0m-21.5 2.5h20m-21 3a35 35 1 0 0 22 0m-23 3a35 35 1 0 0 24 0"/></g>',
+  bK: '<g fill="none" fill-rule="evenodd" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15"><path stroke-linejoin="miter" d="M22.5 11.6V6"/><path fill="#000000" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/><path fill="#000000" d="M11.5 37a22.3 22.3 0 0 0 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10z"/><path stroke-linejoin="miter" d="M20 8h5"/><path stroke="#ececec" d="M32 29.5s8.5-4 6-9.7C34.1 14 25 18 22.5 24.6v2.1-2.1C20 18 9.9 14 7 19.9c-2.5 5.6 4.8 9 4.8 9"/><path stroke="#ececec" d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g>'
+};
+function pieceSvg(c, t){
+  var key = c + String(t).toUpperCase();
+  var inner = CB_PIECES[key] || CB_PIECES['wP'];
+  return '<svg class="psvg" viewBox="0 0 45 45">' + inner + '</svg>';
+}
+
+function chFromFen(fen){
+  var p = fen.split(' ');
+  var board = new Array(64).fill(null);
+  var rows = p[0].split('/');
+  for(var r=0;r<8;r++){
+    var f = 0;
+    for(var i=0;i<rows[r].length;i++){
+      var ch = rows[r][i];
+      if(/[1-8]/.test(ch)){ f += Number(ch); }
+      else {
+        var c = ch === ch.toUpperCase() ? 'w' : 'b';
+        board[r*8+f] = { c:c, t: ch.toLowerCase() };
+        f++;
+      }
+    }
+  }
+  var cast = { wK:false, wQ:false, bK:false, bQ:false };
+  if(p[2] && p[2] !== '-'){ cast.wK = p[2].indexOf('K')>=0; cast.wQ = p[2].indexOf('Q')>=0; cast.bK = p[2].indexOf('k')>=0; cast.bQ = p[2].indexOf('q')>=0; }
+  return { board:board, turn:p[1] || 'w', castling:cast, ep: (p[3] && p[3] !== '-') ? chSqFromName(p[3]) : -1, half: Number(p[4]||0), full: Number(p[5]||1) };
+}
+
+function chSqName(i){ return 'abcdefgh'[i%8] + String(8 - Math.floor(i/8)); }
+function chSqFromName(n){ var f='abcdefgh'.indexOf(n[0]); var r=8-Number(n[1]); return r*8+f; }
+
+function chToFen(st){
+  var rows = [];
+  for(var r=0;r<8;r++){
+    var s = '', empty = 0;
+    for(var f=0;f<8;f++){
+      var p = st.board[r*8+f];
+      if(!p){ empty++; continue; }
+      if(empty){ s += empty; empty = 0; }
+      s += p.c === 'w' ? p.t.toUpperCase() : p.t;
+    }
+    if(empty) s += empty;
+    rows.push(s);
+  }
+  var c = '';
+  if(st.castling.wK) c += 'K';
+  if(st.castling.wQ) c += 'Q';
+  if(st.castling.bK) c += 'k';
+  if(st.castling.bQ) c += 'q';
+  return rows.join('/') + ' ' + st.turn + ' ' + (c || '-') + ' ' + (st.ep >= 0 ? chSqName(st.ep) : '-') + ' ' + st.half + ' ' + st.full;
+}
+
+function chClone(st){
+  return { board: st.board.map(function(p){ return p ? { c:p.c, t:p.t } : null; }),
+           turn: st.turn, castling: { wK:st.castling.wK, wQ:st.castling.wQ, bK:st.castling.bK, bQ:st.castling.bQ },
+           ep: st.ep, half: st.half, full: st.full };
+}
+
+function chOn(i){ return i >= 0 && i < 64; }
+function chFile(i){ return i % 8; }
+function chRank(i){ return Math.floor(i / 8); }
+
+function chAttacked(st, sq, by){
+  var b = st.board, r = chRank(sq), f = chFile(sq);
+  /* pawns */
+  var pr = by === 'w' ? r + 1 : r - 1;
+  for(var df of [-1,1]){
+    var ff = f + df;
+    if(ff>=0 && ff<8 && pr>=0 && pr<8){
+      var p = b[pr*8+ff];
+      if(p && p.c === by && p.t === 'p') return true;
+    }
+  }
+  /* knights */
+  for(var d of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+    var rr = r + d[0], ff2 = f + d[1];
+    if(rr<0||rr>7||ff2<0||ff2>7) continue;
+    var q = b[rr*8+ff2];
+    if(q && q.c === by && q.t === 'n') return true;
+  }
+  /* king */
+  for(var dr=-1;dr<=1;dr++) for(var dc=-1;dc<=1;dc++){
+    if(!dr && !dc) continue;
+    var r2 = r+dr, c2 = f+dc;
+    if(r2<0||r2>7||c2<0||c2>7) continue;
+    var k = b[r2*8+c2];
+    if(k && k.c === by && k.t === 'k') return true;
+  }
+  /* sliding */
+  var dirs = [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+  for(var i=0;i<dirs.length;i++){
+    var dr2 = dirs[i][0], dc2 = dirs[i][1];
+    var rr2 = r + dr2, cc2 = f + dc2;
+    while(rr2>=0 && rr2<8 && cc2>=0 && cc2<8){
+      var s = b[rr2*8+cc2];
+      if(s){
+        if(s.c === by){
+          var diag = dr2 !== 0 && dc2 !== 0;
+          if(s.t === 'q' || (diag && s.t === 'b') || (!diag && s.t === 'r')) return true;
+        }
+        break;
+      }
+      rr2 += dr2; cc2 += dc2;
+    }
+  }
+  return false;
+}
+
+function chKingSq(st, color){
+  for(var i=0;i<64;i++){ var p = st.board[i]; if(p && p.c === color && p.t === 'k') return i; }
+  return -1;
+}
+
+function chPseudo(st, color){
+  var out = [], b = st.board;
+  for(var i=0;i<64;i++){
+    var p = b[i];
+    if(!p || p.c !== color) continue;
+    var r = chRank(i), f = chFile(i);
+    if(p.t === 'p'){
+      var dir = color === 'w' ? -1 : 1;
+      var startRank = color === 'w' ? 6 : 1;
+      var one = (r+dir)*8 + f;
+      if(chOn(one) && !b[one]){
+        chAddPawn(out, i, one, color, r+dir);
+        var two = (r+2*dir)*8 + f;
+        if(r === startRank && !b[two]) out.push({ from:i, to:two, piece:'p', dbl:true });
+      }
+      for(var df of [-1,1]){
+        var tf = f + df, tr = r + dir;
+        if(tf<0||tf>7||tr<0||tr>7) continue;
+        var t2 = tr*8+tf;
+        if(b[t2] && b[t2].c !== color) chAddPawn(out, i, t2, color, tr);
+        else if(t2 === st.ep) out.push({ from:i, to:t2, piece:'p', ep:true });
+      }
+    } else if(p.t === 'n'){
+      for(var d of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+        var rr = r+d[0], ff = f+d[1];
+        if(rr<0||rr>7||ff<0||ff>7) continue;
+        var tt = rr*8+ff;
+        if(!b[tt] || b[tt].c !== color) out.push({ from:i, to:tt, piece:'n' });
+      }
+    } else if(p.t === 'k'){
+      for(var dr=-1;dr<=1;dr++) for(var dc=-1;dc<=1;dc++){
+        if(!dr && !dc) continue;
+        var r3 = r+dr, c3 = f+dc;
+        if(r3<0||r3>7||c3<0||c3>7) continue;
+        var t3 = r3*8+c3;
+        if(!b[t3] || b[t3].c !== color) out.push({ from:i, to:t3, piece:'k' });
+      }
+      /* castling */
+      var home = color === 'w' ? 60 : 4;
+      if(i === home && !chAttacked(st, home, color === 'w' ? 'b' : 'w')){
+        var kSide = color === 'w' ? st.castling.wK : st.castling.bK;
+        var qSide = color === 'w' ? st.castling.wQ : st.castling.bQ;
+        var rookK = color === 'w' ? 63 : 7, rookQ = color === 'w' ? 56 : 0;
+        if(kSide && !b[home+1] && !b[home+2] && b[rookK] && b[rookK].t === 'r' && b[rookK].c === color &&
+           !chAttacked(st, home+1, color === 'w' ? 'b' : 'w') && !chAttacked(st, home+2, color === 'w' ? 'b' : 'w')){
+          out.push({ from:i, to:home+2, piece:'k', castle:'k' });
+        }
+        if(qSide && !b[home-1] && !b[home-2] && !b[home-3] && b[rookQ] && b[rookQ].t === 'r' && b[rookQ].c === color &&
+           !chAttacked(st, home-1, color === 'w' ? 'b' : 'w') && !chAttacked(st, home-2, color === 'w' ? 'b' : 'w')){
+          out.push({ from:i, to:home-2, piece:'k', castle:'q' });
+        }
+      }
+    } else {
+      var dirs = [];
+      if(p.t === 'r' || p.t === 'q') dirs = dirs.concat([[-1,0],[1,0],[0,-1],[0,1]]);
+      if(p.t === 'b' || p.t === 'q') dirs = dirs.concat([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      for(var d2 of dirs){
+        var rr2 = r+d2[0], ff2 = f+d2[1];
+        while(rr2>=0 && rr2<8 && ff2>=0 && ff2<8){
+          var t4 = rr2*8+ff2;
+          if(!b[t4]) out.push({ from:i, to:t4, piece:p.t });
+          else { if(b[t4].c !== color) out.push({ from:i, to:t4, piece:p.t }); break; }
+          rr2 += d2[0]; ff2 += d2[1];
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function chAddPawn(out, from, to, color, rank){
+  if(rank === 0 || rank === 7){
+    ['q','r','b','n'].forEach(function(pr){ out.push({ from:from, to:to, piece:'p', promo:pr }); });
+  } else {
+    out.push({ from:from, to:to, piece:'p' });
+  }
+}
+
+function chApply(st, mv){
+  var n = chClone(st);
+  var p = n.board[mv.from];
+  n.board[mv.from] = null;
+  if(mv.ep){ n.board[(chRank(mv.from)*8) + chFile(mv.to)] = null; }
+  n.board[mv.to] = { c:p.c, t: mv.promo ? mv.promo : p.t };
+  if(mv.castle === 'k'){
+    var home = p.c === 'w' ? 60 : 4;
+    n.board[home+1] = n.board[home+3]; n.board[home+3] = null;
+  }
+  if(mv.castle === 'q'){
+    var home2 = p.c === 'w' ? 60 : 4;
+    n.board[home2-1] = n.board[home2-4]; n.board[home2-4] = null;
+  }
+  /* castling rights */
+  if(p.t === 'k'){ if(p.c === 'w'){ n.castling.wK = false; n.castling.wQ = false; } else { n.castling.bK = false; n.castling.bQ = false; } }
+  if(p.t === 'r'){
+    if(mv.from === 63) n.castling.wK = false;
+    if(mv.from === 56) n.castling.wQ = false;
+    if(mv.from === 7) n.castling.bK = false;
+    if(mv.from === 0) n.castling.bQ = false;
+  }
+  if(mv.to === 63) n.castling.wK = false;
+  if(mv.to === 56) n.castling.wQ = false;
+  if(mv.to === 7) n.castling.bK = false;
+  if(mv.to === 0) n.castling.bQ = false;
+  /* en passant target */
+  n.ep = mv.dbl ? ((chRank(mv.from) + chRank(mv.to)) / 2) * 8 + chFile(mv.from) : -1;
+  var captured = st.board[mv.to] || (mv.ep ? true : null);
+  n.half = (p.t === 'p' || captured) ? 0 : st.half + 1;
+  if(st.turn === 'b') n.full = st.full + 1;
+  n.turn = st.turn === 'w' ? 'b' : 'w';
+  return n;
+}
+
+function chLegal(st, color){
+  var out = [];
+  var moves = chPseudo(st, color);
+  for(var i=0;i<moves.length;i++){
+    var nx = chApply(st, moves[i]);
+    var k = chKingSq(nx, color);
+    if(k >= 0 && !chAttacked(nx, k, color === 'w' ? 'b' : 'w')) out.push(moves[i]);
+  }
+  return out;
+}
+
+function chStatus(st){
+  var moves = chLegal(st, st.turn);
+  var k = chKingSq(st, st.turn);
+  var inCheck = k >= 0 && chAttacked(st, k, st.turn === 'w' ? 'b' : 'w');
+  if(!moves.length) return inCheck ? 'checkmate' : 'stalemate';
+  if(inCheck) return 'check';
+  if(st.half >= 100) return 'draw';
+  return 'ok';
+}
+
+/* ---------- الواجهة ---------- */
+function chMyColor(){
+  return me === CH_GAME.white ? 'w' : 'b';
+}
+function chIsMyTurn(){
+  return CH_GAME && CH_GAME.status === 'active' && CH.turn === chMyColor();
+}
+
+function renderChess(anim){
+  if(!CH || !CH_GAME){ return; }
+  var mine = chMyColor();
+  var st = chStatus(CH);
+  var turnName = CH.turn === 'w' ? nameOf(CH_GAME.white) : nameOf(CH_GAME.black);
+  var line = '';
+  if(CH_GAME.status === 'checkmate') line = 'كش مات — ' + (CH_GAME.winner ? nameOf(CH_GAME.winner) + ' كسب' : '');
+  else if(CH_GAME.status === 'resigned') line = 'استسلم — ' + (CH_GAME.winner ? nameOf(CH_GAME.winner) + ' كسب' : '');
+  else if(CH_GAME.status === 'stalemate' || CH_GAME.status === 'draw') line = 'تعادل';
+  else if(st === 'check') line = 'كش! دور ' + turnName;
+  else line = CH.turn === mine ? 'دورك' : 'دور ' + turnName;
+
+  var cells = new Array(64);
+  var targets = {};
+  for(var k=0;k<CH_LEGAL.length;k++){ targets[CH_LEGAL[k].to] = 1; }
+  for(var i=0;i<64;i++){
+    var p = CH.board[i];
+    var light = (chRank(i) + chFile(i)) % 2 === 0;
+    var cls = 'sq ' + (light ? 'lt' : 'dk');
+    if(CH_LAST && (CH_LAST.from === i || CH_LAST.to === i)) cls += ' last';
+    if(CH_SEL === i) cls += ' sel';
+    if(targets[i]) cls += (p ? ' cap' : ' dot');
+    var sc = 0.9 + chRank(i) * 0.014;
+    var dp = (0.05 + chRank(i) * 0.035).toFixed(3);
+    cells[i] = '<button class="' + cls + '" data-sq="' + i + '" style="--sc:' + sc.toFixed(3) + ';--dp:' + dp + '">' +
+      (p ? '<span class="pc ' + p.c + '">' + pieceSvg(p.c, p.t) + '</span>' : '') +
+      '</button>';
+  }
+  /* بنحدّث المربعات اللي اتغيّرت بس — مش الرقعة كلها كل نقلة */
+  var boardEl = $('chBoard');
+  if(boardEl.children.length === 64){
+    for(var q=0;q<64;q++){
+      var el = boardEl.children[q];
+      if(el.__h !== cells[q]){ el.__h = cells[q]; el.outerHTML = cells[q]; }
+      else {
+        var pcEl = el.firstChild;
+        if(pcEl && pcEl.classList && pcEl.classList.contains('arrive')) pcEl.classList.remove('arrive');
+      }
+    }
+  } else {
+    boardEl.innerHTML = cells.join('');
+    for(var w=0;w<64;w++){ boardEl.children[w].__h = cells[w]; }
+  }
+  $('chTurn').textContent = line;
+  $('chTurn').className = 'ch-turn' + (CH_GAME.status === 'active' && CH.turn === mine ? ' you' : '') + (st === 'check' ? ' chk' : '');
+  var mv = (CH_GAME.moves || []);
+  $('chMoves').textContent = mv.length ? (arNum(mv.length) + ' نقلة') : 'لسه مفيش نقلات';
+  $('chOver').hidden = CH_GAME.status === 'active';
+  paintChessBadge();
+  if(anim) chAnimate(anim);
+}
+
+/* ---------- حركة القطع: انتقال ناعم بدل ما تنطّ ---------- */
+function chSlideGhost(from, to){
+  var board = $('chBoard');
+  if(!board) return null;
+  var a = board.querySelector('[data-sq="' + from + '"]');
+  var b = board.querySelector('[data-sq="' + to + '"]');
+  if(!a || !b) return null;
+  var dest = b.querySelector('.pc');
+  var g = document.createElement('div');
+  g.className = 'ch-ghost';
+  g.style.left = a.offsetLeft + 'px';
+  g.style.top = a.offsetTop + 'px';
+  g.style.width = a.offsetWidth + 'px';
+  g.style.height = a.offsetHeight + 'px';
+  if(dest){
+    var c = dest.cloneNode(true);
+    c.classList.remove('arrive','landed');
+    g.appendChild(c);
+    dest.classList.add('arrive');
+  }
+  board.appendChild(g);
+  var dx = b.offsetLeft - a.offsetLeft, dy = b.offsetTop - a.offsetTop;
+  requestAnimationFrame(function(){
+    g.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+  });
+  return { g: g, dest: dest };
+}
+function chFinishSlide(sl){
+  if(!sl) return;
+  if(sl.g && sl.g.parentNode) sl.g.parentNode.removeChild(sl.g);
+  if(sl.dest){ sl.dest.classList.remove('arrive'); sl.dest.classList.add('landed'); }
+}
+function chAnimate(anim){
+  var board = $('chBoard');
+  if(!board || !anim) return;
+  var b = board.querySelector('[data-sq="' + anim.to + '"]');
+  var capEl = null;
+  if(anim.cap && b){
+    capEl = document.createElement('div');
+    capEl.className = 'ch-ghost';
+    capEl.style.left = b.offsetLeft + 'px';
+    capEl.style.top = b.offsetTop + 'px';
+    capEl.style.width = b.offsetWidth + 'px';
+    capEl.style.height = b.offsetHeight + 'px';
+    capEl.innerHTML = '<span class="pc ' + anim.cap.c + '">' + pieceSvg(anim.cap.c, anim.cap.t) + '</span>';
+    board.appendChild(capEl);
+  }
+  var s1 = chSlideGhost(anim.from, anim.to);
+  var s2 = anim.rook ? chSlideGhost(anim.rook.from, anim.rook.to) : null;
+  if(capEl) requestAnimationFrame(function(){ capEl.classList.add('land'); });
+  var done = false;
+  function fin(){
+    if(done) return;
+    done = true;
+    chFinishSlide(s1); chFinishSlide(s2);
+    if(capEl && capEl.parentNode) capEl.parentNode.removeChild(capEl);
+  }
+  if(s1 && s1.g) s1.g.addEventListener('transitionend', fin);
+  setTimeout(fin, 190);
+}
+
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintChessBadge(){
+  var open = $('chessPanel') && $('chessPanel').style.display !== 'none';
+  var show = !!(CH_GAME && CH_GAME.status === 'active' && me && CH && CH.turn === chMyColor() && !open);
+  markTurnTab('tabChess', show);
+}
+
+function chSelect(sq){
+  if(!chIsMyTurn()) return;
+  var p = CH.board[sq];
+  if(CH_SEL >= 0){
+    var mv = CH_LEGAL.filter(function(m){ return m.to === sq; });
+    if(mv.length){
+      if(Date.now() < CH_LOCK_UNTIL) return;
+      if(mv.length > 1 && mv[0].promo){ chAskPromo(mv); return; }
+      chPlay(mv[0]);
+      return;
+    }
+  }
+  if(p && p.c === chMyColor()){
+    CH_SEL = sq;
+    CH_LEGAL = chLegal(CH, chMyColor()).filter(function(m){ return m.from === sq; });
+  } else {
+    CH_SEL = -1; CH_LEGAL = [];
+  }
+  renderChess();
+}
+
+function chAskPromo(moves){
+  CH_PENDING_PROMO = moves;
+  $('chPromo').hidden = false;
+}
+
+async function chPlay(mv){
+  CH_LOCK_UNTIL = Date.now() + 600;
+  var prevBoard = CH.board.slice();
+  var before = chToFen(CH);
+  var next = chApply(CH, mv);
+  var st = chStatus(next);
+  var patch = {
+    fen: chToFen(next),
+    turn: next.turn,
+    moves: (CH_GAME.moves || []).concat([{ f: chSqName(mv.from), t: chSqName(mv.to), p: mv.promo || mv.piece }]),
+    updated_at: new Date().toISOString()
+  };
+  if(st === 'checkmate'){ patch.status = 'checkmate'; patch.winner = CH.turn === 'w' ? CH_GAME.white : CH_GAME.black; }
+  else if(st === 'stalemate'){ patch.status = 'stalemate'; }
+  else if(st === 'draw'){ patch.status = 'draw'; }
+
+  var r = await sb.from('chess_games').update(patch).eq('id', CH_GAME.id);
+  if(r.error){ sayError('مش قدرت أنقل — جرّب تاني', r.error); return; }
+  CH = next;
+  CH_SEL = -1; CH_LEGAL = [];
+  CH_LAST = { from: mv.from, to: mv.to };
+  Object.assign(CH_GAME, patch);
+  var anim = { from: mv.from, to: mv.to, cap: prevBoard[mv.to] || null };
+  var moving = prevBoard[mv.from];
+  if(moving && moving.t === 'k' && Math.abs((mv.from % 8) - (mv.to % 8)) === 2){
+    anim.rook = mv.to > mv.from ? { from: mv.to + 1, to: mv.to - 1 } : { from: mv.to - 2, to: mv.to + 1 };
+  }
+  renderChess(anim);
+}
+
+async function chLoad(){
+  var r = await sb.from('chess_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  var rows = r.data || [];
+  if(!rows.length){ await chNewGame(); return; }
+  CH_GAME = rows[0];
+  CH = chFromFen(CH_GAME.fen);
+  CH_SEL = -1; CH_LEGAL = []; CH_LAST = null;
+  renderChess();
+}
+
+function chDeal(){
+  var board = $('chBoard');
+  if(!board) return;
+  board.classList.add('deal');
+  var sqs = board.querySelectorAll('.sq');
+  Array.prototype.forEach.call(sqs, function(sq, i){
+    var pc = sq.querySelector('.pc');
+    if(pc) pc.style.animationDelay = (Math.floor(i / 8) * 55 + (i % 8) * 15) + 'ms';
+  });
+  setTimeout(function(){
+    board.classList.remove('deal');
+    Array.prototype.forEach.call(sqs, function(sq){
+      var pc = sq.querySelector('.pc');
+      if(pc) pc.style.animationDelay = '';
+    });
+  }, 1300);
+}
+async function chNewGame(){
+  var white = ME_ID, black = HER_ID;
+  var row = { white: white, black: black, fen: CH_START, turn: 'w', status: 'active', moves: [] };
+  if(CH_GAME){
+    var u = await sb.from('chess_games').update(row).eq('id', CH_GAME.id);
+    if(!u.error){ CH_GAME = Object.assign({}, CH_GAME, row); CH = chFromFen(CH_START); CH_SEL=-1; CH_LEGAL=[]; CH_LAST=null; renderChess(); chDeal(); return; }
+  }
+  var r = await sb.from('chess_games').insert(row).select().maybeSingle();
+  if(r.error){ sayError('مش قدرت أبدأ لعبة — جرّب تاني', r.error); return; }
+  CH_GAME = r.data;
+  CH = chFromFen(CH_START);
+  CH_SEL = -1; CH_LEGAL = []; CH_LAST = null;
+  renderChess();
+  chDeal();
+}
+
+async function chResign(){
+  if(!CH_GAME || CH_GAME.status !== 'active') return;
+  askConfirm('متأكد إنك عايز تستسلم؟', async function(){
+    var winner = me === CH_GAME.white ? CH_GAME.black : CH_GAME.white;
+    var r = await sb.from('chess_games').update({ status:'resigned', winner:winner, updated_at:new Date().toISOString() }).eq('id', CH_GAME.id);
+    if(!r.error){ CH_GAME.status = 'resigned'; CH_GAME.winner = winner; renderChess(); }
+  });
+}
+
+document.addEventListener('click', function(e){
+  var sq = e.target.closest('[data-sq]');
+  if(sq){ chSelect(Number(sq.getAttribute('data-sq'))); return; }
+  var pr = e.target.closest('[data-promo]');
+  if(pr){
+    var piece = pr.getAttribute('data-promo');
+    var mv = CH_PENDING_PROMO.filter(function(m){ return m.promo === piece; })[0];
+    $('chPromo').hidden = true;
+    CH_PENDING_PROMO = null;
+    if(mv) chPlay(mv);
+    return;
+  }
+});
+
+
+$('tabChess').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabChess').classList.add('on');
+  $('feedPanel').style.display = 'none';
+  $('chatPanel').style.display = 'none';
+  $('chessPanel').style.display = 'block';
+  $('xoPanel').style.display = 'none';
+  $('c4Panel').style.display = 'none';
+  if(!CH_GAME){ chLoad(); } else { renderChess(); }
+});
+$('chNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة جديدة من الأول؟', function(){ chNewGame(); }, 'ابدأ');
+});
+$('chResign').addEventListener('click', chResign);
+
+/* ---------- إكس أو ---------- */
+var XO_GAME = null, XO_BUSY = false;
+var XO_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var XO_GLYPH = { x:'✕', o:'◯' };
+
+function xoMyMark(){ return me === XO_GAME.x_player ? 'x' : 'o'; }
+function xoNameX(){ return nameOf(XO_GAME.x_player); }
+function xoNameO(){ return nameOf(XO_GAME.o_player); }
+function xoNameOf(uid){ return uid === XO_GAME.x_player ? xoNameX() : xoNameO(); }
+function xoWinLine(b){
+  for(var i=0;i<XO_LINES.length;i++){
+    var l = XO_LINES[i];
+    if(b.charAt(l[0]) !== '.' && b.charAt(l[0]) === b.charAt(l[1]) && b.charAt(l[1]) === b.charAt(l[2])) return l;
+  }
+  return null;
+}
+
+function paintXoLine(wl){
+  var el = $('xoLine');
+  if(!el) return;
+  if(!wl || wl.length !== 3){ el.classList.remove('on'); return; }
+  var cells = $('xoBoard').querySelectorAll('[data-xo]');
+  if(cells.length !== 9) return;
+  var a = cells[wl[0]], c = cells[wl[2]];
+  var ax = a.offsetLeft + a.offsetWidth/2, ay = a.offsetTop + a.offsetHeight/2;
+  var cx = c.offsetLeft + c.offsetWidth/2, cy = c.offsetTop + c.offsetHeight/2;
+  var dx = cx - ax, dy = cy - ay;
+  var len = Math.sqrt(dx*dx + dy*dy);
+  if(!len) return;
+  el.style.left = ax + 'px';
+  el.style.top = (ay - 2.5) + 'px';
+  el.style.width = len + 'px';
+  el.style.transform = 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)';
+  el.classList.add('on');
+}
+
+function renderXo(){
+  if(!XO_GAME) return;
+  var b = XO_GAME.board || '.........';
+  var mine = xoMyMark();
+  var wl = (XO_GAME.win_line && XO_GAME.win_line.length === 3) ? XO_GAME.win_line : null;
+  var html = '';
+  for(var i=0;i<9;i++){
+    var v = b.charAt(i) || '.';
+    var cls = 'xo-sq' + (v === 'x' ? ' x' : (v === 'o' ? ' o' : '')) + (wl && wl.indexOf(i) >= 0 ? ' win' : '');
+    html += '<button class="' + cls + '" type="button" data-xo="' + i + '" aria-label="' + (v === '.' ? 'فاضي' : v) + '">' + (v === '.' ? '' : XO_GLYPH[v]) + '</button>';
+  }
+  html += '<div class="xo-line" id="xoLine"></div>';
+  $('xoBoard').innerHTML = html;
+  $('xoNameX').textContent = xoNameX();
+  $('xoNameO').textContent = xoNameO();
+  $('xoScoreX').textContent = arNum(XO_GAME.wins_x || 0);
+  $('xoScoreO').textContent = arNum(XO_GAME.wins_o || 0);
+
+  var line, cls2 = 'xo-turn';
+  if(XO_GAME.status === 'win'){
+    line = (XO_GAME.winner === me) ? 'كسبت! 🎉' : (xoNameOf(XO_GAME.winner) + ' كسب');
+    if(XO_GAME.winner === me) cls2 += ' you';
+  } else if(XO_GAME.status === 'draw'){
+    line = 'تعادل';
+  } else if(XO_GAME.turn === mine){
+    line = 'دورك';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + (XO_GAME.turn === 'x' ? xoNameX() : xoNameO());
+  }
+  $('xoTurn').textContent = line;
+  $('xoTurn').className = cls2;
+  $('xoOver').hidden = XO_GAME.status === 'active';
+  $('xoOver').textContent = XO_GAME.status === 'active' ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintXoLine(wl);
+  paintXoBadge();
+}
+
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintXoBadge(){
+  var open = $('xoPanel') && $('xoPanel').style.display !== 'none';
+  var show = !!(XO_GAME && XO_GAME.status === 'active' && me && XO_GAME.turn === xoMyMark() && !open);
+  markTurnTab('tabXo', show);
+}
+
+async function xoPlay(i){
+  if(!XO_GAME || XO_GAME.status !== 'active' || XO_BUSY || !me) return;
+  var mine = xoMyMark();
+  if(XO_GAME.turn !== mine) return;
+  var b = XO_GAME.board || '.........';
+  if(b.charAt(i) !== '.') return;
+  var nb = b.substring(0, i) + mine + b.substring(i + 1);
+  var wl = xoWinLine(nb);
+  var patch = { board: nb, updated_at: new Date().toISOString(), moves: (XO_GAME.moves || 0) + 1 };
+  if(wl){
+    patch.status = 'win';
+    patch.winner = me;
+    patch.win_line = wl;
+    if(mine === 'x') patch.wins_x = (XO_GAME.wins_x || 0) + 1;
+    else patch.wins_o = (XO_GAME.wins_o || 0) + 1;
+  } else if(nb.indexOf('.') < 0){
+    patch.status = 'draw';
+    patch.win_line = null;
+  } else {
+    patch.turn = (mine === 'x' ? 'o' : 'x');
+  }
+  XO_BUSY = true;
+  Object.assign(XO_GAME, patch);
+  renderXo();
+  var r = await sb.from('xo_games').update(patch).eq('id', XO_GAME.id);
+  XO_BUSY = false;
+  if(r.error){
+    sayError('مش قدرت أسجّل النقلة — جرّب تاني', r.error);
+    await xoLoad();
+  }
+}
+
+async function xoLoad(){
+  var r = await sb.from('xo_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  if(r.error){
+    $('xoTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message;
+    return;
+  }
+  var rows = r.data || [];
+  if(!rows.length){ await xoNewGame(); return; }
+  XO_GAME = rows[0];
+  renderXo();
+}
+
+async function xoNewGame(){
+  var row = { x_player: ME_ID, o_player: HER_ID, board: '.........', turn: 'x', status: 'active', winner: null, win_line: null, moves: 0 };
+  if(XO_GAME){
+    row.wins_x = XO_GAME.wins_x || 0;
+    row.wins_o = XO_GAME.wins_o || 0;
+    var u = await sb.from('xo_games').update(row).eq('id', XO_GAME.id);
+    if(!u.error){ XO_GAME = Object.assign({}, XO_GAME, row); renderXo(); return; }
+  }
+  var r = await sb.from('xo_games').insert(row).select().maybeSingle();
+  if(r.error){
+    $('xoTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message;
+    return;
+  }
+  XO_GAME = r.data;
+  renderXo();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest('[data-xo]');
+  if(c){ xoPlay(Number(c.getAttribute('data-xo'))); return; }
+});
+
+$('tabXo').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabXo').classList.add('on');
+  $('feedPanel').style.display = 'none';
+  $('chatPanel').style.display = 'none';
+  $('chessPanel').style.display = 'none';
+  $('xoPanel').style.display = 'block';
+  $('c4Panel').style.display = 'none';
+  if(!XO_GAME){ xoLoad(); } else { renderXo(); }
+  paintXoBadge(); paintC4Badge();
+});
+$('xoNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة إكس أو جديدة؟', function(){ xoNewGame(); }, 'ابدأ');
+});
+
+/* ---------- الأربعة (Connect Four) ---------- */
+var C4 = null, C4_BUSY = false;
+var C4_ROWS = 6, C4_COLS = 7;
+var C4_DIRS = [[0,1],[1,0],[1,1],[1,-1]];
+function c4Empty(){ var out=''; for(var i=0;i<42;i++){ out += '.'; } return out; }
+var C4_PANELS = ['feedPanel','chatPanel','gamesPanel','chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel'];
+/* كل ضغطة على تاب تخفي كل البانلات الأول، وكل هاندلر بيوري بتاعه */
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('.tab') : null;
+  if(!t) return;
+  C4_PANELS.forEach(function(id){ var el = $(id); if(el) el.style.display = 'none'; });
+  document.body.classList.toggle('chat-mode', t.id === 'tabChat');
+}, true);
+
+/* حركة دخول المحتوى لما تفتح تاب */
+var TAB_PANEL = {tabFeed:'feedPanel',tabChat:'chatPanel',tabGames:'gamesPanel',tabChess:'chessPanel',tabXo:'xoPanel',tabC4:'c4Panel',tabDm:'dmPanel',tabDom:'domPanel',tabBg:'bgPanel',tabOt:'otPanel'};
+function playIn(el){
+  if(!el || !el.classList) return;
+  el.classList.remove('anim-in');
+  void el.offsetWidth;
+  el.classList.add('anim-in');
+  setTimeout(function(){
+    document.querySelectorAll('section.anim-in').forEach(function(x){ x.classList.remove('anim-in'); });
+  }, 1100);
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('.tab') : null;
+  if(!t) return;
+  var p = $(TAB_PANEL[t.id] || 'feedPanel');
+  if(p) playIn(p);
+}, false);
+
+/* شريط التابات: يزحف على التاب المفتوح ويبان إن فيه تابات كمان */
+(function(){
+  var rail = document.querySelector('.tabs');
+  if(!rail) return;
+  rail.addEventListener('click', function(e){
+    var t = e.target.closest ? e.target.closest('.tab') : null;
+    if(!t) return;
+    var r = t.getBoundingClientRect(), rr = rail.getBoundingClientRect(), d = 0;
+    if(r.left < rr.left + 14) d = r.left - rr.left - 16;
+    else if(r.right > rr.right - 14) d = r.right - rr.right + 16;
+    if(d && rail.scrollBy) rail.scrollBy({ left: d, behavior: 'smooth' });
+  });
+  var active = rail.querySelector('.tab.on');
+  if(active){
+    var ar = active.getBoundingClientRect(), rr2 = rail.getBoundingClientRect();
+    var d2 = 0;
+    if(ar.left < rr2.left + 14) d2 = ar.left - rr2.left - 16;
+    else if(ar.right > rr2.right - 14) d2 = ar.right - rr2.right + 16;
+    if(d2 && rail.scrollBy) rail.scrollBy({ left: d2 });
+  }
+})();
+
+function c4MySlot(){ return me === C4.p1 ? 1 : 2; }
+function c4NameOfSlot(slot){ return nameOf(slot === 1 ? C4.p1 : C4.p2); }
+function c4At(board, i){ return board.charAt(i) || '.'; }
+
+function c4DropRow(board, col){
+  for(var r = C4_ROWS - 1; r >= 0; r--){
+    if(c4At(board, r * C4_COLS + col) === '.') return r;
+  }
+  return -1;
+}
+
+function c4WinFrom(board, idx, slot){
+  var mark = String(slot);
+  var col = idx % C4_COLS, row = Math.floor(idx / C4_COLS);
+  for(var d = 0; d < C4_DIRS.length; d++){
+    var dr = C4_DIRS[d][0], dc = C4_DIRS[d][1];
+    var neg = [], pos = [];
+    var r = row - dr, c = col - dc;
+    while(r >= 0 && r < C4_ROWS && c >= 0 && c < C4_COLS && c4At(board, r*C4_COLS + c) === mark){
+      neg.unshift(r*C4_COLS + c); r -= dr; c -= dc;
+    }
+    r = row + dr; c = col + dc;
+    while(r >= 0 && r < C4_ROWS && c >= 0 && c < C4_COLS && c4At(board, r*C4_COLS + c) === mark){
+      pos.push(r*C4_COLS + c); r += dr; c += dc;
+    }
+    var line = neg.concat([idx]).concat(pos);
+    if(line.length >= 4) return line.slice(0, 4);
+  }
+  return null;
+}
+
+function paintC4Line(wl){
+  var el = $('c4Line');
+  if(!el) return;
+  if(!wl || wl.length !== 4){ el.classList.remove('on'); return; }
+  var cells = $('c4Board').querySelectorAll('[data-c4]');
+  if(cells.length !== 42) return;
+  var a = cells[wl[0]], c = cells[wl[3]];
+  var ax = a.offsetLeft + a.offsetWidth/2, ay = a.offsetTop + a.offsetHeight/2;
+  var cx = c.offsetLeft + c.offsetWidth/2, cy = c.offsetTop + c.offsetHeight/2;
+  var dx = cx - ax, dy = cy - ay, len = Math.sqrt(dx*dx + dy*dy);
+  if(!len) return;
+  el.style.left = ax + 'px';
+  el.style.top = (ay - 3) + 'px';
+  el.style.width = len + 'px';
+  el.style.transform = 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)';
+  el.classList.add('on');
+}
+
+function renderC4(){
+  if(!C4) return;
+  var board = C4.board || c4Empty();
+  var mySlot = c4MySlot();
+  var wl = (C4.win_line && C4.win_line.length === 4) ? C4.win_line : null;
+  var html = '';
+  for(var i = 0; i < 42; i++){
+    var v = c4At(board, i);
+    var cls = 'c4-cell' + (v === '1' ? ' p1' : (v === '2' ? ' p2' : '')) + (wl && wl.indexOf(i) >= 0 ? ' win' : '');
+    html += '<button class="' + cls + '" type="button" data-c4="' + (i % C4_COLS) + '" aria-label="' + (v === '.' ? 'فاضي' : (v === '1' ? 'واحد' : 'اتنين')) + '"></button>';
+  }
+  html += '<div class="c4-line" id="c4Line"></div>';
+  $('c4Board').innerHTML = html;
+  $('c4NameP1').textContent = c4NameOfSlot(1);
+  $('c4NameP2').textContent = c4NameOfSlot(2);
+  $('c4ScoreP1').textContent = arNum(C4.wins_p1 || 0);
+  $('c4ScoreP2').textContent = arNum(C4.wins_p2 || 0);
+
+  var line, cls2 = 'c4-turn';
+  if(C4.status === 'win'){
+    line = (C4.winner === me) ? 'كسبت! 🎉' : (nameOf(C4.winner) + ' كسب');
+    if(C4.winner === me) cls2 += ' you';
+  } else if(C4.status === 'draw'){
+    line = 'تعادل — الشبكة اتملت';
+  } else if(C4.turn === mySlot){
+    line = 'دورك';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + c4NameOfSlot(C4.turn);
+  }
+  $('c4Turn').textContent = line;
+  $('c4Turn').className = cls2;
+  $('c4Over').hidden = C4.status === 'active';
+  $('c4Over').textContent = C4.status === 'active' ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintC4Line(wl);
+  paintC4Badge();
+}
+
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintC4Badge(){
+  var open = $('c4Panel') && $('c4Panel').style.display !== 'none';
+  var show = !!(C4 && C4.status === 'active' && me && C4.turn === c4MySlot() && !open);
+  markTurnTab('tabC4', show);
+}
+
+async function c4Play(col){
+  if(!C4 || C4.status !== 'active' || C4_BUSY || !me) return;
+  var slot = c4MySlot();
+  if(C4.turn !== slot) return;
+  var board = C4.board || c4Empty();
+  var row = c4DropRow(board, col);
+  if(row < 0) return;
+  var idx = row * C4_COLS + col;
+  var arr = board.split('');
+  arr[idx] = String(slot);
+  var nb = arr.join('');
+  var win = c4WinFrom(nb, idx, slot);
+  var patch = { board: nb, updated_at: new Date().toISOString(), moves: (C4.moves || 0) + 1 };
+  if(win){
+    patch.status = 'win';
+    patch.winner = me;
+    patch.win_line = win;
+    if(slot === 1) patch.wins_p1 = (C4.wins_p1 || 0) + 1; else patch.wins_p2 = (C4.wins_p2 || 0) + 1;
+  } else if(nb.indexOf('.') < 0){
+    patch.status = 'draw';
+    patch.win_line = null;
+  } else {
+    patch.turn = slot === 1 ? 2 : 1;
+  }
+  C4_BUSY = true;
+  Object.assign(C4, patch);
+  renderC4();
+  var r = await sb.from('c4_games').update(patch).eq('id', C4.id);
+  C4_BUSY = false;
+  if(r.error){
+    sayError('مش قدرت أنزل القطعة — جرّب تاني', r.error);
+    await c4Load();
+  }
+}
+
+async function c4Load(){
+  var r = await sb.from('c4_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  if(r.error){ $('c4Turn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await c4NewGame(); return; }
+  C4 = rows[0];
+  renderC4();
+}
+
+async function c4NewGame(){
+  var row = { p1: ME_ID, p2: HER_ID, board: c4Empty(), turn: 1, status: 'active', winner: null, win_line: null, moves: 0 };
+  if(C4){
+    row.wins_p1 = C4.wins_p1 || 0;
+    row.wins_p2 = C4.wins_p2 || 0;
+    var u = await sb.from('c4_games').update(row).eq('id', C4.id);
+    if(!u.error){ C4 = Object.assign({}, C4, row); renderC4(); return; }
+  }
+  var r = await sb.from('c4_games').insert(row).select().maybeSingle();
+  if(r.error){ $('c4Turn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  C4 = r.data;
+  renderC4();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-c4]') : null;
+  if(c){ c4Play(Number(c.getAttribute('data-c4'))); }
+});
+
+$('tabC4').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabC4').classList.add('on');
+  $('c4Panel').style.display = 'block';
+  if(!C4){ c4Load(); } else { renderC4(); }
+  paintC4Badge();
+});
+$('c4New').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة «الأربعة» جديدة؟', function(){ c4NewGame(); }, 'ابدأ');
+});
+
+/* خلي التاب اللي اتضغط يبان وسط الشريط على الموبايل */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    try{ t.scrollIntoView({ inline:'center', block:'nearest' }); }catch(e){}
+  });
+});
+
+/* ---------- الداما ---------- */
+var D = null, D_BUSY = false;
+var D_SEL = -1, D_LEGAL = [], D_WORK = null, D_CHAIN = false;
+var D_PANELS = ['feedPanel','chatPanel','chessPanel','xoPanel','c4Panel','dmPanel'];
+
+function dEmpty(){
+  var out = '';
+  for(var r = 0; r < 8; r++){
+    for(var c = 0; c < 8; c++){
+      var dark = ((r + c) % 2) === 1;
+      var ch = '.';
+      if(dark){
+        if(r <= 2) ch = '2';
+        else if(r >= 5) ch = '1';
+      }
+      out += ch;
+    }
+  }
+  return out;
+}
+function dSlotOf(ch){ return (ch === '1' || ch === '3') ? 1 : ((ch === '2' || ch === '4') ? 2 : 0); }
+function dIsKing(ch){ return ch === '3' || ch === '4'; }
+function dEnemy(slot){ return slot === 1 ? 2 : 1; }
+function dMySlot(){ return me === D.p1 ? 1 : 2; }
+function dNameOfSlot(slot){ return nameOf(slot === 1 ? D.p1 : D.p2); }
+function dBoardNow(){ return D_WORK || D.board || dEmpty(); }
+
+function dMovesFrom(board, idx){
+  var ch = board.charAt(idx), slot = dSlotOf(ch);
+  var res = { steps:[], jumps:[] };
+  if(!slot) return res;
+  var r = Math.floor(idx / 8), c = idx % 8;
+  var dirs = dIsKing(ch) ? [-1, 1] : (slot === 1 ? [-1] : [1]);
+  for(var k = 0; k < dirs.length; k++){
+    var dr = dirs[k];
+    for(var sgn = -1; sgn <= 1; sgn += 2){
+      var r1 = r + dr, c1 = c + sgn;
+      if(r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7) continue;
+      var i1 = r1 * 8 + c1, ch1 = board.charAt(i1);
+      if(ch1 === '.'){ res.steps.push(i1); continue; }
+      if(dSlotOf(ch1) !== dEnemy(slot)) continue;
+      var r2 = r1 + dr, c2 = c1 + sgn;
+      if(r2 < 0 || r2 > 7 || c2 < 0 || c2 > 7) continue;
+      var i2 = r2 * 8 + c2;
+      if(board.charAt(i2) === '.') res.jumps.push({ to:i2, over:i1 });
+    }
+  }
+  return res;
+}
+
+function dAllMoves(board, slot){
+  var steps = [], jumps = [];
+  for(var i = 0; i < 64; i++){
+    if(dSlotOf(board.charAt(i)) !== slot) continue;
+    var m = dMovesFrom(board, i);
+    for(var a = 0; a < m.jumps.length; a++) jumps.push({ from:i, to:m.jumps[a].to, over:m.jumps[a].over });
+    for(var b = 0; b < m.steps.length; b++) steps.push({ from:i, to:m.steps[b], over:-1 });
+  }
+  return { steps:steps, jumps:jumps };
+}
+
+function dApply(board, from, to, over, slot){
+  var arr = board.split('');
+  var ch = arr[from];
+  arr[from] = '.';
+  if(over >= 0) arr[over] = '.';
+  var r = Math.floor(to / 8), promoted = false;
+  if(!dIsKing(ch)){
+    if(slot === 1 && r === 0){ ch = '3'; promoted = true; }
+    if(slot === 2 && r === 7){ ch = '4'; promoted = true; }
+  }
+  arr[to] = ch;
+  return { board: arr.join(''), promoted: promoted };
+}
+
+function dCount(board, slot){
+  var n = 0;
+  for(var i = 0; i < 64; i++){ if(dSlotOf(board.charAt(i)) === slot) n++; }
+  return n;
+}
+
+function renderDm(){
+  if(!D) return;
+  var board = dBoardNow();
+  var mySlot = dMySlot();
+  var active = D.status === 'active';
+  var canPlay = active && D.turn === mySlot && !D_BUSY;
+  var html = '';
+  for(var i = 0; i < 64; i++){
+    var r = Math.floor(i / 8), c = i % 8;
+    var dark = ((r + c) % 2) === 1;
+    var ch = board.charAt(i);
+    var slot = dSlotOf(ch);
+    var cls = 'dm-sq' + (dark ? ' dk' : '');
+    if(i === D_SEL) cls += ' sel';
+    if(canPlay && D_LEGAL.some(function(m){ return m.to === i; })) cls += ' can' + (ch !== '.' ? ' has' : '');
+    var piece = '';
+    if(slot){
+      piece = '<span class="dm-pc p' + slot + (dIsKing(ch) ? ' king' : '') + '">' + (dIsKing(ch) ? '♛' : '') + '</span>';
+    }
+    html += '<button class="' + cls + '" type="button" data-dm="' + i + '">' + piece + '</button>';
+  }
+  $('dmBoard').innerHTML = html;
+  $('dmNameP1').textContent = dNameOfSlot(1);
+  $('dmNameP2').textContent = dNameOfSlot(2);
+  $('dmScoreP1').textContent = arNum(D.wins_p1 || 0);
+  $('dmScoreP2').textContent = arNum(D.wins_p2 || 0);
+
+  var line, cls2 = 'dm-turn';
+  if(D.status === 'win'){
+    line = (D.winner === me) ? 'كسبت! 🎉' : (nameOf(D.winner) + ' كسب');
+    if(D.winner === me) cls2 += ' you';
+  } else if(D.turn === mySlot){
+    line = D_CHAIN ? 'كمّل الأكل' : 'دورك';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + dNameOfSlot(D.turn);
+  }
+  $('dmTurn').textContent = line;
+  $('dmTurn').className = cls2;
+  $('dmOver').hidden = D.status === 'active';
+  $('dmOver').textContent = D.status === 'active' ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintDmBadge();
+}
+
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintDmBadge(){
+  var open = $('dmPanel') && $('dmPanel').style.display !== 'none';
+  var show = !!(D && D.status === 'active' && me && D.turn === dMySlot() && !open);
+  markTurnTab('tabDm', show);
+}
+
+function dSelect(i){
+  if(!D || D.status !== 'active' || D_BUSY || !me) return;
+  var mySlot = dMySlot();
+  if(D.turn !== mySlot) return;
+  var board = dBoardNow();
+  var ch = board.charAt(i);
+
+  if(D_SEL >= 0){
+    var mv = D_LEGAL.filter(function(m){ return m.to === i; })[0];
+    if(mv){ dPlay(mv); return; }
+  }
+  if(dSlotOf(ch) !== mySlot){ D_SEL = -1; D_LEGAL = []; renderDm(); return; }
+  if(D_CHAIN){ return; }
+
+  var all = dAllMoves(board, mySlot);
+  var opts = all.jumps.length
+    ? all.jumps.filter(function(m){ return m.from === i; })
+    : all.steps.filter(function(m){ return m.from === i; });
+  D_SEL = i;
+  D_LEGAL = opts;
+  renderDm();
+}
+
+async function dPlay(mv){
+  var mySlot = dMySlot();
+  var board = dBoardNow();
+  var res = dApply(board, mv.from, mv.to, mv.over, mySlot);
+  var more = [];
+  if(mv.over >= 0 && !res.promoted){
+    var m = dMovesFrom(res.board, mv.to);
+    more = m.jumps.map(function(j){ return { from:mv.to, to:j.to, over:j.over }; });
+  }
+  if(more.length){
+    D_WORK = res.board;
+    D_CHAIN = true;
+    D_SEL = mv.to;
+    D_LEGAL = more;
+    renderDm();
+    return;
+  }
+
+  var next = res.board;
+  var opp = dEnemy(mySlot);
+  var oppPieces = dCount(next, opp);
+  var oppMoves = dAllMoves(next, opp);
+  var patch = { board: next, updated_at: new Date().toISOString(), moves: (D.moves || 0) + 1 };
+  var oppStuck = (oppPieces === 0) || (oppMoves.jumps.length === 0 && oppMoves.steps.length === 0);
+  if(oppStuck){
+    patch.status = 'win';
+    patch.winner = me;
+    if(mySlot === 1) patch.wins_p1 = (D.wins_p1 || 0) + 1; else patch.wins_p2 = (D.wins_p2 || 0) + 1;
+  } else {
+    patch.turn = opp;
+  }
+  D_BUSY = true;
+  Object.assign(D, patch);
+  D_WORK = null; D_CHAIN = false; D_SEL = -1; D_LEGAL = [];
+  renderDm();
+  var r = await sb.from('dama_games').update(patch).eq('id', D.id);
+  D_BUSY = false;
+  if(r.error){
+    sayError('مش قدرت أنقل — جرّب تاني', r.error);
+    await dmLoad();
+  }
+}
+
+async function dmLoad(){
+  var r = await sb.from('dama_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  if(r.error){ $('dmTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await dmNewGame(); return; }
+  D = rows[0];
+  D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false;
+  renderDm();
+}
+
+async function dmNewGame(){
+  var row = { p1: ME_ID, p2: HER_ID, board: dEmpty(), turn: 1, status: 'active', winner: null, moves: 0 };
+  if(D){
+    row.wins_p1 = D.wins_p1 || 0;
+    row.wins_p2 = D.wins_p2 || 0;
+    var u = await sb.from('dama_games').update(row).eq('id', D.id);
+    if(!u.error){ D = Object.assign({}, D, row); D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false; renderDm(); return; }
+  }
+  var r = await sb.from('dama_games').insert(row).select().maybeSingle();
+  if(r.error){ $('dmTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  D = r.data;
+  D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false;
+  renderDm();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-dm]') : null;
+  if(c){ dSelect(Number(c.getAttribute('data-dm'))); }
+});
+
+$('tabDm').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabDm').classList.add('on');
+  $('dmPanel').style.display = 'block';
+  if(!D){ dmLoad(); } else { renderDm(); }
+  paintDmBadge();
+});
+$('dmNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة داما جديدة؟', function(){ dmNewGame(); }, 'ابدأ');
+});
+
+/* ---------- الدومنة ---------- */
+var DOM = null, DOM_BUSY = false;
+
+function domPips(n){
+  var map = { 0:[], 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+  var on = map[n] || [];
+  var out = '';
+  for(var i = 0; i < 9; i++) out += '<i class="' + (on.indexOf(i) >= 0 ? 'on' : '') + '"></i>';
+  return out;
+}
+function domHalf(n){ return '<span class="dh">' + domPips(n) + '</span>'; }
+function domTileHtml(a, b, attrs, cls){
+  return '<button class="dom-t ' + (cls || '') + '" type="button" ' + (attrs || '') + '>' + domHalf(a) + domHalf(b) + '</button>';
+}
+function domSet(str){ return (str || '').trim() ? str.trim().split(/\s+/) : []; }
+function domFullSet(){
+  var out = [];
+  for(var a = 0; a <= 6; a++) for(var b = a; b <= 6; b++) out.push('' + a + b);
+  return out;
+}
+function domShuffle(arr){
+  for(var i = arr.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function domMySlot(){ return me === DOM.p1 ? 1 : 2; }
+function domMyHand(){ return domSet(domMySlot() === 1 ? DOM.hand1 : DOM.hand2); }
+function domHandKey(){ return domMySlot() === 1 ? 'hand1' : 'hand2'; }
+function domOtherHand(){ return domSet(domMySlot() === 1 ? DOM.hand2 : DOM.hand1); }
+function domNameOfSlot(slot){ return nameOf(slot === 1 ? DOM.p1 : DOM.p2); }
+function domPipsOf(tile){ return Number(tile.charAt(0)) + Number(tile.charAt(1)); }
+function domHandPips(hand){ var n = 0; for(var i = 0; i < hand.length; i++) n += domPipsOf(hand[i]); return n; }
+function domChainList(){ return domSet(DOM.chain); }
+function domCanPlayWith(tile){
+  var a = Number(tile.charAt(0)), b = Number(tile.charAt(1));
+  var chain = domChainList();
+  if(!chain.length) return true;
+  return a === DOM.open_left || b === DOM.open_left || a === DOM.open_right || b === DOM.open_right;
+}
+function domPlayableIdx(hand){
+  var out = [];
+  for(var i = 0; i < hand.length; i++) if(domCanPlayWith(hand[i])) out.push(i);
+  return out;
+}
+
+function domOpenMode(){
+  try{ return localStorage.getItem('m_dom_open') === '1'; }catch(e){ return false; }
+}
+function domTile(a, b, attrs, cls){ return domTileHtml(a, b, attrs, cls); }
+function domTilesFrom(list){ return list.map(function(t){ return domTile(t.charAt(0), t.charAt(1)); }).join(''); }
+function domDealAnim(){
+  var hosts = [$('domHand'), $('domOtherHand')];
+  hosts.forEach(function(h){
+    if(!h) return;
+    Array.prototype.forEach.call(h.querySelectorAll('.dom-t'), function(el, i){
+      el.classList.add('deal');
+      el.style.animationDelay = (i * 40) + 'ms';
+    });
+  });
+  setTimeout(function(){
+    document.querySelectorAll('.dom-t.deal').forEach(function(el){ el.classList.remove('deal'); el.style.animationDelay = ''; });
+  }, 1100);
+}
+function renderDom(opts){
+  if(!DOM) return;
+  opts = opts || {};
+  var mySlot = domMySlot();
+  var hand = domMyHand();
+  var active = DOM.status === 'active';
+  var myTurn = active && DOM.turn === mySlot && !DOM_BUSY;
+  var playable = myTurn ? domPlayableIdx(hand) : [];
+
+  $('domNameP1').textContent = domNameOfSlot(1);
+  $('domNameP2').textContent = domNameOfSlot(2);
+  $('domScoreP1').textContent = arNum(DOM.wins_p1 || 0);
+  $('domScoreP2').textContent = arNum(DOM.wins_p2 || 0);
+  $('domStock').textContent = 'في السحب: ' + arNum(domSet(DOM.stock).length);
+  $('domOther').textContent = 'مع ' + domNameOfSlot(mySlot === 1 ? 2 : 1) + ': ' + arNum(domOtherHand().length) + ' بلاطة';
+
+  var otherSlot = mySlot === 1 ? 2 : 1;
+  $('domOpp').innerHTML = '<span class="dom-av' + (DOM.status === 'active' && DOM.turn === otherSlot ? ' turn' : '') + '">' +
+    esc(nameOf(otherSlot === 1 ? DOM.p1 : DOM.p2).charAt(0)) + '</span><b>' +
+    esc(nameOf(otherSlot === 1 ? DOM.p1 : DOM.p2)) + '</b>';
+  var openMode = domOpenMode();
+  $('domEye').classList.toggle('on', openMode);
+  $('domEye').textContent = openMode ? '👁 الوضع المفتوح شغال' : '👁 وضع مفتوح';
+  var oh = $('domOtherHand');
+  oh.hidden = !openMode;
+  if(openMode) oh.innerHTML = domOtherHand().length ? domTilesFrom(domOtherHand()) : '<span class="dom-empty">إيدها فاضية</span>';
+  var sr = $('domStockRow');
+  sr.hidden = !openMode;
+  if(openMode){
+    var stockList = domSet(DOM.stock);
+    sr.innerHTML = stockList.length ? domTilesFrom(stockList) : '<span class="dom-empty">السحب فاضي</span>';
+  }
+
+  var chain = domChainList();
+  $('domChain').innerHTML = chain.length
+    ? chain.map(function(t){ var p = t.split('-'); return domTileHtml(p[0], p[1], '', opts.put && t === chain[chain.length - 1] ? 'put' : ''); }).join('')
+    : '<span class="dom-empty">لسه مفيش بلاطة على الطاولة</span>';
+
+  $('domHand').innerHTML = hand.length
+    ? hand.map(function(t, i){
+        var a = Number(t.charAt(0)), b = Number(t.charAt(1));
+        var cls = playable.indexOf(i) >= 0 ? 'play' : '';
+        return domTileHtml(a, b, 'data-dom="' + i + '"', cls);
+      }).join('')
+    : '<span class="dom-empty">إيدك فاضية</span>';
+
+  var line, cls2 = 'dom-turn';
+  if(DOM.status === 'win'){
+    line = (DOM.winner === me) ? 'كسبت! 🎉' : (nameOf(DOM.winner) + ' كسب');
+    if(DOM.winner === me) cls2 += ' you';
+  } else if(DOM.turn === mySlot){
+    line = 'دورك';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + domNameOfSlot(DOM.turn);
+  }
+  $('domTurn').textContent = line;
+  $('domTurn').className = cls2;
+
+  var noMove = myTurn && playable.length === 0;
+  var stockLeft = domSet(DOM.stock).length;
+  $('domDraw').hidden = !(noMove && stockLeft > 0);
+  $('domPass').hidden = !(noMove && stockLeft === 0);
+  $('domNew').hidden = active;
+  $('domOver').hidden = active;
+  $('domOver').textContent = active ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintDomBadge();
+  if(opts.deal) domDealAnim();
+  if(opts.draw){
+    var hh = $('domHand');
+    var lastTile = hh ? hh.querySelector('.dom-t:last-child') : null;
+    if(lastTile) lastTile.classList.add('deal');
+  }
+}
+
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintDomBadge(){
+  var open = $('domPanel') && $('domPanel').style.display !== 'none';
+  var show = !!(DOM && DOM.status === 'active' && me && DOM.turn === domMySlot() && !open);
+  markTurnTab('tabDom', show);
+}
+
+async function domPlay(idx){
+  if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
+  if(DOM.turn !== domMySlot()) return;
+  var hand = domMyHand();
+  var tile = hand[idx];
+  if(!tile || !domCanPlayWith(tile)) return;
+  var a = Number(tile.charAt(0)), b = Number(tile.charAt(1));
+  var chain = domChainList();
+  var patch = {};
+  var newHand = hand.slice();
+  newHand.splice(idx, 1);
+
+  if(!chain.length){
+    patch.chain = a + '-' + b;
+    patch.open_left = a;
+    patch.open_right = b;
+  } else {
+    var L = DOM.open_left, R = DOM.open_right;
+    var placed = false;
+    if(a === R || b === R){
+      var right = (a === R) ? (a + '-' + b) : (b + '-' + a);
+      chain.push(right);
+      patch.open_right = (a === R) ? b : a;
+      placed = true;
+    } else if(a === L || b === L){
+      var left = (b === L) ? (a + '-' + b) : (b + '-' + a);
+      chain.unshift(left);
+      patch.open_left = (b === L) ? a : b;
+      placed = true;
+    }
+    if(!placed) return;
+    patch.chain = chain.join(' ');
+  }
+
+  var mySlot = domMySlot();
+  patch[domHandKey()] = newHand.join(' ');
+  patch.updated_at = new Date().toISOString();
+  patch.moves = (DOM.moves || 0) + 1;
+  patch.passes = 0;
+
+  if(!newHand.length){
+    patch.status = 'win';
+    patch.winner = me;
+    if(mySlot === 1) patch.wins_p1 = (DOM.wins_p1 || 0) + 1; else patch.wins_p2 = (DOM.wins_p2 || 0) + 1;
+  } else {
+    patch.turn = mySlot === 1 ? 2 : 1;
+  }
+
+  DOM_BUSY = true;
+  Object.assign(DOM, patch);
+  renderDom({ put: true });
+  var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
+  DOM_BUSY = false;
+  if(r.error){ sayError('مش قدرت ألعب البلاطة — جرّب تاني', r.error); await domLoad(); }
+}
+
+async function domDraw(){
+  if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
+  if(DOM.turn !== domMySlot()) return;
+  var stock = domSet(DOM.stock);
+  if(!stock.length) return;
+  var tile = stock.shift();
+  var hand = domMyHand().concat([tile]);
+  var patch = { stock: stock.join(' '), updated_at: new Date().toISOString() };
+  patch[domHandKey()] = hand.join(' ');
+  DOM_BUSY = true;
+  Object.assign(DOM, patch);
+  renderDom({ draw: true });
+  var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
+  DOM_BUSY = false;
+  if(r.error){ sayError('مش قدرت أسحب — جرّب تاني', r.error); await domLoad(); }
+}
+
+async function domPass(){
+  if(!DOM || DOM.status !== 'active' || DOM_BUSY || !me) return;
+  if(DOM.turn !== domMySlot()) return;
+  if(domSet(DOM.stock).length) return;
+  var mySlot = domMySlot();
+  var passes = (DOM.passes || 0) + 1;
+  var patch = { turn: mySlot === 1 ? 2 : 1, passes: passes, updated_at: new Date().toISOString() };
+  if(passes >= 2){
+    var mine = domHandPips(domMyHand());
+    var theirs = domHandPips(domOtherHand());
+    patch.status = 'win';
+    patch.winner = (mine <= theirs) ? me : (mySlot === 1 ? DOM.p2 : DOM.p1);
+    if(patch.winner === DOM.p1) patch.wins_p1 = (DOM.wins_p1 || 0) + 1; else patch.wins_p2 = (DOM.wins_p2 || 0) + 1;
+  }
+  DOM_BUSY = true;
+  Object.assign(DOM, patch);
+  renderDom();
+  var r = await sb.from('dom_games').update(patch).eq('id', DOM.id);
+  DOM_BUSY = false;
+  if(r.error){ sayError('مش قدرت أدوّر — جرّب تاني', r.error); await domLoad(); }
+}
+
+async function domLoad(){
+  var r = await sb.from('dom_games').select('*').order('updated_at', { ascending:false }).limit(1);
+  if(r.error){ $('domTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await domNewGame(); return; }
+  DOM = rows[0];
+  renderDom();
+}
+
+async function domNewGame(){
+  var set = domShuffle(domFullSet());
+  var h1 = set.slice(0, 7), h2 = set.slice(7, 14), stock = set.slice(14);
+  var row = {
+    p1: ME_ID, p2: HER_ID,
+    hand1: h1.join(' '), hand2: h2.join(' '), stock: stock.join(' '),
+    chain: '', open_left: -1, open_right: -1,
+    turn: 1, status: 'active', winner: null, moves: 0, passes: 0
+  };
+  if(DOM){
+    row.wins_p1 = DOM.wins_p1 || 0;
+    row.wins_p2 = DOM.wins_p2 || 0;
+    var u = await sb.from('dom_games').update(row).eq('id', DOM.id);
+    if(!u.error){ DOM = Object.assign({}, DOM, row); renderDom({deal:true}); return; }
+  }
+  var r = await sb.from('dom_games').insert(row).select().maybeSingle();
+  if(r.error){ $('domTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  DOM = r.data;
+  renderDom({deal:true});
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-dom]') : null;
+  if(c){ domPlay(Number(c.getAttribute('data-dom'))); }
+});
+
+$('tabDom').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabDom').classList.add('on');
+  $('domPanel').style.display = 'block';
+  if(!DOM){ domLoad(); } else { renderDom(); }
+  paintDomBadge();
+});
+$('domNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة دومنة جديدة؟', function(){ domNewGame(); }, 'ابدأ');
+});
+$('domDraw').addEventListener('click', domDraw);
+$('domPass').addEventListener('click', domPass);
+$('domEye').addEventListener('click', function(){
+  try{ localStorage.setItem('m_dom_open', domOpenMode() ? '0' : '1'); }catch(e){}
+  renderDom();
+});
+
+/* ---------- الطاولة (باكجامون) ---------- */
+var BG = null, BG_BUSY = false, BG_SEL = -1;
+
+function bgList(s){ return (s || '').trim() ? s.trim().split(/\s+/) : []; }
+function bgPts(){
+  var a = bgList(BG && BG.pts || ''), out = [];
+  for(var i = 0; i < 24; i++) out.push(Number(a[i] || 0));
+  return out;
+}
+function bgMoves(){ return bgList(BG.moves).map(Number); }
+function bgMySlot(){ return me === BG.p1 ? 1 : 2; }
+function bgOtherSlot(s){ return s === 1 ? 2 : 1; }
+function bgNameOfSlot(s){ return nameOf(s === 1 ? BG.p1 : BG.p2); }
+function bgBar(p){ return p === 1 ? (BG.bar1 || 0) : (BG.bar2 || 0); }
+function bgOff(p){ return p === 1 ? (BG.off1 || 0) : (BG.off2 || 0); }
+function bgStartPts(){
+  var pts = [];
+  for(var i = 0; i < 24; i++) pts.push(0);
+  pts[23] = 2; pts[12] = 5; pts[7] = 3; pts[5] = 5;
+  pts[0] = -2; pts[11] = -5; pts[16] = -3; pts[18] = -5;
+  return pts;
+}
+function bgAllHome(p, pts){
+  pts = pts || bgPts();
+  if(bgBar(p) > 0) return false;
+  for(var i = 1; i <= 24; i++){
+    var v = pts[i - 1];
+    if(p === 1){ if(v > 0 && i > 6) return false; }
+    else if(v < 0 && i < 19) return false;
+  }
+  return true;
+}
+function bgDest(p, f, die, pts){
+  pts = pts || bgPts();
+  var s = p === 1 ? 1 : -1;
+  if(f === 0){
+    var e = p === 1 ? 25 - die : die;
+    if(e < 1 || e > 24) return null;
+    if(pts[e - 1] * s < -1) return null;
+    return e;
+  }
+  if(pts[f - 1] * s <= 0) return null;
+  var dir = p === 1 ? -1 : 1;
+  var to = f + dir * die;
+  if(to >= 1 && to <= 24){
+    if(pts[to - 1] * s < -1) return null;
+    return to;
+  }
+  if(!bgAllHome(p, pts)) return null;
+  if(p === 1){
+    if(f === die) return 'off';
+    if(f < die){
+      for(var i = 1; i < f; i++) if(pts[i - 1] > 0) return null;
+      return 'off';
+    }
+    return null;
+  }
+  var need = 25 - f;
+  if(need === die) return 'off';
+  if(need < die){
+    for(var j = f + 1; j <= 24; j++) if(pts[j - 1] < 0) return null;
+    return 'off';
+  }
+  return null;
+}
+function bgSources(p, pts){
+  if(bgBar(p) > 0) return [0];
+  var out = [];
+  for(var i = 1; i <= 24; i++){
+    var v = pts[i - 1];
+    if(p === 1 ? v > 0 : v < 0) out.push(i);
+  }
+  return out;
+}
+function bgLegal(p, moves, pts){
+  pts = pts || bgPts();
+  var out = [], src = bgSources(p, pts);
+  for(var k = 0; k < src.length; k++)
+    for(var m = 0; m < moves.length; m++){
+      var t = bgDest(p, src[k], moves[m], pts);
+      if(t !== null) out.push({ f: src[k], die: moves[m], t: t });
+    }
+  return out;
+}
+function bgTargets(){
+  if(!BG || BG_SEL === -1 || BG.status !== 'active') return [];
+  if(BG.turn !== bgMySlot()) return [];
+  var moves = bgMoves(), out = [];
+  for(var i = 0; i < moves.length; i++){
+    var t = bgDest(bgMySlot(), BG_SEL, moves[i]);
+    if(t !== null && out.indexOf(t) < 0) out.push(t);
+  }
+  return out;
+}
+function bgDieFor(target){
+  var moves = bgMoves(), p = bgMySlot(), best = null;
+  for(var i = 0; i < moves.length; i++){
+    var t = bgDest(p, BG_SEL, moves[i]);
+    if(t === null) continue;
+    if(target === 'off'){
+      if(t === 'off' && (best === null || moves[i] < best)) best = moves[i];
+    } else if(t === target) return moves[i];
+  }
+  return best;
+}
+function bgDieHtml(n){ return '<span class="bg-die">' + domPips(n) + '</span>'; }
+
+function bgPointHtml(p, row, col){
+  var pts = bgPts(), v = pts[p - 1], n = Math.abs(v), owner = v > 0 ? 1 : 2;
+  var top = row === 1;
+  var alt = ((p + row) % 2) ? 'alt' : '';
+  var cls = 'bg-pt ' + (top ? 'top' : 'bot') + ' ' + alt;
+  if(BG_SEL === p) cls += ' sel';
+  if(bgTargets().indexOf(p) >= 0) cls += ' tgt';
+  var html = '<button class="' + cls + '" type="button" data-bg="p' + p + '" style="grid-area:' + row + ' / ' + col + ' / ' + (row + 1) + ' / ' + (col + 1) + '"><span class="tri"></span>';
+  var step = n <= 5 ? 21 : Math.max(9, Math.floor((150 - 21) / (n - 1)));
+  for(var k = 0; k < n; k++){
+    var m = k ? -(21 - step) : 0;
+    html += '<i class="ck ' + (owner === 1 ? 'a' : 'b') + '" style="margin-' + (top ? 'top' : 'bottom') + ':' + m + 'px"></i>';
+  }
+  if(n >= 6) html += '<span class="cnt">' + arNum(n) + '</span>';
+  return html + '</button>';
+}
+function bgBarHtml(p, row){
+  var n = bgBar(p), top = row === 1, cls = 'bg-bar' + (top ? '' : ' botbar');
+  if(BG_SEL === 0 && bgMySlot() === p) cls += ' sel';
+  var html = '<div class="' + cls + '" data-bg="bar" style="grid-area:' + row + ' / 8 / ' + (row + 1) + ' / 9">';
+  for(var k = 0; k < n; k++) html += '<i class="ck ' + (p === 1 ? 'a' : 'b') + '"></i>';
+  if(n >= 4) html += '<span class="cnt" style="position:static;transform:none;margin-top:2px">' + arNum(n) + '</span>';
+  return html + '</div>';
+}
+
+function renderBg(){
+  if(!BG) return;
+  var mySlot = bgMySlot(), active = BG.status === 'active';
+  var myTurn = active && BG.turn === mySlot && !BG_BUSY;
+
+  $('bgNameP1').textContent = bgNameOfSlot(1);
+  $('bgNameP2').textContent = bgNameOfSlot(2);
+  $('bgScoreP1').textContent = arNum(BG.wins_p1 || 0);
+  $('bgScoreP2').textContent = arNum(BG.wins_p2 || 0);
+
+  var board = $('bgBoard');
+  board.className = 'bg-board' + (mySlot === 2 ? ' flip' : '');
+
+  var tg = bgTargets();
+  var html = '';
+  html += '<div class="bg-tray left' + (tg.indexOf('off') >= 0 && mySlot === 2 ? ' tgt' : '') + '" data-bg="off" style="grid-area:1 / 1 / 3 / 2"><b>' + arNum(bgOff(2)) + '</b></div>';
+  html += '<div class="bg-tray right' + (tg.indexOf('off') >= 0 && mySlot === 1 ? ' tgt' : '') + '" data-bg="off" style="grid-area:1 / 15 / 3 / 16"><b>' + arNum(bgOff(1)) + '</b></div>';
+  var topOrder = [[24,2],[23,3],[22,4],[21,5],[20,6],[19,7],[18,9],[17,10],[16,11],[15,12],[14,13],[13,14]];
+  var botOrder = [[12,2],[11,3],[10,4],[9,5],[8,6],[7,7],[6,9],[5,10],[4,11],[3,12],[2,13],[1,14]];
+  for(var i = 0; i < 12; i++) html += bgPointHtml(topOrder[i][0], 1, topOrder[i][1]);
+  for(var j = 0; j < 12; j++) html += bgPointHtml(botOrder[j][0], 2, botOrder[j][1]);
+  html += bgBarHtml(2, 1);
+  html += bgBarHtml(1, 2);
+  board.innerHTML = html;
+
+  var moves = bgMoves();
+  $('bgRollChips').innerHTML = moves.length ? moves.map(bgDieHtml).join('') : '';
+
+  var line, cls2 = 'bg-turn';
+  if(BG.status === 'win'){
+    line = (BG.winner === me) ? 'كسبت! 🎉' : (nameOf(BG.winner) + ' كسب');
+    if(BG.winner === me) cls2 += ' you';
+  } else if(BG.turn === mySlot){
+    line = moves.length ? 'دورك — العب' : 'دورك — ارمي الزهر';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + bgNameOfSlot(BG.turn);
+  }
+  $('bgTurn').textContent = line;
+  $('bgTurn').className = cls2;
+
+  var noMove = myTurn && moves.length > 0 && !bgLegal(mySlot, moves).length;
+  $('bgRoll').hidden = !(myTurn && !moves.length);
+  $('bgPass').hidden = !noMove;
+  $('bgNew').hidden = active;
+  $('bgOver').hidden = active;
+  $('bgOver').textContent = active ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintBgBadge();
+}
+
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintBgBadge(){
+  if(!BG) return;
+  var open = $('bgPanel') && $('bgPanel').style.display !== 'none';
+  var show = !!(BG.status === 'active' && me && BG.turn === bgMySlot() && !open);
+  markTurnTab('tabBg', show);
+}
+
+async function bgRoll(){
+  if(!BG || BG.status !== 'active' || BG_BUSY || !me) return;
+  var p = bgMySlot();
+  if(BG.turn !== p || bgMoves().length) return;
+  var d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6);
+  var mv = (d1 === d2) ? [d1, d1, d1, d1] : [d1, d2];
+  var patch = { dice: d1 + ' ' + d2, moves: mv.join(' '), updated_at: new Date().toISOString() };
+  BG_SEL = -1;
+  BG_BUSY = true;
+  Object.assign(BG, patch);
+  renderBg();
+  var r = await sb.from('bg_games').update(patch).eq('id', BG.id);
+  BG_BUSY = false;
+  if(r.error){ sayError('مش قدرت أرمي الزهر — جرّب تاني', r.error); await bgLoad(); }
+}
+
+async function bgPass(){
+  if(!BG || BG.status !== 'active' || BG_BUSY || !me) return;
+  var p = bgMySlot();
+  if(BG.turn !== p) return;
+  if(!bgMoves().length) return;
+  if(bgLegal(p, bgMoves()).length) return;
+  var patch = { dice: '', moves: '', turn: bgOtherSlot(p), updated_at: new Date().toISOString() };
+  BG_SEL = -1;
+  BG_BUSY = true;
+  Object.assign(BG, patch);
+  renderBg();
+  var r = await sb.from('bg_games').update(patch).eq('id', BG.id);
+  BG_BUSY = false;
+  if(r.error){ sayError('مش قدرت أعدّي — جرّب تاني', r.error); await bgLoad(); }
+}
+
+async function bgPlay(f, die, t){
+  var p = bgMySlot();
+  var pts = bgPts(), s = p === 1 ? 1 : -1, patch = {};
+  if(f === 0){
+    if(p === 1) patch.bar1 = (BG.bar1 || 0) - 1; else patch.bar2 = (BG.bar2 || 0) - 1;
+  } else {
+    pts[f - 1] -= s;
+  }
+  if(t === 'off'){
+    if(p === 1) patch.off1 = (BG.off1 || 0) + 1; else patch.off2 = (BG.off2 || 0) + 1;
+  } else {
+    if(pts[t - 1] * s === -1){
+      if(p === 1) patch.bar2 = (BG.bar2 || 0) + 1; else patch.bar1 = (BG.bar1 || 0) + 1;
+      pts[t - 1] = 0;
+    }
+    pts[t - 1] += s;
+  }
+  patch.pts = pts.join(' ');
+  var moves = bgMoves(), idx = moves.indexOf(die);
+  if(idx >= 0) moves.splice(idx, 1);
+  patch.moves = moves.join(' ');
+  patch.updated_at = new Date().toISOString();
+
+  var offCount = p === 1 ? (patch.off1 !== undefined ? patch.off1 : (BG.off1 || 0)) : (patch.off2 !== undefined ? patch.off2 : (BG.off2 || 0));
+  if(offCount >= 15){
+    patch.status = 'win';
+    patch.winner = me;
+    if(p === 1) patch.wins_p1 = (BG.wins_p1 || 0) + 1; else patch.wins_p2 = (BG.wins_p2 || 0) + 1;
+  } else if(!moves.length){
+    patch.turn = bgOtherSlot(p);
+  }
+
+  BG_SEL = -1;
+  BG_BUSY = true;
+  Object.assign(BG, patch);
+  renderBg();
+  var r = await sb.from('bg_games').update(patch).eq('id', BG.id);
+  BG_BUSY = false;
+  if(r.error){ sayError('مش قدرت ألعب — جرّب تاني', r.error); await bgLoad(); }
+}
+
+function bgTap(kind, val){
+  if(!BG || BG.status !== 'active' || BG_BUSY || !me) return;
+  var mySlot = bgMySlot();
+  if(BG.turn !== mySlot) return;
+  if(!bgMoves().length) return;
+  if(kind === 'off'){
+    if(BG_SEL === -1) return;
+    var d = bgDieFor('off');
+    if(d) bgPlay(BG_SEL, d, 'off');
+    return;
+  }
+  if(kind === 'bar'){
+    if(bgBar(mySlot) > 0){ BG_SEL = (BG_SEL === 0 ? -1 : 0); renderBg(); }
+    return;
+  }
+  var pts = bgPts(), v = pts[val - 1];
+  var mine = mySlot === 1 ? v > 0 : v < 0;
+  if(BG_SEL !== -1 && BG_SEL !== val){
+    var d2 = bgDieFor(val);
+    if(d2 !== null){ bgPlay(BG_SEL, d2, val); return; }
+  }
+  if(mine && bgBar(mySlot) === 0){ BG_SEL = (BG_SEL === val ? -1 : val); }
+  else { BG_SEL = -1; }
+  renderBg();
+}
+
+async function bgLoad(){
+  var r = await sb.from('bg_games').select('*').order('updated_at', { ascending: false }).limit(1);
+  if(r.error){ $('bgTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await bgNewGame(); return; }
+  BG = rows[0];
+  BG_SEL = -1;
+  renderBg();
+}
+
+async function bgNewGame(){
+  var row = {
+    p1: ME_ID, p2: HER_ID, pts: bgStartPts().join(' '),
+    bar1: 0, bar2: 0, off1: 0, off2: 0,
+    dice: '', moves: '', turn: 1, status: 'active', winner: null
+  };
+  if(BG){
+    row.wins_p1 = BG.wins_p1 || 0;
+    row.wins_p2 = BG.wins_p2 || 0;
+    var u = await sb.from('bg_games').update(row).eq('id', BG.id);
+    if(!u.error){ BG = Object.assign({}, BG, row); BG_SEL = -1; renderBg(); return; }
+  }
+  var r = await sb.from('bg_games').insert(row).select().maybeSingle();
+  if(r.error){ $('bgTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  BG = r.data;
+  BG_SEL = -1;
+  renderBg();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-bg]') : null;
+  if(!c) return;
+  var v = c.getAttribute('data-bg');
+  if(v === 'bar') bgTap('bar');
+  else if(v === 'off') bgTap('off');
+  else bgTap('point', Number(v.slice(1)));
+});
+
+$('tabBg').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabBg').classList.add('on');
+  $('bgPanel').style.display = 'block';
+  if(!BG){ bgLoad(); } else { renderBg(); }
+  paintBgBadge();
+});
+$('bgNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة طاولة جديدة؟', function(){ bgNewGame(); }, 'ابدأ');
+});
+$('bgRoll').addEventListener('click', bgRoll);
+$('bgPass').addEventListener('click', bgPass);
+
+/* ---------- أوتيلو ---------- */
+var OT = null, OT_BUSY = false;
+var OT_DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+
+function otCells(){ return (OT && OT.board || '').split(''); }
+function otOpp(p){ return p === 'b' ? 'w' : 'b'; }
+function otMySlot(){ return me === OT.p1 ? 1 : 2; }
+function otMyColor(){ return otMySlot() === 1 ? 'b' : 'w'; }
+function otColorOfSlot(s){ return s === 1 ? 'b' : 'w'; }
+function otNameOfSlot(s){ return nameOf(s === 1 ? OT.p1 : OT.p2); }
+function otStartBoard(){
+  var b = [];
+  for(var i = 0; i < 64; i++) b.push('.');
+  b[27] = 'w'; b[28] = 'b'; b[35] = 'b'; b[36] = 'w';
+  return b;
+}
+function otFlips(b, i, p){
+  if(b[i] !== '.') return [];
+  var r = Math.floor(i / 8), c = i % 8, out = [];
+  for(var d = 0; d < 8; d++){
+    var dr = OT_DIRS[d][0], dc = OT_DIRS[d][1];
+    var rr = r + dr, cc = c + dc, line = [];
+    while(rr >= 0 && rr < 8 && cc >= 0 && cc < 8){
+      var v = b[rr * 8 + cc];
+      if(v === otOpp(p)){ line.push(rr * 8 + cc); rr += dr; cc += dc; continue; }
+      if(v === p && line.length) out = out.concat(line);
+      break;
+    }
+  }
+  return out;
+}
+function otLegal(b, p){
+  var out = [];
+  for(var i = 0; i < 64; i++) if(otFlips(b, i, p).length) out.push(i);
+  return out;
+}
+function otCount(b, p){
+  var n = 0;
+  for(var i = 0; i < 64; i++) if(b[i] === p) n++;
+  return n;
+}
+
+function renderOt(){
+  if(!OT) return;
+  var mySlot = otMySlot(), myColor = otMyColor();
+  var active = OT.status === 'active';
+  var myTurn = active && OT.turn === myColor && !OT_BUSY;
+  var b = otCells();
+  var legal = myTurn ? otLegal(b, myColor) : [];
+
+  $('otNameP1').textContent = otNameOfSlot(1);
+  $('otNameP2').textContent = otNameOfSlot(2);
+  $('otScoreP1').textContent = arNum(otCount(b, 'b'));
+  $('otScoreP2').textContent = arNum(otCount(b, 'w'));
+
+  var html = '';
+  for(var i = 0; i < 64; i++){
+    var cls = 'ot-sq';
+    if(OT.last === i) cls += ' last';
+    html += '<button class="' + cls + '" type="button" data-ot="' + i + '">';
+    if(b[i] === 'b') html += '<i class="ot-disc b"></i>';
+    else if(b[i] === 'w') html += '<i class="ot-disc w"></i>';
+    else if(legal.indexOf(i) >= 0) html += '<i class="hint"></i>';
+    html += '</button>';
+  }
+  $('otBoard').innerHTML = html;
+
+  var line, cls2 = 'ot-turn';
+  if(OT.status === 'done'){
+    var cb = otCount(b, 'b'), cw = otCount(b, 'w');
+    if(cb === cw) line = 'تعادل ' + arNum(cb) + ' - ' + arNum(cw);
+    else {
+      var winnerColor = cb > cw ? 'b' : 'w';
+      line = (winnerColor === myColor) ? 'كسبت! 🎉 ' + arNum(Math.max(cb, cw)) + ' - ' + arNum(Math.min(cb, cw)) : otNameOfSlot(winnerColor === 'b' ? 1 : 2) + ' كسب ' + arNum(Math.max(cb, cw)) + ' - ' + arNum(Math.min(cb, cw));
+      if(winnerColor === myColor) cls2 += ' you';
+    }
+  } else if(OT.turn === myColor){
+    line = 'دورك — حط قرص';
+    cls2 += ' you';
+  } else {
+    line = 'دور ' + otNameOfSlot(OT.turn === 'b' ? 1 : 2);
+  }
+  $('otTurn').textContent = line;
+  $('otTurn').className = cls2;
+
+  $('otNew').hidden = active;
+  $('otOver').hidden = active;
+  $('otOver').textContent = active ? '' : 'اضغط على لعبة جديدة تلعب تاني';
+  paintOtBadge();
+}
+
+function markTurnTab(tabId, show){
+  var t = $(tabId);
+  if(!t) return;
+  if(show) t.classList.add('turn-dot'); else t.classList.remove('turn-dot');
+}
+function paintOtBadge(){
+  if(!OT) return;
+  var open = $('otPanel') && $('otPanel').style.display !== 'none';
+  var show = !!(OT.status === 'active' && me && OT.turn === otMyColor() && !open);
+  markTurnTab('tabOt', show);
+}
+
+async function otPlay(i){
+  if(!OT || OT.status !== 'active' || OT_BUSY || !me) return;
+  var p = otMyColor();
+  if(OT.turn !== p) return;
+  var b = otCells();
+  var flips = otFlips(b, i, p);
+  if(!flips.length) return;
+  b[i] = p;
+  for(var k = 0; k < flips.length; k++) b[flips[k]] = p;
+  var next = otOpp(p);
+  var patch = { board: b.join(''), last: i, updated_at: new Date().toISOString() };
+  if(!otLegal(b, next).length){
+    if(!otLegal(b, p).length){
+      patch.status = 'done';
+      patch.turn = next;
+      var cb = otCount(b, 'b'), cw = otCount(b, 'w');
+      if(cb > cw){ patch.winner = OT.p1; patch.wins_p1 = (OT.wins_p1 || 0) + 1; }
+      else if(cw > cb){ patch.winner = OT.p2; patch.wins_p2 = (OT.wins_p2 || 0) + 1; }
+      else patch.winner = null;
+    } else {
+      patch.turn = p;
+    }
+  } else {
+    patch.turn = next;
+  }
+  OT_BUSY = true;
+  Object.assign(OT, patch);
+  renderOt();
+  var r = await sb.from('ot_games').update(patch).eq('id', OT.id);
+  OT_BUSY = false;
+  if(r.error){ sayError('مش قدرت ألعب — جرّب تاني', r.error); await otLoad(); }
+}
+
+async function otLoad(){
+  var r = await sb.from('ot_games').select('*').order('updated_at', { ascending: false }).limit(1);
+  if(r.error){ $('otTurn').textContent = 'مش قادر أجيب اللعبة: ' + r.error.message; return; }
+  var rows = r.data || [];
+  if(!rows.length){ await otNewGame(); return; }
+  OT = rows[0];
+  renderOt();
+}
+
+async function otNewGame(){
+  var row = {
+    p1: ME_ID, p2: HER_ID, board: otStartBoard().join(''),
+    turn: 'b', status: 'active', winner: null, last: -1
+  };
+  if(OT){
+    row.wins_p1 = OT.wins_p1 || 0;
+    row.wins_p2 = OT.wins_p2 || 0;
+    var u = await sb.from('ot_games').update(row).eq('id', OT.id);
+    if(!u.error){ OT = Object.assign({}, OT, row); renderOt(); return; }
+  }
+  var r = await sb.from('ot_games').insert(row).select().maybeSingle();
+  if(r.error){ $('otTurn').textContent = 'مش قدرت أبدأ: ' + r.error.message; return; }
+  OT = r.data;
+  renderOt();
+}
+
+document.addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('[data-ot]') : null;
+  if(c) otPlay(Number(c.getAttribute('data-ot')));
+});
+
+$('tabOt').addEventListener('click', function(){
+  chatOpen = false;
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('on'); });
+  $('tabOt').classList.add('on');
+  $('otPanel').style.display = 'block';
+  if(!OT){ otLoad(); } else { renderOt(); }
+  paintOtBadge();
+});
+$('otNew').addEventListener('click', function(){
+  askConfirm('نبدأ لعبة أوتيلو جديدة؟', function(){ otNewGame(); }, 'ابدأ');
+});
+
+
+
+
+
+/* ---------- إيموجي الواتس (صور) ---------- */
+var EMOJI_MAP = {"😀": "1f600", "😃": "1f603", "😄": "1f604", "😁": "1f601", "😆": "1f606", "😅": "1f605", "😂": "1f602", "🤣": "1f923", "😊": "1f60a", "😇": "1f607", "🙂": "1f642", "🙃": "1f643", "😉": "1f609", "😌": "1f60c", "😍": "1f60d", "🥰": "1f970", "😘": "1f618", "😗": "1f617", "😙": "1f619", "😚": "1f61a", "😋": "1f60b", "😛": "1f61b", "😝": "1f61d", "😜": "1f61c", "🤪": "1f92a", "🤨": "1f928", "🧐": "1f9d0", "🤓": "1f913", "😎": "1f60e", "🥳": "1f973", "😏": "1f60f", "😒": "1f612", "😞": "1f61e", "😔": "1f614", "😟": "1f61f", "😕": "1f615", "🙁": "1f641", "☹️": "2639-fe0f", "😣": "1f623", "😖": "1f616", "😫": "1f62b", "😩": "1f629", "🥺": "1f97a", "😢": "1f622", "😭": "1f62d", "😤": "1f624", "😠": "1f620", "😡": "1f621", "🤬": "1f92c", "🤯": "1f92f", "😳": "1f633", "🥵": "1f975", "🥶": "1f976", "😱": "1f631", "😨": "1f628", "😰": "1f630", "😥": "1f625", "😓": "1f613", "🤗": "1f917", "🤔": "1f914", "🤭": "1f92d", "🤫": "1f92b", "🤥": "1f925", "😶": "1f636", "😐": "1f610", "😑": "1f611", "😬": "1f62c", "🙄": "1f644", "😯": "1f62f", "😦": "1f626", "😧": "1f627", "😮": "1f62e", "😲": "1f632", "🥱": "1f971", "😴": "1f634", "🤤": "1f924", "😪": "1f62a", "😵": "1f635", "🤐": "1f910", "🥴": "1f974", "🤢": "1f922", "🤮": "1f92e", "🤧": "1f927", "😷": "1f637", "🤒": "1f912", "🤕": "1f915", "🤑": "1f911", "🤠": "1f920", "😈": "1f608", "👿": "1f47f", "🤡": "1f921", "💩": "1f4a9", "👻": "1f47b", "💀": "1f480", "👽": "1f47d", "👾": "1f47e", "🤖": "1f916", "🎃": "1f383", "😺": "1f63a", "😸": "1f638", "😹": "1f639", "😻": "1f63b", "😼": "1f63c", "😽": "1f63d", "🙀": "1f640", "😿": "1f63f", "😾": "1f63e", "👋": "1f44b", "🤚": "1f91a", "🖐": "1f590", "✋": "270b", "🖖": "1f596", "👌": "1f44c", "🤏": "1f90f", "✌️": "270c-fe0f", "🤞": "1f91e", "🤟": "1f91f", "🤘": "1f918", "🤙": "1f919", "👈": "1f448", "👉": "1f449", "👆": "1f446", "👇": "1f447", "☝️": "261d-fe0f", "👍": "1f44d", "👎": "1f44e", "✊": "270a", "👊": "1f44a", "🤛": "1f91b", "🤜": "1f91c", "👏": "1f44f", "🙌": "1f64c", "👐": "1f450", "🤲": "1f932", "🤝": "1f91d", "🙏": "1f64f", "✍️": "270d-fe0f", "💅": "1f485", "🤳": "1f933", "💪": "1f4aa", "👂": "1f442", "👃": "1f443", "🧠": "1f9e0", "🦷": "1f9b7", "👀": "1f440", "👅": "1f445", "👄": "1f444", "👶": "1f476", "🧒": "1f9d2", "👦": "1f466", "👧": "1f467", "🧑": "1f9d1", "👨": "1f468", "🧔": "1f9d4", "👩": "1f469", "🧓": "1f9d3", "👴": "1f474", "👵": "1f475", "🙍": "1f64d", "🙎": "1f64e", "🙅": "1f645", "🙆": "1f646", "💁": "1f481", "🙋": "1f64b", "🙇": "1f647", "🤦": "1f926", "🤷": "1f937", "👮": "1f46e", "🕵": "1f575", "💂": "1f482", "👷": "1f477", "🤴": "1f934", "👸": "1f478", "👳": "1f473", "👲": "1f472", "🧕": "1f9d5", "🤵": "1f935", "👰": "1f470", "🤰": "1f930", "🤱": "1f931", "👼": "1f47c", "🎅": "1f385", "🤶": "1f936", "🦸": "1f9b8", "🦹": "1f9b9", "🧙": "1f9d9", "🧚": "1f9da", "🧛": "1f9db", "🧜": "1f9dc", "🧝": "1f9dd", "💆": "1f486", "💇": "1f487", "🚶": "1f6b6", "🧍": "1f9cd", "🧎": "1f9ce", "🏃": "1f3c3", "💃": "1f483", "🕺": "1f57a", "👯": "1f46f", "🧖": "1f9d6", "🧗": "1f9d7", "🤺": "1f93a", "🏇": "1f3c7", "🏂": "1f3c2", "🏌": "1f3cc", "🏄": "1f3c4", "🚣": "1f6a3", "🏊": "1f3ca", "⛹": "26f9", "🏋": "1f3cb", "🚴": "1f6b4", "🚵": "1f6b5", "🤸": "1f938", "🤼": "1f93c", "🤽": "1f93d", "🤾": "1f93e", "🤹": "1f939", "🧘": "1f9d8", "🛀": "1f6c0", "🛌": "1f6cc", "👭": "1f46d", "👫": "1f46b", "👬": "1f46c", "💏": "1f48f", "💑": "1f491", "👪": "1f46a", "❤️": "2764-fe0f", "🧡": "1f9e1", "💛": "1f49b", "💚": "1f49a", "💙": "1f499", "💜": "1f49c", "🖤": "1f5a4", "🤍": "1f90d", "🤎": "1f90e", "💔": "1f494", "❣️": "2763-fe0f", "💕": "1f495", "💞": "1f49e", "💓": "1f493", "💗": "1f497", "💖": "1f496", "💘": "1f498", "💝": "1f49d", "💟": "1f49f", "💌": "1f48c", "💋": "1f48b", "🌹": "1f339", "💐": "1f490", "🐶": "1f436", "🐱": "1f431", "🐭": "1f42d", "🐹": "1f439", "🐰": "1f430", "🦊": "1f98a", "🐻": "1f43b", "🐼": "1f43c", "🐨": "1f428", "🐯": "1f42f", "🦁": "1f981", "🐮": "1f42e", "🐷": "1f437", "🐸": "1f438", "🐵": "1f435", "🙈": "1f648", "🙉": "1f649", "🙊": "1f64a", "🐒": "1f412", "🐔": "1f414", "🐧": "1f427", "🐦": "1f426", "🐤": "1f424", "🐣": "1f423", "🐥": "1f425", "🦆": "1f986", "🦅": "1f985", "🦉": "1f989", "🦇": "1f987", "🐺": "1f43a", "🐗": "1f417", "🐴": "1f434", "🦄": "1f984", "🐝": "1f41d", "🐛": "1f41b", "🦋": "1f98b", "🐌": "1f40c", "🐞": "1f41e", "🐜": "1f41c", "🦟": "1f99f", "🕷": "1f577", "🕸": "1f578", "🦂": "1f982", "🐢": "1f422", "🐍": "1f40d", "🦎": "1f98e", "🦖": "1f996", "🦕": "1f995", "🐙": "1f419", "🦑": "1f991", "🦐": "1f990", "🦞": "1f99e", "🦀": "1f980", "🐡": "1f421", "🐠": "1f420", "🐟": "1f41f", "🐬": "1f42c", "🐳": "1f433", "🐋": "1f40b", "🦈": "1f988", "🐊": "1f40a", "🐅": "1f405", "🐆": "1f406", "🦓": "1f993", "🦍": "1f98d", "🐘": "1f418", "🦛": "1f99b", "🦏": "1f98f", "🐪": "1f42a", "🐫": "1f42b", "🦒": "1f992", "🦘": "1f998", "🐃": "1f403", "🐂": "1f402", "🐄": "1f404", "🐎": "1f40e", "🐖": "1f416", "🐏": "1f40f", "🐑": "1f411", "🦙": "1f999", "🐐": "1f410", "🦌": "1f98c", "🐕": "1f415", "🐩": "1f429", "🐈": "1f408", "🐓": "1f413", "🦃": "1f983", "🦚": "1f99a", "🦜": "1f99c", "🦢": "1f9a2", "🦩": "1f9a9", "🕊": "1f54a", "🐇": "1f407", "🦝": "1f99d", "🦔": "1f994", "🐾": "1f43e", "🐉": "1f409", "🌵": "1f335", "🎄": "1f384", "🌲": "1f332", "🌳": "1f333", "🌴": "1f334", "🌱": "1f331", "🌿": "1f33f", "☘️": "2618-fe0f", "🍀": "1f340", "🍃": "1f343", "🍂": "1f342", "🍁": "1f341", "🍄": "1f344", "🌾": "1f33e", "🌷": "1f337", "🥀": "1f940", "🌺": "1f33a", "🌸": "1f338", "🌼": "1f33c", "🌻": "1f33b", "🌞": "1f31e", "🌝": "1f31d", "🌚": "1f31a", "🌙": "1f319", "⭐": "2b50", "🌟": "1f31f", "✨": "2728", "⚡": "26a1", "🔥": "1f525", "💥": "1f4a5", "☄️": "2604-fe0f", "🌈": "1f308", "☀️": "2600-fe0f", "🌤": "1f324", "⛅": "26c5", "☁️": "2601-fe0f", "🌧": "1f327", "⛈": "26c8", "❄️": "2744-fe0f", "☃️": "2603-fe0f", "⛄": "26c4", "💧": "1f4a7", "💦": "1f4a6", "☔": "2614", "🌊": "1f30a", "🍏": "1f34f", "🍎": "1f34e", "🍐": "1f350", "🍊": "1f34a", "🍋": "1f34b", "🍌": "1f34c", "🍉": "1f349", "🍇": "1f347", "🍓": "1f353", "🍈": "1f348", "🍒": "1f352", "🍑": "1f351", "🥭": "1f96d", "🍍": "1f34d", "🥥": "1f965", "🥝": "1f95d", "🍅": "1f345", "🍆": "1f346", "🥑": "1f951", "🥦": "1f966", "🥬": "1f96c", "🥒": "1f952", "🌶": "1f336", "🌽": "1f33d", "🥕": "1f955", "🧄": "1f9c4", "🧅": "1f9c5", "🥔": "1f954", "🍠": "1f360", "🥐": "1f950", "🥯": "1f96f", "🍞": "1f35e", "🥖": "1f956", "🥨": "1f968", "🧀": "1f9c0", "🥚": "1f95a", "🍳": "1f373", "🧈": "1f9c8", "🥞": "1f95e", "🧇": "1f9c7", "🥓": "1f953", "🥩": "1f969", "🍗": "1f357", "🍖": "1f356", "🌭": "1f32d", "🍔": "1f354", "🍟": "1f35f", "🍕": "1f355", "🥪": "1f96a", "🥙": "1f959", "🌮": "1f32e", "🌯": "1f32f", "🥗": "1f957", "🥘": "1f958", "🍝": "1f35d", "🍜": "1f35c", "🍲": "1f372", "🍛": "1f35b", "🍣": "1f363", "🍱": "1f371", "🥟": "1f95f", "🍤": "1f364", "🍙": "1f359", "🍚": "1f35a", "🍘": "1f358", "🍥": "1f365", "🥮": "1f96e", "🍢": "1f362", "🍡": "1f361", "🍧": "1f367", "🍨": "1f368", "🍦": "1f366", "🥧": "1f967", "🧁": "1f9c1", "🍰": "1f370", "🎂": "1f382", "🍮": "1f36e", "🍭": "1f36d", "🍬": "1f36c", "🍫": "1f36b", "🍿": "1f37f", "🍩": "1f369", "🍪": "1f36a", "🌰": "1f330", "🥜": "1f95c", "🍯": "1f36f", "🥛": "1f95b", "🍼": "1f37c", "☕": "2615", "🍵": "1f375", "🧃": "1f9c3", "🥤": "1f964", "🍶": "1f376", "🍺": "1f37a", "🍻": "1f37b", "🥂": "1f942", "🍷": "1f377", "🥃": "1f943", "🍸": "1f378", "🍹": "1f379", "🧉": "1f9c9", "🍾": "1f37e", "🧊": "1f9ca", "☮️": "262e-fe0f", "✝️": "271d-fe0f", "☪️": "262a-fe0f", "🕉": "1f549", "☸️": "2638-fe0f", "✡️": "2721-fe0f", "🔯": "1f52f", "🕎": "1f54e", "☯️": "262f-fe0f", "☦️": "2626-fe0f", "🛐": "1f6d0", "⛎": "26ce", "♈": "2648", "♉": "2649", "♊": "264a", "♋": "264b", "♌": "264c", "♍": "264d", "♎": "264e", "♏": "264f", "♐": "2650", "♑": "2651", "♒": "2652", "♓": "2653", "⚛️": "269b-fe0f", "☢️": "2622-fe0f", "☣️": "2623-fe0f", "❌": "274c", "⭕": "2b55", "🛑": "1f6d1", "⛔": "26d4", "📛": "1f4db", "🚫": "1f6ab", "💯": "1f4af", "💢": "1f4a2", "♨️": "2668-fe0f", "🔞": "1f51e", "📵": "1f4f5", "🚭": "1f6ad", "❗": "2757", "❕": "2755", "❓": "2753", "❔": "2754", "‼️": "203c-fe0f", "⁉️": "2049-fe0f", "⚠️": "26a0-fe0f", "♻️": "267b-fe0f", "✅": "2705", "❎": "274e", "✳️": "2733-fe0f", "❇️": "2747-fe0f", "➕": "2795", "➖": "2796", "➗": "2797", "✖️": "2716-fe0f", "♾️": "267e-fe0f", "💲": "1f4b2", "💱": "1f4b1", "™️": "2122-fe0f", "": "a9-fe0f", "": "ae-fe0f", "🔴": "1f534", "🟠": "1f7e0", "🟡": "1f7e1", "🟢": "1f7e2", "🔵": "1f535", "🟣": "1f7e3", "⚫": "26ab", "⚪": "26aa", "🟤": "1f7e4", "🔺": "1f53a", "🔻": "1f53b", "🔸": "1f538", "🔹": "1f539", "🔶": "1f536", "🔷": "1f537", "🔈": "1f508", "🔉": "1f509", "🔊": "1f50a", "🔔": "1f514", "🔕": "1f515", "📣": "1f4e3", "📢": "1f4e2", "💬": "1f4ac", "💭": "1f4ad", "♠️": "2660-fe0f", "♣️": "2663-fe0f", "♥️": "2665-fe0f", "♦️": "2666-fe0f", "🎵": "1f3b5", "🎶": "1f3b6", "🎉": "1f389", "🎊": "1f38a", "🎁": "1f381", "🏆": "1f3c6", "🥇": "1f947", "⏰": "23f0", "⌛": "231b", "🎈": "1f388", "🎀": "1f380"};
+var EMOJI_BASE = 'https://lnujoonifbclwmbozpra.supabase.co/storage/v1/object/public/emoji/';
+var EMOJI_RE = /(?:\p{RI}\p{RI}|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*)/gu;
+function emojiImgTag(ch){
+  var f = EMOJI_MAP[ch];
+  if(!f) return ch;
+  return '<img class="e" loading="lazy" decoding="async" alt="' + ch + '" src="' + EMOJI_BASE + f + '.webp" onerror="this.style.visibility=&#39;hidden&#39;">';
+}
+function emoText(t){
+  return String(t == null ? '' : t).replace(EMOJI_RE, function(m){ return emojiImgTag(m); });
+}
+function emoEsc(t){ return emoText(esc(t)); }
+
+/* ---------- لوحة الإيموجي ---------- */
+var EMOJI_DATA = {"recents": "", "smileys": "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 🤡 💩 👻 💀 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾", "hands": "👋 🤚 🖐 ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 👂 👃 🧠 🦷 👀 👅 👄 👶 🧒 👦 👧 🧑 👨 🧔 👩 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🙇 🤦 🤷 👮 🕵 💂 👷 🤴 👸 👳 👲 🧕 🤵 👰 🤰 🤱 👼 🎅 🤶 🦸 🦹 🧙 🧚 🧛 🧜 🧝 💆 💇 🚶 🧍 🧎 🏃 💃 🕺 👯 🧖 🧗 🤺 🏇 🏂 🏌 🏄 🚣 🏊 ⛹ 🏋 🚴 🚵 🤸 🤼 🤽 🤾 🤹 🧘 🛀 🛌 👭 👫 👬 💏 💑 👪", "hearts": "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 🥰 😍 😘 🌹 💐", "animals": "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🐣 🐥 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐜 🦟 🕷 🕸 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🦍 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🐈 🐓 🦃 🦚 🦜 🦢 🦩 🕊 🐇 🦝 🦔 🐾 🐉 🌵 🎄 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🍃 🍂 🍁 🍄 🌾 💐 🌷 🌹 🥀 🌺 🌸 🌼 🌻 🌞 🌝 🌚 🌙 ⭐ 🌟 ✨ ⚡ 🔥 💥 ☄️ 🌈 ☀️ 🌤 ⛅ ☁️ 🌧 ⛈ ❄️ ☃️ ⛄ 💧 💦 ☔ 🌊", "food": "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶 🌽 🥕 🧄 🧅 🥔 🍠 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🥙 🌮 🌯 🥗 🥘 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🍤 🍙 🍚 🍘 🍥 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 🍼 ☕ 🍵 🧃 🥤 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊", "symbols": "☮️ ✝️ ☪️ 🕉 ☸️ ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ ⚛️ ☢️ ☣️ ❌ ⭕ 🛑 ⛔ 📛 🚫 💯 💢 ♨️ 🔞 📵 🚭 ❗ ❕ ❓ ❔ ‼️ ⁉️ ⚠️ ♻️ ✅ ❎ ✳️ ❇️ ➕ ➖ ➗ ✖️ ♾️ 💲 💱 ™️   🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 🔺 🔻 🔸 🔹 🔶 🔷 🔈 🔉 🔊 🔔 🔕 📣 📢 💬 💭 ♠️ ♣️ ♥️ ♦️ 🎵 🎶 ⭐ 🌟 ✨ ⚡ 🔥 💥 🌈 ☀️ 🌙 ⛄ 🌊 🎉 🎊 🎁 🎂 🏆 🥇 ⏰ ⌛ 🎈 🎀"};
+var EMOJI_CATS = [["recents", "🕘", "الأخيرة"], ["smileys", "😀", "وشوش"], ["hands", "👋", "إيدين"], ["hearts", "❤️", "قلوب"], ["animals", "🐻", "حيوانات"], ["food", "🍔", "أكل"], ["symbols", "✴️", "رموز"]];
+var EMOJI_TARGET = null, EMOJI_RECENT_KEY = 'm.emoji.recent';
+
+function emojiRecents(){
+  try{ var v = JSON.parse(localStorage.getItem(EMOJI_RECENT_KEY) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; }
+}
+function emojiPushRecent(ch){
+  if(!ch) return;
+  var r = emojiRecents().filter(function(x){ return x !== ch; });
+  r.unshift(ch);
+  r = r.slice(0, 24);
+  try{ localStorage.setItem(EMOJI_RECENT_KEY, JSON.stringify(r)); }catch(e){}
+}
+function emojiGridHtml(){
+  var html = '';
+  for(var c = 0; c < EMOJI_CATS.length; c++){
+    var key = EMOJI_CATS[c][0], label = EMOJI_CATS[c][2];
+    var list = key === 'recents' ? emojiRecents() : (EMOJI_DATA[key] || '').trim().split(/\s+/);
+    html += '<div class="emoji-sec" data-cat="' + key + '"><h4>' + label + '</h4>';
+    if(!list.length) html += '<div class="emoji-empty">لسه ماستخدمتش إيموجي</div>';
+    else html += '<div class="emoji-row">' + list.map(function(e){ return '<button type="button" data-emo="' + e + '">' + emojiImgTag(e) + '</button>'; }).join('') + '</div>';
+    html += '</div>';
+  }
+  return html;
+}
+function emojiOpen(target){
+  EMOJI_TARGET = target;
+  var p = $('emojiPanel');
+  p.hidden = false;
+  $('emojiGrid').innerHTML = emojiGridHtml();
+  $('emojiGrid').scrollTop = 0;
+  emojiMarkCat('recents');
+}
+function emojiClose(){
+  var p = $('emojiPanel');
+  if(p) p.hidden = true;
+  EMOJI_TARGET = null;
+}
+function emojiMarkCat(key){
+  var btns = $('emojiCats').querySelectorAll('button');
+  for(var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-cat') === key);
+}
+function emojiInsert(ch){
+  var el = EMOJI_TARGET;
+  if(!el) return;
+  var s = (el.selectionStart === null || el.selectionStart === undefined) ? el.value.length : el.selectionStart;
+  var e2 = (el.selectionEnd === null || el.selectionEnd === undefined) ? el.value.length : el.selectionEnd;
+  el.value = el.value.slice(0, s) + ch + el.value.slice(e2);
+  var pos = s + ch.length;
+  el.focus();
+  try{ el.setSelectionRange(pos, pos); }catch(e){}
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  emojiPushRecent(ch);
+}
+
+$('emojiCats').innerHTML = EMOJI_CATS.map(function(c){
+  return '<button type="button" data-cat="' + c[0] + '" aria-label="' + c[2] + '">' + c[1] + '</button>';
+}).join('');
+
+$('emojiCats').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-cat]') : null;
+  if(!b) return;
+  var key = b.getAttribute('data-cat');
+  emojiMarkCat(key);
+  if(key === 'recents'){ $('emojiGrid').innerHTML = emojiGridHtml(); $('emojiGrid').scrollTop = 0; return; }
+  var sec = $('emojiGrid').querySelector('[data-cat="' + key + '"]');
+  if(sec) $('emojiGrid').scrollTop = sec.offsetTop - 4;
+});
+
+$('emojiGrid').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-emo]') : null;
+  if(!b) return;
+  emojiInsert(b.getAttribute('data-emo'));
+});
+
+$('chatEmoji').addEventListener('click', function(){
+  var p = $('emojiPanel');
+  if(p.hidden){ emojiOpen($('chatInput')); } else { emojiClose(); }
+});
+
+document.addEventListener('click', function(e){
+  var p = $('emojiPanel');
+  if(!p || p.hidden) return;
+  if(e.target.closest && (e.target.closest('#emojiPanel') || e.target.closest('#chatEmoji'))) return;
+  emojiClose();
+});
+
+$('chatInput').addEventListener('input', function(){
+  var v = $('chatInput').value;
+  var m = v.match(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{2B00}-\u{2BFF}]/gu);
+  if(m) emojiPushRecent(m[m.length - 1]);
+});
+
+
+/* ---------- إشعارات الموقع ---------- */
+var VAPID_PUBLIC = 'BKnHRTBO6Lcar2eJIR7uVVNyOyxAOjT9HZnRKSDeWjTSJe20eSWCN_kLJV_Jrz69u887hpbbSRk9LhOK3oySAsg';
+function urlB64ToUint8Array(base64String){
+  var padding = '='.repeat((4 - base64String.length % 4) % 4);
+  var base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  var raw = atob(base64);
+  var out = new Uint8Array(raw.length);
+  for(var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+
+
+/* ================= شاشة النشر الكاملة ================= */
+var VFILTERS = [
+  ['none','بدون',''],
+  ['warm','دافئ','saturate(1.15) sepia(.18) contrast(1.05)'],
+  ['cool','بارد','saturate(.95) hue-rotate(-8deg) brightness(1.03)'],
+  ['bw','أبيض وأسود','grayscale(1) contrast(1.08)'],
+  ['vivid','حيوي','saturate(1.45) contrast(1.12)'],
+  ['soft','هادي','saturate(.8) brightness(1.06) contrast(.95)'],
+  ['vintage','قديم','sepia(.35) contrast(1.1) saturate(.9)']
+];
+var cmpMedia = [], edItem = null;
+
+function vfilterCss(id){ for(var i=0;i<VFILTERS.length;i++){ if(VFILTERS[i][0]===id) return VFILTERS[i][2]; } return ''; }
+function imgFilterCss(it){
+  var a = it.adj || {};
+  return 'brightness(' + (a.b||1) + ') contrast(' + (a.c||1) + ') saturate(' + (a.s||1) + ') sepia(' + (a.w||0) + ')';
+}
+function parsePath(pth){
+  var s = pth || '', i = s.indexOf('#');
+  if(i < 0) return { key:s, meta:{} };
+  var meta = {};
+  s.slice(i+1).split('&').forEach(function(kv){
+    var j = kv.indexOf('='); if(j > 0) meta[decodeURIComponent(kv.slice(0,j))] = decodeURIComponent(kv.slice(j+1));
+  });
+  return { key:s.slice(0,i), meta:meta };
+}
+function isVidPath(k){ return /\.(mp4|m4v|webm|mov|3gp|mkv|ogv)$/i.test(k || ''); }
+function metaSuffix(it){
+  var q = [];
+  if(it.kind === 'video'){
+    if(it.filter && it.filter !== 'none') q.push('f=' + encodeURIComponent(it.filter));
+    if(it.trim && it.trim.s > 0.05) q.push('s=' + it.trim.s.toFixed(2));
+    if(it.trim && it.trim.e > 0.05) q.push('e=' + it.trim.e.toFixed(2));
+  } else {
+    if(it.crop && it.crop.a && it.crop.a !== 'orig') q.push('a=' + encodeURIComponent(it.crop.a));
+    var a = it.adj || {};
+    if(a.b && Math.abs(a.b-1) > 0.01) q.push('b=' + a.b.toFixed(2));
+    if(a.c && Math.abs(a.c-1) > 0.01) q.push('c=' + a.c.toFixed(2));
+    if(a.s && Math.abs(a.s-1) > 0.01) q.push('s=' + a.s.toFixed(2));
+    if(a.w && a.w > 0.01) q.push('w=' + a.w.toFixed(2));
+  }
+  return q.length ? '#' + q.join('&') : '';
+}
+function extOf(f){
+  var e = ((f && f.name || '').split('.').pop() || '').toLowerCase();
+  return /^(mp4|m4v|webm|mov|3gp|mkv|ogv)$/.test(e) ? e : 'mp4';
+}
+function putBlob(url, blob, ct, onPct){
+  return new Promise(function(res, rej){
+    var x = new XMLHttpRequest();
+    x.open('PUT', url, true);
+    try{ x.setRequestHeader('Content-Type', ct || 'application/octet-stream'); }catch(e){}
+    x.upload.onprogress = function(ev){
+      if(ev.lengthComputable && onPct) onPct(Math.round(ev.loaded / ev.total * 100));
+    };
+    x.onload = function(){ (x.status >= 200 && x.status < 300) ? res() : rej(new Error('upload ' + x.status)); };
+    x.onerror = function(){ rej(new Error('الشبكة قطعت — جرّب تاني')); };
+    x.send(blob);
+  });
+}
+function ensureUplBar(){
+  var st = $('cmpState');
+  if(!st) return null;
+  var bar = $('uplBar');
+  if(!bar){
+    bar = document.createElement('div');
+    bar.className = 'upl-bar';
+    bar.id = 'uplBar';
+    bar.innerHTML = '<i></i>';
+    st.parentNode.insertBefore(bar, st.nextSibling);
+  }
+  return bar.firstChild;
+}
+async function uploadBlob(blob, ext, ct){
+  var key = 'm/' + crypto.randomUUID() + '.' + ext;
+  var url = await signUrl('put', key);
+  var fill = ensureUplBar();
+  await putBlob(url, blob, ct, function(p){
+    var st = $('cmpState');
+    if(st) st.textContent = 'برفع… ' + arNum(p) + '٪';
+    if(fill) fill.style.width = p + '%';
+  });
+  if(fill) fill.style.width = '100%';
+  signedCache[key] = URL.createObjectURL(blob);
+  return key;
+}
+function aspectVal(a, w, h){
+  if(a === '1:1') return 1;
+  if(a === '4:5') return 4/5;
+  if(a === '16:9') return 16/9;
+  return w / h;
+}
+function cropRect(w, h, A, z, ox, oy){
+  var cw, ch;
+  if(w / h > A){ ch = h; cw = h * A; } else { cw = w; ch = w / A; }
+  z = Math.max(1, z || 1);
+  cw = cw / z; ch = ch / z;
+  var cx = (w - cw) / 2 + (ox || 0) * (w - cw) / 2;
+  var cy = (h - ch) / 2 + (oy || 0) * (h - ch) / 2;
+  cx = Math.max(0, Math.min(w - cw, cx));
+  cy = Math.max(0, Math.min(h - ch, cy));
+  return { x:cx, y:cy, w:cw, h:ch };
+}
+async function imageBlob(it){
+  var img = new Image();
+  img.src = it.url;
+  await img.decode();
+  var A = aspectVal((it.crop && it.crop.a) || 'orig', img.naturalWidth, img.naturalHeight);
+  var r = cropRect(img.naturalWidth, img.naturalHeight, A, (it.crop && it.crop.z) || 1, (it.crop && it.crop.x) || 0, (it.crop && it.crop.y) || 0);
+  var k = Math.min(1, 1600 / Math.max(r.w, r.h));
+  var c = document.createElement('canvas');
+  c.width = Math.round(r.w * k); c.height = Math.round(r.h * k);
+  var ctx = c.getContext('2d');
+  ctx.filter = imgFilterCss(it);
+  ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  return await new Promise(function(res){ c.toBlob(res, 'image/jpeg', 0.85); });
+}
+
+function openCompose(){
+  cmpMedia = []; $('cmpText').value = ''; $('cmpState').textContent = '';
+  renderCmpGrid(); paintCmpBtn();
+  $('composePanel').hidden = false;
+}
+function closeCompose(){ $('composePanel').hidden = true; }
+function paintCmpBtn(){
+  var allUploaded = cmpMedia.every(function(it){ return !!it.path; });
+  var has = $('cmpText').value.trim() || cmpMedia.length;
+  $('cmpPublish').disabled = !has || !allUploaded;
+  $('cmpUpload').disabled = !cmpMedia.some(function(it){ return !it.path; });
+}
+function renderCmpGrid(){
+  var box = $('cmpGrid');
+  box.innerHTML = cmpMedia.map(function(it, i){
+    var media;
+    if(it.kind === 'video'){
+      var f = it.filter && it.filter !== 'none' ? ' style="filter:' + vfilterCss(it.filter) + '"' : '';
+      media = '<video muted playsinline preload="metadata" src="' + esc(it.url) + '"' + f + '></video>';
+    } else {
+      media = '<img src="' + esc(it.url) + '" alt="" style="filter:' + imgFilterCss(it) + '">';
+    }
+    var tag = it.kind === 'video' ? 'فيديو' : 'صورة';
+    return '<div class="cmp-item">' + media +
+      '<span class="tag">' + tag + (it.path ? ' ✓' : '') + '</span>' +
+      '<button class="x" type="button" data-rm="' + i + '">✕</button>' +
+      '<button class="edit" type="button" data-ed="' + i + '">تعديل</button></div>';
+  }).join('');
+  paintCmpBtn();
+}
+function addCmpFiles(files, kind){
+  for(var i=0;i<files.length;i++){
+    var f = files[i];
+    if(!f) continue;
+    if(kind === 'video' && !/^video\//.test(f.type || '') && !isVidPath(f.name)) continue;
+    cmpMedia.push({ file:f, kind:kind, url:URL.createObjectURL(f), filter:'none',
+      trim:{ s:0, e:0 }, adj:{ b:1, c:1, s:1, w:0 }, crop:{ a:'orig', z:1, x:0, y:0 }, path:null });
+  }
+  renderCmpGrid();
+}
+
+/* ---------- شاشة التعديل ---------- */
+function openEditor(i){
+  edItem = cmpMedia[i];
+  if(!edItem) return;
+  $('editPanel').hidden = false;
+  $('edTitle').textContent = edItem.kind === 'video' ? 'تعديل الفيديو' : 'تعديل الصورة';
+  if(edItem.kind === 'video') buildVideoEditor(); else buildImageEditor();
+}
+function closeEditor(){ $('editPanel').hidden = true; edItem = null; renderCmpGrid(); }
+
+function buildImageEditor(){
+  var it = edItem;
+  $('edStage').innerHTML = '<div class="cropbox" id="cropBox"><img id="cropImg" src="' + esc(it.url) + '"></div>';
+  var img = $('cropImg');
+  function paint(){
+    var box = $('cropBox');
+    var A = aspectVal(it.crop.a, img.naturalWidth || 1, img.naturalHeight || 1);
+    var bw = box.clientWidth || 320;
+    var bh = bw / A;
+    if(bh > window.innerHeight * 0.42){ bh = window.innerHeight * 0.42; bw = bh * A; }
+    box.style.aspectRatio = String(A);
+    box.style.width = '100%';
+    box.style.maxHeight = '44vh';
+    var base = Math.max(bw / (img.naturalWidth || 1), bh / (img.naturalHeight || 1));
+    img.style.width = (img.naturalWidth * base) + 'px';
+    img.style.height = (img.naturalHeight * base) + 'px';
+    img.style.transform = 'translate(-50%,-50%) scale(' + it.crop.z + ') translate(' + (it.crop.x * 50 / it.crop.z) + '%,' + (it.crop.y * 50 / it.crop.z) + '%)';
+    img.style.filter = imgFilterCss(it);
+  }
+  var chips = [['orig','الأصلي'],['1:1','١:١'],['4:5','٤:٥'],['16:9','١٦:٩']]
+    .map(function(c){ return '<button type="button" data-aspect="' + c[0] + '" class="' + (it.crop.a === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('');
+  $('edControls').innerHTML =
+    '<div class="chips" id="aspChips">' + chips + '</div>' +
+    slider('z','زووم',1,3,0.05,it.crop.z) +
+    slider('x','تحريك أفقي',-1,1,0.05,it.crop.x) +
+    slider('y','تحريك رأسي',-1,1,0.05,it.crop.y) +
+    slider('b','سطوع',0.5,1.6,0.02,it.adj.b) +
+    slider('c','تباين',0.6,1.6,0.02,it.adj.c) +
+    slider('s','تشبع',0,2,0.02,it.adj.s) +
+    slider('w','دفء',0,0.6,0.02,it.adj.w);
+  $('edControls').addEventListener('input', function(e){
+    var k = e.target.getAttribute('data-k'); if(!k) return;
+    var v = parseFloat(e.target.value);
+    if(k === 'z' || k === 'x' || k === 'y') it.crop[k] = v; else it.adj[k] = v;
+    var lab = e.target.parentNode.querySelector('.val'); if(lab) lab.textContent = v.toFixed(2);
+    paint();
+  });
+  $('edControls').addEventListener('click', function(e){
+    var a = e.target.getAttribute && e.target.getAttribute('data-aspect'); if(!a) return;
+    it.crop.a = a;
+    Array.prototype.forEach.call($('edControls').querySelectorAll('[data-aspect]'), function(b){ b.className = b.getAttribute('data-aspect') === a ? 'on' : ''; });
+    paint();
+  });
+  if(img.complete) paint(); else img.onload = paint;
+  setTimeout(paint, 60);
+}
+
+function slider(k, label, min, max, step, val){
+  return '<div class="ed-row"><label>' + label + '</label><input type="range" data-k="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"><span class="val">' + Number(val).toFixed(2) + '</span></div>';
+}
+
+function buildVideoEditor(){
+  var it = edItem;
+  $('edStage').innerHTML = '<video id="edVid" controls playsinline preload="metadata" src="' + esc(it.url) + '"></video>';
+  var v = $('edVid');
+  var dur = 0;
+  var chips = VFILTERS.map(function(f){ return '<button type="button" data-f="' + f[0] + '" class="' + (it.filter === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('');
+  $('edControls').innerHTML =
+    '<div class="chips" id="filChips">' + chips + '</div>' +
+    '<div class="ed-row"><label>البداية</label><input type="range" data-k="s" min="0" max="1" step="0.05" value="' + it.trim.s + '"><span class="val" id="sVal">' + it.trim.s.toFixed(2) + '</span></div>' +
+    '<div class="ed-row"><label>النهاية</label><input type="range" data-k="e" min="0" max="1" step="0.05" value="' + it.trim.e + '"><span class="val" id="eVal">' + it.trim.e.toFixed(2) + '</span></div>' +
+    '<div class="ed-row"><span style="color:var(--muted);font-size:12px">المعاينة بتشتغل بالمدة الحقيقية — اسحب البداية والنهاية وأنت شايف.</span></div>';
+  function applyFilter(){ v.style.filter = vfilterCss(it.filter); }
+  applyFilter();
+  v.addEventListener('loadedmetadata', function(){
+    dur = v.duration || 0;
+    var s = $('edControls').querySelector('[data-k="s"]'), e = $('edControls').querySelector('[data-k="e"]');
+    s.max = dur; e.max = dur;
+    if(!it.trim.e) { it.trim.e = dur; e.value = dur; $('eVal').textContent = dur.toFixed(2); }
+    e.min = 0;
+  });
+  v.addEventListener('timeupdate', function(){
+    if(it.trim.e && v.currentTime >= it.trim.e){ v.pause(); }
+  });
+  v.addEventListener('play', function(){
+    if(it.trim.s && v.currentTime < it.trim.s - 0.15) v.currentTime = it.trim.s;
+  });
+  $('edControls').addEventListener('input', function(e){
+    var k = e.target.getAttribute('data-k'); if(!k) return;
+    var val = parseFloat(e.target.value);
+    it.trim[k] = val;
+    if(k === 's' && it.trim.e && val > it.trim.e) { it.trim.e = val; $('edControls').querySelector('[data-k="e"]').value = val; }
+    $('edControls').querySelector('#' + k + 'Val').textContent = val.toFixed(2);
+    if(k === 's'){ v.currentTime = val; }
+  });
+  $('edControls').addEventListener('click', function(e){
+    var f = e.target.getAttribute && e.target.getAttribute('data-f'); if(!f) return;
+    it.filter = f;
+    Array.prototype.forEach.call($('edControls').querySelectorAll('[data-f]'), function(b){ b.className = b.getAttribute('data-f') === f ? 'on' : ''; });
+    applyFilter();
+  });
+}
+
+/* ---------- الرفع والنشر ---------- */
+async function cmpUploadAll(){
+  var st = $('cmpState');
+  try{
+    for(var i=0;i<cmpMedia.length;i++){
+      var it = cmpMedia[i];
+      if(it.path) continue;
+      st.textContent = 'برفع ' + arNum(i+1) + '/' + arNum(cmpMedia.length) + '…';
+      if(it.kind === 'image'){
+        var b = await imageBlob(it);
+        it.path = await uploadBlob(b, 'jpg', 'image/jpeg');
+      } else {
+        it.path = await uploadBlob(it.file, extOf(it.file), it.file.type || 'video/mp4');
+      }
+      renderCmpGrid();
+    }
+    st.textContent = 'اترفع ✓ — عاين قبل ما تنشر';
+  }catch(e){ st.textContent = 'فشل الرفع: ' + (e.message || e); }
+  paintCmpBtn();
+}
+async function cmpPublishNow(){
+  var st = $('cmpState');
+  var body = $('cmpText').value.trim();
+  if(!body && !cmpMedia.length) return;
+  try{
+    $('cmpPublish').disabled = true;
+    st.textContent = 'بنشر…';
+    var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
+    if(r.error) throw r.error;
+    var post = r.data;
+    for(var j=0;j<cmpMedia.length;j++){
+      var it = cmpMedia[j];
+      var stored = (it.path || '') + metaSuffix(it);
+      var pr = await sb.from('post_images').insert({ post_id:post.id, path:stored, position:j }).select().maybeSingle();
+      if(pr.data) postImages.push(pr.data);
+    }
+    posts.unshift(post);
+    closeCompose();
+    renderFeed(); refreshTimes();
+  }catch(e){ st.textContent = 'فشل النشر: ' + (e.message || e); paintCmpBtn(); }
+}
+
+/* ---------- تشغيل القص في الحيط ---------- */
+document.addEventListener('play', function(e){
+  var v = e.target;
+  if(!v || !v.dataset || !v.classList || !v.classList.contains('pvid')) return;
+  var s = parseFloat(v.dataset.s || '0');
+  if(s && v.currentTime < s - 0.15) v.currentTime = s;
+}, true);
+document.addEventListener('timeupdate', function(e){
+  var v = e.target;
+  if(!v || !v.dataset || !v.classList || !v.classList.contains('pvid')) return;
+  var en = parseFloat(v.dataset.e || '0');
+  if(en && v.currentTime >= en) v.pause();
+}, true);
+
+$('feedSortBtn').addEventListener('click', function(){
+  feedOrder = (feedOrder === 'new') ? 'old' : 'new';
+  try{ localStorage.setItem('m_feed_order_v1', feedOrder); }catch(e){}
+  renderFeed();
+});
+function paintTabHint(){
+  var box = document.querySelector('.tabs');
+  if(!box) return;
+  var more = box.scrollWidth - box.clientWidth - box.scrollLeft > 4;
+  var start = box.scrollLeft > 4;
+  if(more) box.classList.add('has-more'); else box.classList.remove('has-more');
+  if(start) box.classList.add('has-more-start'); else box.classList.remove('has-more-start');
+}
+function syncFab(){
+  var f = document.getElementById('fabCompose');
+  if(!f) return;
+  var onFeed = document.getElementById('tabFeed').classList.contains('on');
+  f.style.display = (onFeed && !window.__vidPlaying) ? 'flex' : 'none';
+}
+document.addEventListener('play', function(e){
+  var v = e.target;
+  if(!v || !v.tagName || v.tagName !== 'VIDEO') return;
+  window.__vidPlaying = true; syncFab();
+}, true);
+document.addEventListener('pause', function(e){
+  var v = e.target;
+  if(!v || !v.tagName || v.tagName !== 'VIDEO') return;
+  window.__vidPlaying = false; syncFab();
+}, true);
+document.addEventListener('ended', function(e){
+  var v = e.target;
+  if(!v || !v.tagName || v.tagName !== 'VIDEO') return;
+  window.__vidPlaying = false; syncFab();
+}, true);
+function wireNewUI(){
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+    t.addEventListener('click', function(){ setTimeout(syncFab, 0); });
+  });
+  var tabsBox = document.querySelector('.tabs');
+  if(tabsBox){
+    tabsBox.addEventListener('scroll', paintTabHint);
+    window.addEventListener('resize', paintTabHint);
+    setTimeout(paintTabHint, 50);
+  }
+  syncFab();
+$('forgotBtn').addEventListener('click', sendResetLink);
+$('resetSave').addEventListener('click', saveNewPassword);
+$('fabCompose').addEventListener('click', openCompose);
+$('cmpClose').addEventListener('click', function(){ closeCompose(); });
+$('cmpAddImage').addEventListener('click', function(){ $('cmpImages').click(); });
+$('cmpAddVideo').addEventListener('click', function(){ $('cmpVideos').click(); });
+$('cmpImages').addEventListener('change', function(){ addCmpFiles(this.files, 'image'); this.value = ''; });
+$('cmpVideos').addEventListener('change', function(){ addCmpFiles(this.files, 'video'); this.value = ''; });
+$('cmpText').addEventListener('input', paintCmpBtn);
+$('cmpGrid').addEventListener('click', function(e){
+  var rm = e.target.getAttribute && e.target.getAttribute('data-rm');
+  if(rm !== null && rm !== undefined && rm !== ''){ cmpMedia.splice(Number(rm), 1); renderCmpGrid(); return; }
+  var ed = e.target.getAttribute && e.target.getAttribute('data-ed');
+  if(ed !== null && ed !== undefined && ed !== ''){ openEditor(Number(ed)); return; }
+});
+$('cmpUpload').addEventListener('click', cmpUploadAll);
+$('cmpPublish').addEventListener('click', cmpPublishNow);
+$('edBack').addEventListener('click', closeEditor);
+$('edDone').addEventListener('click', closeEditor);
+  $('signOutBtn').addEventListener('click', async function(){
+    try{ await sb.auth.signOut(); }catch(e){}
+    document.getElementById('profPanel').classList.remove('on');
+    document.body.classList.add('gate-open');
+    booted = false; session = null;
+    var em = document.getElementById('loginEmail'); if(em) em.value = '';
+  });
+}
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', wireNewUI); } else { wireNewUI(); }
+
+/* ---------- تنظيف الـservice worker القديم ---------- */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('service-worker.js').catch(function(){});
+}
+
+
+/* ---------- تخصيص شكل الشات: ثيم + خلفية (مشترك بين الاتنين) ---------- */
+var CHAT_LOOK_KEY = 'm_chat_look_v1';
+var CTHEMES = [['auto','زي الموقع'],['light','فاتح'],['dark','دارك'],['rose','وردي'],['classic','كلاسيك']];
+var CBGS = {
+  '':      { label:'من غير', css:'', ink:'' },
+  sand:    { label:'رملي',   css:'linear-gradient(160deg,#f9f3e7,#eee0ca)', ink:'#6d6157', txt:'#5c4f42' },
+  rose:    { label:'ورد',    css:'linear-gradient(160deg,#fdeef2,#f6dbe4)', ink:'#8a6270', txt:'#7a4a5c' },
+  mint:    { label:'نعناعي', css:'linear-gradient(160deg,#eaf6ef,#d7ecdf)', ink:'#4f6b5e', txt:'#3f5c4f' },
+  sky:     { label:'سماوي',  css:'linear-gradient(160deg,#eaf2fb,#d8e6f6)', ink:'#4f5f78', txt:'#41526b' },
+  night:   { label:'ليلي',   css:'linear-gradient(160deg,#1c1720,#2a2130)', ink:'#b6aab2', txt:'#efe6ec' },
+  dots:    { label:'منقّط',  css:'radial-gradient(circle at 1px 1px, rgba(23,17,19,.10) 1px, transparent 0) 0 0/16px 16px, #f7f4f2', ink:'#6d666a', txt:'#5c5459' },
+  lines:   { label:'خطوط',   css:'repeating-linear-gradient(45deg, rgba(23,17,19,.055) 0 2px, transparent 2px 12px), #f7f4f2', ink:'#6d666a', txt:'#5c5459' }
+};
+var chatLook = { theme:'auto', bg:'', img:null };
+var chatLookRow = null;
+
+function lookFromRow(row){
+  var img = (row && row.background_type === 'image' && row.background_value) ? row.background_value : null;
+  var bg = (!img && row && row.background_type === 'color') ? (row.background_value || '') : '';
+  return { theme: (row && row.theme) || 'auto', bg: bg, img: img };
+}
+function lookToRow(st){
+  return {
+    theme: st.theme || 'auto',
+    background_type: st.img ? 'image' : (st.bg ? 'color' : 'none'),
+    background_value: st.img || st.bg || '',
+    updated_by: me,
+    updated_at: new Date().toISOString()
+  };
+}
+function lookCacheSet(st){
+  try{ localStorage.setItem(CHAT_LOOK_KEY, JSON.stringify(st)); }catch(e){}
+}
+function lookCacheGet(){
+  var st = null;
+  try{ st = JSON.parse(localStorage.getItem(CHAT_LOOK_KEY) || 'null'); }catch(e){ st = null; }
+  return st || { theme:'auto', bg:'', img:null };
+}
+function applyLook(st){
+  var box = document.querySelector('.chat-box'), body = $('chatBody');
+  if(!box || !body) return;
+  chatLook = { theme: st.theme || 'auto', bg: st.bg || '', img: st.img || null };
+  var th = chatLook.theme, bg = chatLook.bg;
+  box.setAttribute('data-ctheme', th);
+  box.setAttribute('data-bg', bg);
+  body.style.background = '';
+  if(chatLook.img){ body.style.background = 'url("' + chatLook.img + '") center/cover no-repeat'; }
+  else if(bg && CBGS[bg] && CBGS[bg].css){ body.style.background = CBGS[bg].css; }
+  if(bg && CBGS[bg] && CBGS[bg].ink) box.style.setProperty('--c-muted', CBGS[bg].ink);
+  else box.style.removeProperty('--c-muted');
+  if(bg || chatLook.img) box.style.setProperty('--c-daysep', 'rgba(127,127,127,.18)');
+  else box.style.removeProperty('--c-daysep');
+  markChatChips();
+}
+async function loadChatLook(){
+  applyLook(lookCacheGet());
+  try{
+    var r = await sb.from('chat_settings').select('*').limit(1).maybeSingle();
+    if(!r.error && r.data){ chatLookRow = r.data; var st = lookFromRow(r.data); applyLook(st); lookCacheSet(st); }
+  }catch(e){}
+}
+async function saveLook(patch){
+  var st = { theme: chatLook.theme, bg: chatLook.bg, img: chatLook.img };
+  for(var k in patch){ st[k] = patch[k]; }
+  if(st.img) st.bg = '';
+  applyLook(st);
+  lookCacheSet(st);
+  var row = lookToRow(st);
+  var msg = $('csheetMsg');
+  try{
+    if(chatLookRow && chatLookRow.id){
+      var u = await sb.from('chat_settings').update(row).eq('id', chatLookRow.id);
+      if(u.error) throw u.error;
+      chatLookRow = Object.assign({}, chatLookRow, row);
+    } else {
+      var ins = await sb.from('chat_settings').insert(row).select().maybeSingle();
+      if(ins.error) throw ins.error;
+      chatLookRow = ins.data;
+    }
+    if(msg) msg.textContent = 'اتحفظ — منة هتشوفه على طول';
+  }catch(e){
+    if(msg) msg.textContent = 'اتحفظ على الجهاز بس — النت أو الجدول مش متاح دلوقتي';
+  }
+}
+function lookToast(uid){
+  var el = $('lookToast');
+  if(!el) return;
+  el.textContent = nameOf(uid) + ' غيّر شكل الشات';
+  el.hidden = false;
+  el.classList.remove('on');
+  void el.offsetWidth;
+  el.classList.add('on');
+  clearTimeout(lookToast._t);
+  lookToast._t = setTimeout(function(){
+    el.classList.remove('on');
+    setTimeout(function(){ el.hidden = true; }, 280);
+  }, 3200);
+}
+function markChatChips(){
+  var t = $('cthemes'), b = $('cbgs');
+  if(t) Array.prototype.forEach.call(t.querySelectorAll('[data-ctheme]'), function(el){
+    el.classList.toggle('on', el.getAttribute('data-ctheme') === chatLook.theme);
+  });
+  if(b) Array.prototype.forEach.call(b.querySelectorAll('[data-bgid]'), function(el){
+    el.classList.toggle('on', !chatLook.img && el.getAttribute('data-bgid') === chatLook.bg);
+  });
+}
+function buildChatLookUI(){
+  var t = $('cthemes'), b = $('cbgs');
+  if(!t || !b) return;
+  if(!t.innerHTML){
+    t.innerHTML = CTHEMES.map(function(x){
+      return '<button class="ctheme" type="button" data-ctheme="' + x[0] + '">' + x[1] + '</button>';
+    }).join('');
+  }
+  if(!b.innerHTML){
+    var out = '';
+    for(var k in CBGS){
+      if(k === ''){ out += '<button class="cbg plain" type="button" data-bgid="">من غير</button>'; }
+      else { out += '<button class="cbg" type="button" data-bgid="' + k + '" style="background:' + CBGS[k].css + ';color:' + (CBGS[k].txt || '#fff') + ';text-shadow:none">' + CBGS[k].label + '</button>'; }
+    }
+    out += '<button class="cbg up" type="button" id="cbgPick">+ صورة</button>';
+    b.innerHTML = out;
+  }
+  markChatChips();
+}
+function compressChatBg(file){
+  return new Promise(function(resolve, reject){
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var w = img.naturalWidth || 1080, h = img.naturalHeight || 1080, maxW = 1080;
+      if(w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      var q = 0.86, out = c.toDataURL('image/jpeg', q);
+      while(out.length > 400000 && q > 0.42){ q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      if(out.length > 400000){
+        var k2 = Math.sqrt(400000 / out.length) * 0.98;
+        var c2 = document.createElement('canvas');
+        c2.width = Math.max(1, Math.round(w * k2));
+        c2.height = Math.max(1, Math.round(h * k2));
+        c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height);
+        out = c2.toDataURL('image/jpeg', 0.78);
+      }
+      resolve(out);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('الصورة مش بتتقرا')); };
+    img.src = url;
+  });
+}
+if($('chatGear')) $('chatGear').addEventListener('click', function(){
+  buildChatLookUI();
+  var m = $('csheetMsg'); if(m) m.textContent = '';
+  $('csheet').classList.add('on');
+});
+if($('csheetClose')) $('csheetClose').addEventListener('click', function(){ $('csheet').classList.remove('on'); });
+if($('csheet')) $('csheet').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('on'); });
+if($('cthemes')) $('cthemes').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('[data-ctheme]') : null;
+  if(!b) return;
+  saveLook({ theme: b.getAttribute('data-ctheme') });
+});
+if($('cbgs')) $('cbgs').addEventListener('click', function(e){
+  var up = e.target.closest ? e.target.closest('#cbgPick') : null;
+  if(up){ $('cbgFile').click(); return; }
+  var b = e.target.closest ? e.target.closest('[data-bgid]') : null;
+  if(!b) return;
+  saveLook({ bg: b.getAttribute('data-bgid'), img: null });
+});
+if($('cbgFile')) $('cbgFile').addEventListener('change', async function(){
+  var f = this.files && this.files[0];
+  this.value = '';
+  if(!f) return;
+  var msg = $('csheetMsg');
+  if(msg) msg.textContent = 'بجهّز الصورة…';
+  try{
+    var data = await compressChatBg(f);
+    var kb = Math.round((data.length * 0.75) / 1024);
+    if(msg) msg.textContent = 'بترفع…';
+    await saveLook({ img: data });
+    if(msg && !msg.textContent.indexOf('اتحفظ') !== 0) msg.textContent = 'الخلفية اتحفظت (' + arNum(kb) + ' كيلو)';
+  }catch(err){
+    if(msg) msg.textContent = 'مش قدرت أستخدم الصورة دي';
+  }
+});
+applyLook(lookCacheGet());
+
+/* ---------- تحديث ذاتي: البيانات + نسخة الموقع ---------- */
+(function(){
+  var VKEY = 'm_ver_tag';
+  var feedSig = null;
+  function typing(){
+    var a = document.activeElement;
+    if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return true;
+    if($('chatInput') && $('chatInput').value.trim()) return true;
+    if($('postBody') && $('postBody').value.trim()) return true;
+    return false;
+  }
+  async function checkVersion(){
+    if(document.hidden || typing()) return;
+    try{
+      var r = await fetch(location.pathname + '?v=' + Date.now(), { method:'HEAD', cache:'no-store' });
+      var tag = r.headers.get('etag') || r.headers.get('last-modified') || '';
+      if(!tag) return;
+      var prev = sessionStorage.getItem(VKEY);
+      if(!prev){ sessionStorage.setItem(VKEY, tag); return; }
+      if(prev !== tag){ sessionStorage.setItem(VKEY, tag); location.reload(); }
+    }catch(e){}
+  }
+  async function softRefresh(){
+    if(document.hidden || !me) return;
+    try{
+      await Promise.all([loadMemories(), loadPosts(), loadLoves(), loadComments(), loadMessages(), loadPostImages()]);
+      var sig = posts.length + '|' + memories.length + '|' + comments.length + '|' + loves.length + '|' + postImages.length;
+      if(feedSig === null){ feedSig = sig; }
+      else if(sig !== feedSig){ feedSig = sig; renderFeed(); }
+      paintStats(); paintOnThisDay(); paintDailyQ(); refreshTimes();
+      if(chatOpen) renderChat();
+    }catch(e){}
+  }
+  setInterval(softRefresh, 45000);
+  setInterval(checkVersion, 90000);
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) return;
+    setTimeout(softRefresh, 2500);
+    setTimeout(checkVersion, 4000);
+  });
+})();
+
+/* ---------- الرجوع لنفس المكان بعد تحديث الصفحة ---------- */
+(function(){
+  var TK = 'mem_tab', SK = 'mem_scroll';
+  function saveScroll(){
+    try{ if(session) localStorage.setItem(SK, String(Math.round(window.scrollY || 0))); }catch(e){}
+  }
+  var tmr = 0;
+  window.addEventListener('scroll', function(){
+    if(tmr) return;
+    tmr = setTimeout(function(){ tmr = 0; saveScroll(); }, 200);
+  }, { passive:true });
+  window.addEventListener('pagehide', saveScroll);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') saveScroll(); });
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('.tab') : null;
+    if(b && b.id){ try{ localStorage.setItem(TK, b.id); }catch(err){} }
+  }, true);
+  function restore(){
+    var id = null, y = 0;
+    try{ id = localStorage.getItem(TK); y = Number(localStorage.getItem(SK) || 0) || 0; }catch(e){}
+    if(id){
+      var el = document.getElementById(id);
+      if(el && el.classList && !el.classList.contains('on')){ try{ el.click(); }catch(e){} }
+    }
+    if(y > 0){
+      var tries = 0;
+      var go = function(){
+        var max = Math.max(0, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+        window.scrollTo(0, Math.min(y, max));
+        tries++;
+        if(Math.abs(window.scrollY - y) > 8 && tries < 8) setTimeout(go, 350);
+      };
+      go();
+    }
+  }
+  function schedule(){ setTimeout(restore, 300); }
+  if(document.readyState === 'complete') schedule(); else window.addEventListener('load', schedule);
+  var brand = document.querySelector('.brand');
+  if(brand){
+    brand.style.cursor = 'pointer';
+    brand.title = 'الرجوع للبداية';
+    brand.addEventListener('click', function(){
+      try{ localStorage.removeItem(SK); localStorage.removeItem(TK); }catch(e){}
+      var f = document.getElementById('tabFeed'); if(f) f.click();
+      window.scrollTo(0, 0);
+    });
+  }
+})();
+
+/* ---------- الإقلاع ---------- */
+var booted = false;
+async function startApp(s){
+  if(booted) return;
+  booted = true;
+  session = s;
+  document.body.classList.remove('gate-open');
+  try{ await boot(); }catch(e){ booted = false; }
+}
+(async function(){
+  var r = await sb.auth.getSession();
+  if(r.data && r.data.session){
+    if((location.hash || '').indexOf('type=recovery') >= 0 || (location.search || '').indexOf('type=recovery') >= 0){
+      session = r.data.session; openResetBox(); return;
+    }
+    await startApp(r.data.session); return;
+  }
+  /* ممكن العميل لسه بيسترجع الجلسة من التخزين — نستنى لحظة قبل ما نعرض شاشة الدخول */
+  var unsub = null;
+  var sub = sb.auth.onAuthStateChange(function(ev, s){
+    if(s){ if(unsub){ try{ unsub(); }catch(e){} } startApp(s); }
+  });
+  unsub = function(){ try{ sub.data.subscription.unsubscribe(); }catch(e){} };
+  setTimeout(function(){ if(!booted) unsub(); }, 3000);
+})();
+sb.auth.onAuthStateChange(function(ev, s){
+  if(ev === 'PASSWORD_RECOVERY'){ openResetBox(); return; }
+  if(ev === 'TOKEN_REFRESHED' && s) session = s;
+  if(ev === 'SIGNED_IN' && s && !booted) startApp(s);
+  if(ev === 'SIGNED_OUT'){ session = null; booted = false; document.body.classList.add('gate-open'); }
+});
