@@ -1091,9 +1091,58 @@ function openProfile(uid){
   $('profMsg').textContent = '';
   $('pwMsg').textContent = '';
   $('profOther').textContent = mine ? ('شوف بروفايل ' + nameOf(isMe(me) ? HER_ID : ME_ID)) : 'رجّعني لبروفايلي';
+  paintAccRow();
   $('profPanel').classList.add('on');
 }
 function closeProfile(){ $('profPanel').classList.remove('on'); }
+var ACCENTS = [['#b0304d', 'أحمر'], ['#2f6f5e', 'أخضر'], ['#3b5b9a', 'أزرق'], ['#8a5a2b', 'بني'], ['#6b3f8f', 'بنفسجي']];
+function hexSoft(hex, a){
+  var h = hex.replace('#', '');
+  return 'rgba(' + parseInt(h.slice(0, 2), 16) + ',' + parseInt(h.slice(2, 4), 16) + ',' + parseInt(h.slice(4, 6), 16) + ',' + a + ')';
+}
+function applyAccent(hex){
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--accent-soft', hexSoft(hex, .13));
+}
+function savedAccent(){
+  try{ return localStorage.getItem('m_accent') || ''; }catch(e){ return ''; }
+}
+function paintAccRow(){
+  var box = $('accRow');
+  if(!box) return;
+  var cur = savedAccent() || '#b0304d';
+  box.innerHTML = ACCENTS.map(function(a){
+    return '<button class="acc-dot' + (a[0] === cur ? ' on' : '') + '" type="button" data-acc="' + a[0] + '" title="' + a[1] + '" aria-label="' + a[1] + '" style="background:' + a[0] + '"></button>';
+  }).join('');
+}
+function setAccent(hex){
+  applyAccent(hex);
+  try{ localStorage.setItem('m_accent', hex); }catch(e){}
+  paintAccRow();
+}
+function paintAbout(){
+  var el = $('aboutSince');
+  if(!el) return;
+  var list = (posts || []).filter(function(p){ return p && p.created_at; });
+  if(!list.length){ el.textContent = 'أول ذكرى لسه مستنياك'; return; }
+  var first = list.reduce(function(a, b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
+  var d = new Date(first.created_at);
+  el.textContent = 'أول ذكرى: ' + arNum(d.getDate()) + '/' + arNum(d.getMonth() + 1) + '/' + arNum(d.getFullYear());
+  var v = $('aboutVer');
+  if(v && $('verLine')) v.textContent = $('verLine').textContent;
+}
+(function(){
+  var a = savedAccent();
+  if(a) applyAccent(a);
+  if($('accRow')) $('accRow').addEventListener('click', function(e){
+    var b = e.target.closest('[data-acc]');
+    if(b) setAccent(b.getAttribute('data-acc'));
+  });
+  if($('aboutBtn')) $('aboutBtn').addEventListener('click', function(){ paintAbout(); $('aboutSheet').classList.add('on'); });
+  if($('aboutClose')) $('aboutClose').addEventListener('click', function(){ $('aboutSheet').classList.remove('on'); });
+  if($('aboutSheet')) $('aboutSheet').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('on'); });
+})();
+
 
 async function saveProfile(){
   var nm = $('profName').value.trim();
