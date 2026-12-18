@@ -4897,3 +4897,23 @@ sb.auth.onAuthStateChange(function(ev, s){
     setTimeout(decorate, 1200);
   });
 })();
+
+/* ===== إصلاح ٣٥: رجوع التاب يرجّع مكان السكرول (كان بيرجع لفوق) ===== */
+(function(){
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+  ready(function(){
+    if(typeof window.afterTabChange !== 'function' || typeof TAB_SCROLL === 'undefined') return;
+    var orig = window.afterTabChange;
+    window.afterTabChange = function(id){
+      var name = (typeof TAB_NAME !== 'undefined' && TAB_NAME[id]) ? TAB_NAME[id] : 'feed';
+      var target = TAB_SCROLL[name] || 0;
+      orig.apply(this, arguments);
+      if(!target) return;
+      [0, 120, 320, 650].forEach(function(d){
+        setTimeout(function(){
+          if(Math.abs((window.scrollY || 0) - target) > 60) window.scrollTo(0, target);
+        }, d);
+      });
+    };
+  });
+})();
