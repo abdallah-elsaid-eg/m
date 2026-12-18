@@ -165,3 +165,13 @@ body{background-image:repeating-linear-gradient(0deg,rgba(34,29,31,.022) 0 1px,t
 /* بلور-أب للصور */
 .blurup{filter:blur(10px)}
 .blurup.ok{filter:none;transition:filter .28s ease}
+
+/* ١٧٤ · بلور خلف شريط التابات + ١٧٥ · ارتفاع ثابت يمنع الاهتزاز */
+.tabs{-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);min-height:44px}
+/* ١٨٢ · شيمر خفيف على مكان الصورة وهي بتتحمل · ١٨٣ · الشيت يطلع من تحت */
+@media (prefers-reduced-motion: no-preference){
+  .imgph{animation:mShimmer 1.3s ease-in-out infinite}
+  .csheet.on .csheet-card{animation:mSheetUp .18s ease-out}
+}
+@keyframes mShimmer{0%{opacity:.72}50%{opacity:1}100%{opacity:.72}}
+@keyframes mSheetUp{from{transform:translateY(16px);opacity:.55}to{transform:translateY(0);opacity:1}}
