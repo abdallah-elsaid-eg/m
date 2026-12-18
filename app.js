@@ -4531,3 +4531,68 @@ sb.auth.onAuthStateChange(function(ev, s){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupCompose);
   else setupCompose();
 })();
+
+/* ===== دفعة ٣ب: زر فوق + حيط فاضي + مفيش نت + رسالة خطأ (١٨ ديسمبر) ===== */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+
+  ready(function(){
+    /* ١٧٠: زر «فوق» */
+    var top = document.createElement('button');
+    top.id = 'toTop'; top.type = 'button'; top.setAttribute('aria-label','فوق'); top.textContent = '↑';
+    document.body.appendChild(top);
+    top.addEventListener('click', function(){ window.scrollTo({ top:0, behavior:'smooth' }); });
+    var onScroll = function(){ top.classList.toggle('on', (window.scrollY || 0) > 520); };
+    window.addEventListener('scroll', onScroll, { passive:true });
+    onScroll();
+
+    /* ٢٤٣: حيط فاضي — شكل + زر «اكتب أول بوست» */
+    var feed = $('feed');
+    if(feed && feed.parentNode){
+      var box = document.createElement('div');
+      box.id = 'emptyWall';
+      box.innerHTML = '<b>لسه مفيش حاجة هنا</b>أول بوست بينا يبقى بداية الحكاية — صورة، فيديو، أو كلمتين.' +
+                      '<button type="button" id="emptyWallBtn">اكتب أول بوست</button>';
+      feed.parentNode.insertBefore(box, feed);
+      var b = $('emptyWallBtn');
+      if(b) b.addEventListener('click', function(){ if(typeof openCompose === 'function') openCompose(); });
+      var check = function(){
+        var busy = feed.querySelector('.skel');
+        box.classList.toggle('on', !busy && feed.children.length === 0);
+      };
+      new MutationObserver(check).observe(feed, { childList:true });
+      setTimeout(check, 2500);
+    }
+
+    /* ٢٤٦: بانر «مفيش نت» + إعادة محاولة */
+    var off = document.createElement('div');
+    off.id = 'offBanner';
+    off.innerHTML = 'مفيش نت — بتشوف آخر نسخة محفوظة · <span style="text-decoration:underline;cursor:pointer" id="offRetry">حاول تاني</span>';
+    document.body.appendChild(off);
+    function paintNet(){ off.classList.toggle('on', navigator.onLine === false); }
+    window.addEventListener('online', paintNet);
+    window.addEventListener('offline', paintNet);
+    paintNet();
+    var r = $('offRetry');
+    if(r) r.addEventListener('click', function(){ location.reload(); });
+
+    /* ٢٥٣: رسالة خطأ مفهومة بدل شاشة بيضا */
+    var eb = document.createElement('div');
+    eb.id = 'errBox';
+    eb.innerHTML = '<b>حصلت مشكلة</b> — جرّب تحديث الصفحة.<span class="x" id="errX">✕</span>';
+    document.body.appendChild(eb);
+    var last = 0;
+    function showErr(){
+      var now = Date.now();
+      if(now - last < 12000) return;
+      last = now;
+      eb.classList.add('on');
+      setTimeout(function(){ eb.classList.remove('on'); }, 6000);
+    }
+    window.addEventListener('error', showErr);
+    window.addEventListener('unhandledrejection', showErr);
+    var x = $('errX');
+    if(x) x.addEventListener('click', function(){ eb.classList.remove('on'); });
+  });
+})();
