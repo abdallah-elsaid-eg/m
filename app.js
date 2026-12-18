@@ -4906,6 +4906,9 @@ sb.auth.onAuthStateChange(function(ev, s){
     var orig = window.afterTabChange;
     window.afterTabChange = function(id){
       var name = (typeof TAB_NAME !== 'undefined' && TAB_NAME[id]) ? TAB_NAME[id] : 'feed';
+      /* نسجّل مكان التاب الحالي قبل ما الشاشة تتغيّر */
+      var cur = (typeof CUR_TAB === 'string' && CUR_TAB) ? CUR_TAB : null;
+      if(cur && cur !== name) TAB_SCROLL[cur] = window.scrollY || 0;
       var target = TAB_SCROLL[name] || 0;
       orig.apply(this, arguments);
       if(!target) return;
