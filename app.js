@@ -4190,7 +4190,10 @@ applyLook(lookCacheGet());
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') saveScroll(); });
   document.addEventListener('click', function(e){
     var b = e.target && e.target.closest ? e.target.closest('.tab') : null;
-    if(b && b.id){ try{ localStorage.setItem(TK, b.id); }catch(err){} }
+    if(b && b.id){
+      try{ if(typeof TAB_SCROLL === 'object' && CUR_TAB) TAB_SCROLL[CUR_TAB] = window.scrollY || 0; }catch(err){}
+      try{ localStorage.setItem(TK, b.id); }catch(err){}
+    }
   }, true);
   function restore(){
     var id = null, y = 0;
