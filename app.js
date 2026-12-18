@@ -4428,6 +4428,7 @@ sb.auth.onAuthStateChange(function(ev, s){
   paintTitle();
 
   /* ---- شاشة النشر: تلميح + كاميرا + حجم الملف + سبينر النشر ---- */
+  function setupCompose(){
   var panel = $('composePanel'), grid = $('cmpGrid'), text = $('cmpText');
   if(!panel || !grid) return;
 
@@ -4526,4 +4527,7 @@ sb.auth.onAuthStateChange(function(ev, s){
       var b = panel.querySelector('.sheet-body'); if(b) b.scrollTop = 0;
     }
   }).observe(panel, { attributes:true, attributeFilter:['hidden'] });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupCompose);
+  else setupCompose();
 })();
