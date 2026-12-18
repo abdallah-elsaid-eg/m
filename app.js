@@ -650,7 +650,9 @@ function afterTabChange(id){
   if(back) back.hidden = (name !== 'games' || id === 'tabGames');
   if(prev !== name){
     var y = TAB_SCROLL[name] || 0;
-    requestAnimationFrame(function(){ window.scrollTo(0, y); });
+    var restore = function(){ window.scrollTo(0, y); };
+    requestAnimationFrame(restore);
+    if(y > 0){ setTimeout(restore, 80); setTimeout(restore, 260); }
   }
   if(!navSilent){
     try{ history.pushState({ tab:id }, '', '#' + (TAB_HASH[name] || 'wall')); }catch(e){}
