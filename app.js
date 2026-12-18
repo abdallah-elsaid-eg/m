@@ -247,6 +247,18 @@ function lovesFor(pid){ return loves.filter(function(l){ return l.post_id === pi
 function commentsFor(pid){ return comments.filter(function(c){ return c.post_id === pid; }); }
 
 var popLove = null;
+function paintToTop(){
+  var b = $('toTop');
+  if(!b) return;
+  b.classList.toggle('on', (window.scrollY || 0) > 600);
+}
+window.addEventListener('scroll', paintToTop, { passive:true });
+document.addEventListener('DOMContentLoaded', function(){
+  var b = $('toTop');
+  if(b) b.addEventListener('click', function(){ try{ window.scrollTo({ top:0, behavior:'smooth' }); }catch(e){ window.scrollTo(0,0); } });
+  paintToTop();
+});
+
 async function toggleLove(pid){
   var mine = loves.find(function(l){ return l.post_id === pid && l.user_id === me; });
   if(mine){
