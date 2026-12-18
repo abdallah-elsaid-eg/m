@@ -83,3 +83,4 @@ button,.bn,.tab{font-weight:600}
 #chatEmpty{display:none;text-align:center;color:var(--muted);padding:28px 16px;line-height:1.9;font-size:13.5px}
 #chatEmpty.on{display:block}
 #chatEmpty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+#toTop.hide{opacity:0;pointer-events:none;transition:opacity .15s}
