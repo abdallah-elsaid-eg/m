@@ -4903,10 +4903,12 @@ sb.auth.onAuthStateChange(function(ev, s){
   function ready(fn){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
   ready(function(){
     if(typeof window.afterTabChange !== 'function' || typeof TAB_SCROLL === 'undefined') return;
+    var pendingY = null;
     var nav = document.getElementById('bnav');
     if(nav){
       nav.addEventListener('click', function(){
-        if(typeof CUR_TAB === 'string' && CUR_TAB) TAB_SCROLL[CUR_TAB] = window.scrollY || 0;
+        pendingY = window.scrollY || 0;
+        if(typeof CUR_TAB === 'string' && CUR_TAB) TAB_SCROLL[CUR_TAB] = pendingY;
       }, true);
     }
     var orig = window.afterTabChange;
@@ -4917,6 +4919,8 @@ sb.auth.onAuthStateChange(function(ev, s){
       if(cur && cur !== name) TAB_SCROLL[cur] = window.scrollY || 0;
       var target = TAB_SCROLL[name] || 0;
       orig.apply(this, arguments);
+      /* الكود الأصلي بيكتب صفر بعد ما الشاشة تتخبى — نرجّع القيمة اللي قسناها قبل التغيير */
+      if(cur && cur !== name && pendingY !== null) TAB_SCROLL[cur] = pendingY;
       if(!target) return;
       [0, 120, 320, 650].forEach(function(d){
         setTimeout(function(){
