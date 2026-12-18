@@ -175,3 +175,12 @@ body{background-image:repeating-linear-gradient(0deg,rgba(34,29,31,.022) 0 1px,t
 }
 @keyframes mShimmer{0%{opacity:.72}50%{opacity:1}100%{opacity:.72}}
 @keyframes mSheetUp{from{transform:translateY(16px);opacity:.55}to{transform:translateY(0);opacity:1}}
+
+/* ١٨٨ · ظهور ناعم عند تبديل التاب · ١٨١ · نبضة القلب عند اللاڤ · ٢٣٩ · زر كاميرا أوضح */
+@media (prefers-reduced-motion: no-preference){
+  #feedPanel,#chatPanel,#gamesPanel{animation:mFadeIn .15s ease-out}
+  .act.pop{animation:mHeartPop .32s ease-out}
+}
+@keyframes mFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes mHeartPop{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.97)}100%{transform:scale(1)}}
+#cmpCam{min-width:44px;min-height:44px;font-size:15px}
