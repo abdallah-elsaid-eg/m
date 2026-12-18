@@ -3260,12 +3260,14 @@ function renderOt(){
   var line, cls2 = 'ot-turn';
   if(OT.status === 'done'){
     var cb = otCount(b, 'b'), cw = otCount(b, 'w');
-    if(cb === cw) line = 'تعادل ' + arNum(cb) + ' - ' + arNum(cw);
+    if(cb === cw) line = 'تعادل';
     else {
       var winnerColor = cb > cw ? 'b' : 'w';
-      line = (winnerColor === myColor) ? 'كسبت! 🎉 ' + arNum(Math.max(cb, cw)) + ' - ' + arNum(Math.min(cb, cw)) : otNameOfSlot(winnerColor === 'b' ? 1 : 2) + ' كسب ' + arNum(Math.max(cb, cw)) + ' - ' + arNum(Math.min(cb, cw));
+      line = winnerColor === myColor ? 'كسبت!' : otNameOfSlot(winnerColor === 'b' ? 1 : 2) + ' كسب';
       if(winnerColor === myColor) cls2 += ' you';
     }
+    line += '\n' + otNameOfSlot(1) + ': ' + arNum(cb) + '\n' + otNameOfSlot(2) + ': ' + arNum(cw);
+    cls2 += ' result';
   } else if(OT.turn === myColor){
     line = 'دورك — حط قرص';
     cls2 += ' you';
