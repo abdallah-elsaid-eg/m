@@ -28,6 +28,18 @@ function arNum(n){
   var d = '٠١٢٣٤٥٦٧٨٩';
   return String(n).split('').map(function(c){ return /[0-9]/.test(c) ? d[+c] : c; }).join('');
 }
+
+var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function arDate(iso){
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return '';
+  return arNum(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + arNum(d.getFullYear());
+}
+function arDayMonth(iso){
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return '';
+  return arNum(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()];
+}
 function relTime(iso){
   if(!iso) return '';
   var t = new Date(iso).getTime(), d = Date.now() - t;
@@ -47,8 +59,7 @@ function relTime(iso){
   if(days === 2) return 'من يومين';
   if(days <= 10) return 'من ' + arNum(days) + ' أيام';
   if(days < 30) return 'من ' + arNum(days) + ' يوم';
-  var dt = new Date(iso);
-  return arNum(dt.getDate()) + '/' + arNum(dt.getMonth()+1) + '/' + arNum(dt.getFullYear());
+  return arDate(iso);
 }
 function clock(iso){
   var d = new Date(iso);
@@ -430,7 +441,7 @@ function dayLabel(iso){
   if(diff === 1) return 'امبارح';
   var wd = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'][d.getDay()];
   if(diff < 7) return wd;
-  return wd + ' ' + arNum(d.getDate()) + '/' + arNum(d.getMonth() + 1);
+  return wd + ' ' + arDayMonth(iso);
 }
 function renderChat(forceBottom){
   var body = $('chatBody');
@@ -1126,8 +1137,7 @@ function paintAbout(){
   var list = (posts || []).filter(function(p){ return p && p.created_at; });
   if(!list.length){ el.textContent = 'أول ذكرى لسه مستنياك'; return; }
   var first = list.reduce(function(a, b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
-  var d = new Date(first.created_at);
-  el.textContent = 'أول ذكرى: ' + arNum(d.getDate()) + '/' + arNum(d.getMonth() + 1) + '/' + arNum(d.getFullYear());
+  el.textContent = 'أول ذكرى: ' + arDate(first.created_at);
   var v = $('aboutVer');
   if(v && $('verLine')) v.textContent = $('verLine').textContent;
 }
@@ -4228,7 +4238,7 @@ sb.auth.onAuthStateChange(function(ev, s){
   /* ٢٤: شعار قلب صغير جنب الاسم */
   var brand = document.querySelector('.brand');
   if(brand && !brand.querySelector('svg')){
-    brand.insertAdjacentHTML('afterbegin', '<svg class="brand-heart" viewBox="0 0 24 22" width="15" height="14" aria-hidden="true"><path d="M12 21.6C9.9 20 0 13.4 0 7.1 0 3.2 3.2 0 7.1 0c2 0 3.8.9 4.9 2.5C13.1.9 14.9 0 16.9 0 20.8 0 24 3.2 24 7.1c0 6.3-9.9 12.9-12 14.5z" fill="currentColor"/></svg>');
+    brand.insertAdjacentHTML('afterbegin', '<svg class="brand-heart" viewBox="0 0 40 22" width="24" height="13" aria-hidden="true"><path d="M11 21.6C9 20 0 13.4 0 7.1 0 3.2 3.2 0 7.1 0c2 0 3.8.9 4.9 2.5C13.1.9 14.9 0 16.9 0 20.8 0 24 3.2 24 7.1c0 6.3-9 12.9-11 14.5z" fill="currentColor"/><path d="M28.4 20.3C26.9 19 20.2 13.6 20.2 8.4c0-3.3 2.5-6 5.9-6 1.6 0 3 .7 4 2 1-1.3 2.4-2 4-2 3.4 0 5.9 2.7 5.9 6 0 5.2-6.7 10.6-8.2 11.9z" fill="currentColor" opacity=".45"/></svg>');
   }
 
   /* ٢١: نسخة الموقع في البروفايل */
