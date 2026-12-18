@@ -141,4 +141,4 @@ button,.tab,.bn,.act,.send,.ghost,.load-old,.chip{touch-action:manipulation;-web
 .ch-board.locked{opacity:.55;filter:saturate(.65);pointer-events:none}
 
 /* ===== بند ١٣١: باهت لما مش دورك في باقي الألعاب ===== */
-#xoBoard.locked,#dmBoard.locked,#bgBoard.locked,#otBoard.locked,#domHand.locked{opacity:.55;filter:saturate(.65);pointer-events:none}
+#c4Board.locked,#xoBoard.locked,#dmBoard.locked,#bgBoard.locked,#otBoard.locked,#domHand.locked{opacity:.55;filter:saturate(.65);pointer-events:none}
