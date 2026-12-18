@@ -3254,6 +3254,8 @@ function renderOt(){
     html += '</button>';
   }
   $('otBoard').innerHTML = html;
+  $('otBoard').classList.toggle('locked', active && !!me && (me === OT.p1 || me === OT.p2) &&
+    (OT.turn === 'b' || OT.turn === 'w') && OT.turn !== myColor);
 
   var line, cls2 = 'ot-turn';
   if(OT.status === 'done'){
