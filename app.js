@@ -246,6 +246,7 @@ async function loadOlderMsgs(){
 function lovesFor(pid){ return loves.filter(function(l){ return l.post_id === pid; }); }
 function commentsFor(pid){ return comments.filter(function(c){ return c.post_id === pid; }); }
 
+var popLove = null;
 async function toggleLove(pid){
   var mine = loves.find(function(l){ return l.post_id === pid && l.user_id === me; });
   if(mine){
@@ -255,6 +256,7 @@ async function toggleLove(pid){
   } else {
     var row = { post_id:pid, user_id:me };
     loves.push(row);
+    popLove = pid;
     renderFeed();
     var r = await sb.from('post_loves').insert(row);
     if(r.error){ loves = loves.filter(function(l){ return l !== row; }); renderFeed(); }
@@ -381,7 +383,7 @@ function postCard(p){
       (p.edited_at ? ' · اتعدّل' : '') + '</div></div>' + ownerActions + '</div>' +
     bodyBlock + postImagesHtml(p) + counts +
     '<div class="bar">' +
-      '<button class="act ' + (mine?'loved':'') + '" data-love="' + esc(p.id) + '">' + (mine?'❤️':'🤍') + ' لاڤ</button>' +
+      '<button class="act ' + (mine?'loved':'') + (popLove === p.id ? ' pop' : '') + '" data-love="' + esc(p.id) + '">' + (mine?'❤️':'🤍') + ' لاڤ</button>' +
       '<button class="act" data-cfocus="' + esc(p.id) + '">تعليق</button>' +
     '</div>' +
     '<div class="cmts">' + cmts +
@@ -446,6 +448,7 @@ function renderFeed(){
       : '<div class="empty">لسه مفيش حاجة هنا — اكتب أول بوست فوق.</div>';
   }
   paintStats(); paintOnThisDay(); paintDailyQ();
+  popLove = null;
 }
 
 /* ---------- الشات ---------- */
