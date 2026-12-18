@@ -7,7 +7,7 @@ var NAMES = {}; NAMES[ME_ID] = 'عبدالله'; NAMES[HER_ID] = 'منة';
 
 var session = null, me = null, posts = [], loves = [], comments = [], msgs = [], memories = [];
 var profiles = {}, avatars = {}, profTarget = null;
-var postImages = [], pendingPostImages = [], editingPost = null, replyTo = null, pendingChatImage = null;
+var postImages = [], editingPost = null, replyTo = null, pendingChatImage = null;
 var chatOpen = false, seenTick = null;
 
 function $(id){ return document.getElementById(id); }
@@ -260,58 +260,6 @@ async function addComment(pid, input){
   var r = await sb.from('post_comments').insert({ post_id:pid, author:me, body:body }).select().maybeSingle();
   if(r.error){ comments = comments.filter(function(c){ return c !== row; }); renderFeed(); }
   else if(r.data){ row.id = r.data.id; }
-}
-
-async function publishPost(){
-  var ta = $('postBody');
-  if(!ta) return;
-  var body = ta.value.trim();
-  if(!body && !pendingPostImages.length) return;
-  var btn = $('postBtn');
-  btn.disabled = true;
-  try{
-    var hasImage = false;
-    for(var q=0;q<pendingPostImages.length;q++){ if(!isVideoFile(pendingPostImages[q])) hasImage = true; }
-    var vidCap = (body && !hasImage) ? body : null, vidCapUsed = false;
-    var keys = [];
-    for(var i=0;i<pendingPostImages.length;i++){
-      var f = pendingPostImages[i];
-      btn.textContent = 'برفع ' + arNum(i+1) + '/' + arNum(pendingPostImages.length);
-      if(isVideoFile(f)){ await uploadVideo(f, vidCapUsed ? null : vidCap); if(vidCap) vidCapUsed = true; continue; }
-      if(!/^image\//.test(f.type || '')) throw new Error('الملف ده مش صورة ولا فيديو');
-      keys.push(await uploadImage(f));
-    }
-    if(keys.length || (body && !vidCap)){
-      var r = await sb.from('posts').insert({ author:me, body:body }).select().maybeSingle();
-      if(r.error) throw r.error;
-      var post = r.data;
-      for(var j=0;j<keys.length;j++){
-        var pr = await sb.from('post_images').insert({ post_id:post.id, path:keys[j], position:j }).select().maybeSingle();
-        if(pr.data) postImages.push(pr.data);
-      }
-      posts.unshift(post);
-    }
-    ta.value = ''; ta.style.height = 'auto';
-    pendingPostImages = []; paintThumbs();
-    renderFeed(); refreshTimes();
-  }catch(e){
-    sayError('مش قدرت أنشر — جرّب تاني', e);
-  }finally{
-    btn.textContent = 'انشر';
-    if($('postBody')) btn.disabled = !($('postBody').value.trim() || pendingPostImages.length);
-  }
-}
-
-function paintThumbs(){
-  var box = $('postThumbs');
-  if(!box) return;
-  box.innerHTML = pendingPostImages.map(function(f, i){
-    var media = isVideoFile(f)
-      ? '<div class="tvid">▶</div>'
-      : '<img src="' + esc(URL.createObjectURL(f)) + '" alt="">';
-    return '<div class="t">' + media + '<button data-rmimg="' + i + '" type="button">✕</button></div>';
-  }).join('');
-  if($('postBtn')) $('postBtn').disabled = !($('postBody') && $('postBody').value.trim() || pendingPostImages.length);
 }
 
 async function editPost(pid){
@@ -827,11 +775,6 @@ $('tabChat').addEventListener('click', function(){
 });
 
 /* ---------- أحداث ---------- */
-on('postBody', 'input', function(){
-  this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 160) + 'px';
-  $('postBtn').disabled = !(this.value.trim() || pendingPostImages.length);
-});
-on('postBtn', 'click', publishPost);
 $('chatBtn').addEventListener('click', sendMsg);
 $('chatInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ sendMsg(); } });
 /* صندوق الإرسال اللي فوق الألعاب */
@@ -864,19 +807,10 @@ document.addEventListener('click', function(e){
   if(cn){ editingPost = null; renderFeed(); return; }
   var dl = e.target.closest('[data-del]');
   if(dl){ deletePost(dl.getAttribute('data-del')); return; }
-  var rm = e.target.closest('[data-rmimg]');
-  if(rm){ pendingPostImages.splice(Number(rm.getAttribute('data-rmimg')), 1); paintThumbs(); return; }
   var rp = e.target.closest('[data-reply]');
   if(rp){ setReply(rp.getAttribute('data-reply')); $('chatInput').focus(); return; }
 });
 
-on('postPick', 'click', function(){ $('postFiles').click(); });
-on('postFiles', 'change', function(){
-  var fs = Array.prototype.slice.call(this.files || []);
-  pendingPostImages = pendingPostImages.concat(fs).slice(0, 6);
-  this.value = '';
-  paintThumbs();
-});
 $('chatPick').addEventListener('click', function(){ $('chatFile').click(); });
 $('chatFile').addEventListener('change', function(){
   var f = this.files && this.files[0];
@@ -1035,26 +969,6 @@ async function uploadImage(file){
   var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type':'image/jpeg' } });
   if(!put.ok) throw new Error('upload ' + put.status);
   signedCache[key] = URL.createObjectURL(blob);
-  return key;
-}
-
-function isVideoFile(f){
-  if(!f) return false;
-  return /^video\//.test(f.type || '') || /\.(mp4|m4v|webm|mov|3gp|mkv|ogv)$/i.test(f.name || '');
-}
-
-async function uploadVideo(file, caption){
-  var ext = ((file.name || '').split('.').pop() || 'mp4').toLowerCase();
-  if(!/^(mp4|m4v|webm|mov|3gp|mkv|ogv)$/.test(ext)) ext = (file.type === 'video/webm' ? 'webm' : 'mp4');
-  var key = 'm/' + crypto.randomUUID() + '.' + ext;
-  var url = await signUrl('put', key);
-  var put = await fetch(url, { method:'PUT', body:file, headers:{ 'Content-Type': file.type || 'video/mp4' } });
-  if(!put.ok) throw new Error('upload ' + put.status);
-  var row = { owner:me, storage_path:key, storage_backend:'b2', kind:'video', caption:caption || null, taken_on:new Date().toISOString().slice(0,10) };
-  var ins = await sb.from('memories').insert(row).select().maybeSingle();
-  if(ins.error) throw ins.error;
-  signedCache[key] = URL.createObjectURL(file);
-  memories.unshift(ins.data);
   return key;
 }
 
@@ -4143,7 +4057,6 @@ applyLook(lookCacheGet());
     var a = document.activeElement;
     if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return true;
     if($('chatInput') && $('chatInput').value.trim()) return true;
-    if($('postBody') && $('postBody').value.trim()) return true;
     return false;
   }
   async function checkVersion(){
