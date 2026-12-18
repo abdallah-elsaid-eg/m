@@ -136,3 +136,6 @@ button,.tab,.bn,.act,.send,.ghost,.load-old,.chip{touch-action:manipulation;-web
 
 /* ===== دفعة ٣س: الألعاب ===== */
 #domSort{border:0;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;min-height:34px;margin-inline-start:8px;cursor:pointer}
+
+/* ===== بند ١٣١ (شطرنج): اللوح باهت لما مش دورك ===== */
+.ch-board.locked{opacity:.55;filter:saturate(.65);pointer-events:none}
