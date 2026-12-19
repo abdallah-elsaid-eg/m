@@ -526,6 +526,14 @@ function renderChat(forceBottom){
   });
   var older = msgsHasMore ? '<button class="load-old" id="loadOld" type="button">حمّل الأقدم</button>' : '';
   body.innerHTML = older + (html || '<div class="empty">لسه مفيش كلام — ابدأ من هنا.</div>');
+  /* ١٩٣: حركة خفيفة على آخر رسالة لما توصل جديدة */
+  (function(){
+    var all = body.querySelectorAll('.msg');
+    var lastEl = all.length ? all[all.length - 1] : null;
+    if(!lastEl) return;
+    var mid = lastEl.getAttribute('data-msg');
+    if(mid && mid !== lastMsgSeen){ lastEl.classList.add('msg-in'); lastMsgSeen = mid; }
+  })();
   if(near) body.scrollTop = body.scrollHeight;
   /* الصور بتوصل بعد الرسم فبتزحّط المحتوى — نثبّت على الآخر طالما إحنا تحت */
   if(near) Array.prototype.forEach.call(body.querySelectorAll('img'), function(im){
@@ -4366,8 +4374,14 @@ sb.auth.onAuthStateChange(function(ev, s){
     var t = $('lookToast');
     if(!t) return;
     t.textContent = msg; t.hidden = false;
+    t.classList.remove('on');
+    void t.offsetWidth;
+    t.classList.add('on');
     clearTimeout(t._t);
-    t._t = setTimeout(function(){ t.hidden = true; }, 1800);
+    t._t = setTimeout(function(){
+      t.classList.remove('on');
+      setTimeout(function(){ t.hidden = true; }, 280);
+    }, 1800);
   }
 
   function burst(el){
@@ -6288,35 +6302,44 @@ var lastMsgSeen = null;
   window.__rm = reduce;
 
   /* ١٩٠: ظهور الكروت عند التمرير، تأخير متدرّج بحد أقصى ٦ كروت */
-  var io = null;
   function revealCards(){
     var feed = $('feed');
-    if(!feed || reduce() || !('IntersectionObserver' in window)) return 0;
-    if(!io){
-      io = new IntersectionObserver(function(es){
-        es.forEach(function(en){
-          if(!en.isIntersecting) return;
-          var el = en.target;
-          var idx = parseInt(el.getAttribute('data-rvi') || '0', 10);
-          el.style.animationDelay = (Math.min(idx, 6) * 40) + 'ms';
-          el.classList.add('in');
-          io.unobserve(el);
-        });
-      }, { rootMargin:'0px 0px -8% 0px' });
-    }
-    var pending = [].slice.call(feed.querySelectorAll('.card')).filter(function(el){
-      if(el.classList.contains('in') || el.classList.contains('rv')) return false;
-      return el.getBoundingClientRect().top > window.innerHeight * 0.85;
+    if(!feed || reduce()) return 0;
+    var vh = window.innerHeight, idx = 0, pending = 0;
+    [].forEach.call(feed.querySelectorAll('.card'), function(el){
+      if(el.classList.contains('in')) return;
+      if(el.classList.contains('rv')){ idx++; return; }
+      if(el.getBoundingClientRect().top < vh * 0.85){ el.classList.add('in'); return; }
+      el.classList.add('rv');
+      el.setAttribute('data-rvi', String(idx));
+      idx++; pending++;
     });
-    pending.forEach(function(el, i){ el.setAttribute('data-rvi', String(i)); el.classList.add('rv'); io.observe(el); });
-    return pending.length;
+    return pending;
+  }
+  function revealCheck(){
+    var els = document.querySelectorAll('#feed .card.rv:not(.in)');
+    if(!els.length) return 0;
+    var n = 0, vh = window.innerHeight;
+    [].forEach.call(els, function(el){
+      if(el.getBoundingClientRect().top < vh * 0.92){
+        var i = parseInt(el.getAttribute('data-rvi') || '0', 10);
+        el.style.animationDelay = (Math.min(i, 6) * 40) + 'ms';
+        el.classList.add('in'); n++;
+      }
+    });
+    return n;
   }
   window.__reveal = revealCards;
-  setTimeout(revealCards, 1200);
-  document.addEventListener('click', function(e){
-    var t = e.target && e.target.closest ? e.target.closest('#bnFeed') : null;
-    if(t) setTimeout(revealCards, 700);
-  }, true);
+  window.__revealCheck = revealCheck;
+  window.addEventListener('scroll', revealCheck, { passive:true });
+  document.addEventListener('scroll', revealCheck, true);
+  setTimeout(revealCards, 1500);
+  setTimeout(function(){
+    var f = $('feed');
+    if(f && window.MutationObserver){
+      new MutationObserver(function(){ clearTimeout(f._rv); f._rv = setTimeout(revealCards, 300); }).observe(f, { childList:true });
+    }
+  }, 1500);
 
   /* ١٩٢: مؤشر كتابة بنقط متحركة */
   var tEl = null, tCh = null;
