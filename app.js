@@ -6225,3 +6225,53 @@ sb.auth.onAuthStateChange(function(ev, s){
   window.askPush=askPush;
   setTimeout(askPush, 4200);
 })();
+
+/* ===== دفعة سادسة عشر: ١٦١ سوايب بين التابات · ١٤٠ أسماء وأفاتارت على اللوح ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ١٦١ */
+  var ORDER=['bnFeed','bnChat','bnGames'];
+  var sx=null, sy=null;
+  function panelFor(){ 
+    if(!$('feedPanel').hidden) return 'feed';
+    if(!$('chatPanel').hidden) return 'chat';
+    return 'games';
+  }
+  document.addEventListener('pointerdown', function(e){
+    if(e.target.closest('.chat-body, .mem-board, .imgs, video, input, textarea, .sheet, .csheet, .arc-sheet')) { sx=null; return; }
+    sx=e.clientX; sy=e.clientY;
+  }, true);
+  document.addEventListener('pointerup', function(e){
+    if(sx===null) return;
+    var dx=e.clientX-sx, dy=e.clientY-sy; sx=null;
+    if(Math.abs(dx)<70 || Math.abs(dy)>50) return;
+    var cur=panelFor();
+    var i=ORDER.indexOf(cur==='feed'?'bnFeed':cur==='chat'?'bnChat':'bnGames');
+    var next = dx<0 ? i+1 : i-1;
+    if(next<0 || next>=ORDER.length) return;
+    var b=$(ORDER[next]); if(b) b.click();
+  }, true);
+
+  /* ١٤٠ */
+  var PANELS=['chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel','memPanel'];
+  function avatarOf(name){
+    var hdr=document.getElementById('hdrAv');
+    var img=hdr ? hdr.querySelector('img') : null;
+    if(/عبدالله/.test(name) && img) return '<img src="'+(img.currentSrc||img.src)+'" alt="">';
+    return name.slice(0,1);
+  }
+  function paintPlayers(){
+    PANELS.forEach(function(pid){
+      var p=$(pid); if(!p || p.querySelector('.gplayers')) return;
+      var row=document.createElement('div'); row.className='gplayers';
+      row.innerHTML='<span class="gp"><i>'+avatarOf('عبدالله')+'</i><b>عبدالله</b></span>' +
+        '<span class="gp"><i>'+avatarOf('منة')+'</i><b>منة</b></span>';
+      var head=p.querySelector('.ghead,h2');
+      if(head && head.parentNode===p) p.insertBefore(row, head.nextSibling);
+      else p.insertBefore(row, p.firstChild);
+    });
+  }
+  window.paintPlayers=paintPlayers;
+  setTimeout(paintPlayers, 3000);
+  ['bnGames','backGames'].forEach(function(id){ var b=$(id); if(b) b.addEventListener('click', function(){ setTimeout(paintPlayers, 800); }); });
+})();
