@@ -476,3 +476,11 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .prof-stats{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .prof-stats h4{font-size:13px;margin:0 0 8px}
 .pst-row{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);padding:5px 0}
+
+/* ===== دفعة ٢٤ ===== */
+.set-row{justify-content:space-between}
+@media (min-width:900px){
+  .g-split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+  .g-split > *:not(.gchat){grid-column:1}
+  .g-split > .gchat{grid-column:2;grid-row:1 / span 60;margin:0;position:sticky;top:8px}
+}
