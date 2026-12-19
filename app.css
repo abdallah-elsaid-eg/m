@@ -504,9 +504,84 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 @keyframes confDrop{0%{transform:translateY(-10px) rotate(0);opacity:1}100%{transform:translateY(70vh) rotate(320deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.conf-fx{display:none}}
 
-/* ===== دفعة ٢٦ ===== */
-.dice-roll{animation:diceRoll 600ms cubic-bezier(.2,.7,.3,1)}
-@keyframes diceRoll{0%{transform:rotate(0) scale(1)}35%{transform:rotate(150deg) scale(1.18)}70%{transform:rotate(300deg) scale(.96)}100%{transform:rotate(360deg) scale(1)}}
-@media (prefers-reduced-motion:reduce){.dice-roll{animation:none}}
-.sd-box{margin-top:12px;display:flex;flex-direction:column;gap:6px}
-.sd-note{margin:0;font-size:11.5px;color:var(--muted)}
+/* ===== دفعة ٢٦ (الوكيل الجديد): ٤٨ · ٦٦ · ٧٦ · ٨٤ · ٨٥ · ٩٧ · ١١٧ · ١١٩ · ٢٤٨ · ٢٥٦ · ٢٨١ · ٢٨٤ · ٢٩٧ · ٢٩٩ ===== */
+
+/* توست */
+.m-toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);z-index:400;
+  display:flex;align-items:center;gap:10px;max-width:min(92vw,460px);padding:11px 14px;border-radius:14px;
+  background:rgba(32,26,28,.94);color:#fff;font-size:13px;line-height:1.5;box-shadow:0 10px 26px rgba(0,0,0,.24);
+  opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+.m-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.m-toast span{flex:1}
+.m-toast button{border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:700;font-size:12.5px;
+  padding:6px 11px;border-radius:9px;cursor:pointer;min-height:32px}
+.m-toast button:active{background:rgba(255,255,255,.28)}
+
+/* ٤٨: زر الرفع السريع */
+.quickup{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;
+  padding:8px 11px;border-radius:11px;min-height:36px;cursor:pointer;white-space:nowrap}
+.quickup:active{background:var(--accent-soft,#f6e9ee)}
+.quickup[disabled]{opacity:.6}
+
+/* ٨٥: خيار التاريخ على الصور */
+.wm-lab{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;
+  padding:6px 8px;border-radius:10px;border:1px dashed var(--line)}
+.wm-lab input{width:16px;height:16px;accent-color:var(--accent)}
+
+/* ٧٦: سحب وترتيب */
+.cmp-item.drag{outline:2px solid var(--accent);outline-offset:2px;transform:scale(.97);z-index:2}
+.cmp-item{touch-action:pan-y}
+
+/* ٨٤: أزرار المدة */
+.dur-row{gap:6px;flex-wrap:wrap}
+.dur-row .dur{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;
+  font-weight:700;padding:7px 12px;border-radius:10px;min-height:34px;cursor:pointer}
+.dur-row .dur.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ١١٧: كارت اللينك في الشات */
+.lk-card{display:flex;align-items:center;gap:9px;margin-top:7px;padding:8px 10px;border-radius:12px;
+  background:rgba(0,0,0,.05);border:1px solid var(--line);text-decoration:none;color:inherit;max-width:100%}
+.msg.mine .lk-card{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3)}
+.lk-ico{font-size:15px;line-height:1}
+.lk-tx{display:flex;flex-direction:column;min-width:0}
+.lk-tx b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-tx i{font-style:normal;font-size:11.5px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ١١٩: اقتباس */
+.mq-bar{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:7px 10px;border-radius:11px;
+  background:var(--accent-soft,#f6e9ee);font-size:12px;font-weight:700;color:var(--ink)}
+.mq-bar span{flex:1}
+.mq-bar button{border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;min-width:30px;min-height:30px}
+.msg .mq{border-inline-start:3px solid var(--accent);padding:2px 8px;margin:0 0 5px;border-radius:4px;
+  background:rgba(0,0,0,.04);font-size:12px;opacity:.85;max-width:100%}
+.msg .mq div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg.mine .mq{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6)}
+
+/* ٩٧: قايمة الرسالة */
+.m-msgmenu{position:fixed;z-index:420;min-width:170px;padding:6px;border-radius:14px;background:var(--card);
+  border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.m-msgmenu button{display:block;width:100%;text-align:start;border:0;background:transparent;color:var(--ink);
+  font:inherit;font-size:13px;padding:11px 12px;border-radius:10px;min-height:42px;cursor:pointer}
+.m-msgmenu button:active{background:var(--accent-soft,#f6e9ee)}
+
+/* ٢٥٦: تنبيه الجلسة */
+.gate-note{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fdf1e3;color:#7a5320;
+  font-size:12.5px;font-weight:600;line-height:1.55}
+
+/* ٢٩٧: كارت ذكرى النهاردة */
+.card.morning{border:1px solid var(--line);background:linear-gradient(180deg,#fffdf8,var(--card))}
+.card.morning .lbl{font-size:12.5px;font-weight:800;color:var(--accent);margin-bottom:8px}
+.card.morning .otd-inner{border:0;padding:0;background:transparent}
+
+/* ٢٨١: احتفال ١٠٠ يوم */
+.card.hundred{display:flex;align-items:center;gap:14px;padding:16px 18px;
+  background:linear-gradient(120deg,#f7e7b8,#f4d17a);color:#5a4310;border:0}
+.card.hundred .h-num{font-size:30px;font-weight:800;line-height:1}
+.card.hundred .h-tx{font-size:13.5px;font-weight:800;display:flex;flex-direction:column;gap:3px}
+.card.hundred .h-tx i{font-style:normal;font-weight:600;font-size:12px;opacity:.8}
+
+/* ٢٨٤: شكل الشات مع المناسبة */
+#chatPanel.x-ramadan{--chat-bg:#f7f1e3}
+#chatPanel.x-ramadan .chat-body,#chatPanel.x-ramadan #chatBody{background-image:radial-gradient(circle at 50% 0,rgba(224,164,88,.16),transparent 62%)}
+#chatPanel.x-eid{--chat-bg:#fdf3f6}
+#chatPanel.x-eid .chat-body,#chatPanel.x-eid #chatBody{background-image:radial-gradient(circle at 50% 0,rgba(201,79,109,.14),transparent 62%)}
