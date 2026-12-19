@@ -7155,86 +7155,556 @@ window.dateQuery = function(q){
   }, 3800);
 })();
 
-/* ===== دفعة ٢٦: أنيميشن الزهر (١٣٨) · صوت الحركة (١٤١) · نفس الجهاز (١٣٦) ===== */
+/* ===== دفعة ٢٦ (الوكيل الجديد): ٤٨ · ٦٦ · ٧٦ · ٨٤ · ٨٥ · ٩٧ · ١١٧ · ١١٩ · ٢٤٨ · ٢٥٦ · ٢٨١ · ٢٨٤ · ٢٩٧ · ٢٩٩ ===== */
 (function(){
-  var $ = function(id){ return document.getElementById(id); };
-  var RM = function(){ return !!(window.__rm && window.__rm()); };
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function dkey(d){ d = d || new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 
-  /* ١٤١: صوت حركة قصير من غير أي ملف — WebAudio */
-  var ctx = null;
-  function ac(){
-    if(ctx) return ctx;
-    var C = window.AudioContext || window.webkitAudioContext;
-    if(!C) return null;
-    try{ ctx = new C(); }catch(e){ ctx = null; }
-    return ctx;
+  /* ---------- توست ---------- */
+  var toastEl = null, toastTimer = 0;
+  function toast(msg, act){
+    if(!toastEl){ toastEl = D.createElement('div'); toastEl.className = 'm-toast'; toastEl.setAttribute('role','status'); D.body.appendChild(toastEl); }
+    toastEl.innerHTML = '';
+    var t = D.createElement('span'); t.textContent = msg; toastEl.appendChild(t);
+    if(act){
+      var b = D.createElement('button'); b.type = 'button'; b.textContent = act.label;
+      b.addEventListener('click', function(){ toastEl.classList.remove('on'); act.fn(); });
+      toastEl.appendChild(b);
+    }
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, act ? 6500 : 3200);
   }
-  function sfx(kind){
-    if(RM()) return 'muted';
-    var c = ac();
-    if(!c) return 'no-audio';
-    if(c.state === 'suspended' && c.resume) c.resume();
-    var t = c.currentTime;
-    var o = c.createOscillator(), g = c.createGain();
-    var f = kind === 'win' ? 660 : (kind === 'dice' ? 300 : 440);
-    o.type = kind === 'win' ? 'triangle' : 'sine';
-    o.frequency.setValueAtTime(f, t);
-    if(kind === 'win') o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.18);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.09, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    o.connect(g); g.connect(c.destination);
-    o.start(t); o.stop(t + 0.24);
-    return 'played';
-  }
-  window.__sfx = sfx;
-  document.addEventListener('click', function(e){
-    var t = e.target.closest ? e.target.closest('#bgRoll, [data-roll], .xo-sq, .c4-cell, .sq') : null;
-    if(!t) return;
-    sfx(t.id === 'bgRoll' || t.hasAttribute('data-roll') ? 'dice' : 'move');
-  }, true);
 
-  /* ١٣٨: تحريك الزهر */
-  function diceEl(){
-    var p = $('bgPanel');
-    if(!p) return null;
-    return p.querySelector('.dice, .bg-dice, #bgDice') || $('bgRoll');
+  /* ---------- ٢٤٨: سبب الفشل الحقيقي بدل «حصل خطأ» ---------- */
+  function reason(e){
+    var m = '';
+    try{ m = String((e && (e.message || e.error_description || e.hint || e.error)) || e || ''); }catch(_e){}
+    if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'النت قطع — جرّب تاني';
+    if(/quota|exceeded|storage limit/i.test(m)) return 'مساحة التخزين خلصت';
+    if(/too large|payload|413/i.test(m)) return 'الملف كبير أوي — صغّره وجرّب';
+    if(/JWT|expired|401|invalid.*token/i.test(m)) return 'الجلسة انتهت — سجّل الدخول تاني';
+    if(/403|row-level security|policy/i.test(m)) return 'مش مسموح بالعملية دي';
+    if(/duplicate|23505/i.test(m)) return 'اتسجل قبل كده';
+    return m.slice(0, 140);
   }
-  function diceFx(){
-    var el = diceEl();
-    if(!el) return 0;
-    if(RM()) return 0;
-    el.classList.remove('dice-roll');
-    void el.offsetWidth;
-    el.classList.add('dice-roll');
-    setTimeout(function(){ el.classList.remove('dice-roll'); }, 620);
-    return 1;
-  }
-  window.__diceFx = diceFx;
-  document.addEventListener('click', function(e){
-    var t = e.target.closest ? e.target.closest('#bgRoll, [data-roll]') : null;
-    if(t) setTimeout(diceFx, 40);
-  }, true);
+  window.sayError = function(msg, e){
+    try{ if(e) console.error(msg, e); }catch(_e){}
+    var r = e ? reason(e) : '';
+    toast(msg + (r ? ' — ' + r : ''));
+  };
 
-  /* ١٣٦: وضع «على نفس الجهاز» */
-  function sameDevice(){
-    var box = $('dispBox');
-    if(!box || $('sdBox')) return;
-    var on = localStorage.getItem('m_samedevice') === '1';
-    var d = document.createElement('div');
-    d.className = 'sd-box'; d.id = 'sdBox';
-    d.innerHTML = '<button class="disp-btn" id="sdBtn" type="button">لعب على نفس الجهاز: ' + (on ? 'مفتوح' : 'مقفول') + '</button>' +
-      '<p class="sd-note" id="sdNote">' + (on ? 'الدور بيتبدّل بين اللاعبين على نفس الشاشة.' : 'كل واحد بيلعب من حسابه.') + '</p>';
-    box.appendChild(d);
-    $('sdBtn').addEventListener('click', function(){
-      on = !on;
-      localStorage.setItem('m_samedevice', on ? '1' : '0');
-      $('sdBtn').textContent = 'لعب على نفس الجهاز: ' + (on ? 'مفتوح' : 'مقفول');
-      $('sdNote').textContent = on ? 'الدور بيتبدّل بين اللاعبين على نفس الشاشة.' : 'كل واحد بيلعب من حسابه.';
-      document.documentElement.setAttribute('data-samedevice', on ? '1' : '0');
+  /* ---------- ٨٥: علامة مائية اختيارية بالتاريخ ---------- */
+  function wmOn(){ return lsGet('m_wm') === '1'; }
+  function stampText(){
+    var d = new Date();
+    var M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    return ar(d.getDate()) + ' ' + M[d.getMonth()] + ' ' + ar(d.getFullYear());
+  }
+  async function stamp(blob){
+    try{
+      var bmp = await createImageBitmap(blob);
+      var c = D.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      var ctx = c.getContext('2d');
+      ctx.drawImage(bmp, 0, 0);
+      var fs = Math.max(13, Math.round(c.width * 0.026));
+      var pad = Math.round(fs * 0.8);
+      ctx.font = '600 ' + fs + 'px system-ui,-apple-system,"Segoe UI",sans-serif';
+      ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+      var t = stampText();
+      ctx.fillStyle = 'rgba(0,0,0,.38)';
+      ctx.fillText(t, c.width - pad, c.height - pad + 1);
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillText(t, c.width - pad, c.height - pad);
+      var out = await new Promise(function(res){ c.toBlob(function(b){ res(b || blob); }, 'image/jpeg', 0.86); });
+      return out || blob;
+    }catch(e){ return blob; }
+  }
+  var _imageBlob = imageBlob;
+  imageBlob = async function(it){
+    var b = await _imageBlob(it);
+    if(wmOn()) b = await stamp(b);
+    return b;
+  };
+  function buildWm(){
+    var acts = q('.cmp-actions');
+    if(!acts || q('#wmChk')) return;
+    var lab = D.createElement('label'); lab.className = 'wm-lab'; lab.id = 'wmChk';
+    var cb = D.createElement('input'); cb.type = 'checkbox'; cb.checked = wmOn();
+    cb.addEventListener('change', function(){ lsSet('m_wm', cb.checked ? '1' : '0'); });
+    lab.appendChild(cb);
+    lab.appendChild(D.createTextNode(' تاريخ على الصور'));
+    acts.appendChild(lab);
+  }
+
+  /* ---------- ٤٨: ارفع ذكرى من الحيط مباشرة ---------- */
+  var quBtn = null, quIn = null;
+  function buildQuick(){
+    var sort = q('.feed-sort');
+    if(!sort || q('#quickUp')) return;
+    quBtn = D.createElement('button');
+    quBtn.id = 'quickUp'; quBtn.type = 'button'; quBtn.className = 'quickup';
+    quBtn.textContent = '⬆ ارفع ذكرى';
+    quIn = D.createElement('input');
+    quIn.type = 'file'; quIn.accept = 'image/*,video/*'; quIn.multiple = true; quIn.hidden = true;
+    quBtn.addEventListener('click', function(){ quIn.value = ''; quIn.click(); });
+    quIn.addEventListener('change', function(){ quickUpload(Array.prototype.slice.call(quIn.files || [])); });
+    sort.appendChild(quBtn); sort.appendChild(quIn);
+  }
+  async function quickUpload(files){
+    files = files.filter(Boolean);
+    if(!files.length) return;
+    if(!me){ toast('سجّل الدخول الأول'); return; }
+    quBtn.disabled = true; quBtn.textContent = 'برفع…';
+    var made = null;
+    try{
+      var r = await sb.from('posts').insert({ author:me, body:'' }).select().maybeSingle();
+      if(r.error) throw r.error;
+      made = r.data;
+      if(!made || !made.id) throw new Error('مفيش رد من السيرفر');
+      var pos = 0;
+      for(var i = 0; i < files.length; i++){
+        var f = files[i];
+        quBtn.textContent = 'برفع ' + ar(i+1) + '/' + ar(files.length) + '…';
+        var kind = /^video\//.test(f.type || '') ? 'video' : 'image';
+        var key, blob = null;
+        if(kind === 'video'){
+          key = 'm/' + crypto.randomUUID() + '.' + extOf(f);
+          var vu = await signUrl('put', key);
+          await putBlob(vu, f, f.type || 'video/mp4');
+        } else {
+          blob = await compressImage(f);
+          if(wmOn()) blob = await stamp(blob);
+          key = 'm/' + crypto.randomUUID() + '.jpg';
+          var iu = await signUrl('put', key);
+          await putBlob(iu, blob, 'image/jpeg');
+        }
+        var pr = await sb.from('post_images').insert({ post_id:made.id, path:key, position:pos++ }).select().maybeSingle();
+        if(pr.error) throw pr.error;
+        if(pr.data) postImages.push(pr.data);
+        signedCache[key] = URL.createObjectURL(blob || f);
+      }
+      posts.unshift(made);
+      renderFeed();
+      toast('اترفعت ' + ar(files.length) + ' ذكرى ✓', { label:'تراجع', fn:function(){ undoQuick(made); } });
+    }catch(e){
+      if(made && made.id){ try{ await sb.from('posts').delete().eq('id', made.id); }catch(_e){} }
+      window.sayError('الرفع فشل', e);
+    }
+    quBtn.disabled = false; quBtn.textContent = '⬆ ارفع ذكرى';
+  }
+  async function undoQuick(p){
+    try{
+      await sb.from('post_images').delete().eq('post_id', p.id);
+      await sb.from('posts').delete().eq('id', p.id);
+      posts = posts.filter(function(x){ return x.id !== p.id; });
+      renderFeed(); toast('اتشالت');
+    }catch(e){ window.sayError('مش قدرت أشيلها', e); }
+  }
+
+  /* ---------- ٦٦: أول فريم بوستر للفيديو ---------- */
+  function vposter(root){
+    qa('video', root).forEach(function(v){
+      if(v.dataset.pst) return;
+      v.dataset.pst = '1';
+      if(!v.getAttribute('preload')) v.setAttribute('preload', 'metadata');
+      var s = v.getAttribute('src') || '';
+      if(s && s.indexOf('#') < 0) v.setAttribute('src', s + '#t=0.15');
     });
-    if(on) document.documentElement.setAttribute('data-samedevice', '1');
   }
-  setTimeout(sameDevice, 4000);
-  setTimeout(sameDevice, 9000);
+
+  /* ---------- ٧٦: ترتيب الصور بالسحب قبل النشر ---------- */
+  function wireReorder(){
+    var g = $('cmpGrid');
+    if(!g || g.dataset.rw) return;
+    g.dataset.rw = '1';
+    var hold = 0, from = -1, active = false;
+    g.addEventListener('pointerdown', function(e){
+      var it = e.target.closest ? e.target.closest('.cmp-item') : null;
+      if(!it || (e.target.closest && e.target.closest('button'))) return;
+      from = qa('.cmp-item', g).indexOf(it);
+      clearTimeout(hold);
+      hold = setTimeout(function(){
+        if(from < 0) return;
+        active = true; it.classList.add('drag');
+        try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_e){}
+      }, 280);
+    });
+    g.addEventListener('pointermove', function(e){
+      if(!active) return;
+      if(e.cancelable) e.preventDefault();
+      var el = D.elementFromPoint(e.clientX, e.clientY);
+      var over = el && el.closest ? el.closest('.cmp-item') : null;
+      if(!over) return;
+      var to = qa('.cmp-item', g).indexOf(over);
+      if(to < 0 || from < 0 || to === from) return;
+      var tmp = cmpMedia[from]; cmpMedia[from] = cmpMedia[to]; cmpMedia[to] = tmp;
+      from = to;
+      renderCmpGrid();
+      var items = qa('.cmp-item', g);
+      if(items[to]) items[to].classList.add('drag');
+    }, { passive:false });
+    function end(){
+      clearTimeout(hold);
+      if(active){
+        active = false;
+        qa('.cmp-item', g).forEach(function(x){ x.classList.remove('drag'); });
+        renderCmpGrid();
+        toast('الترتيب اتغيّر');
+      }
+      from = -1;
+    }
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+  }
+
+  /* ---------- ٨٤: أزرار مدة الفيديو ---------- */
+  var _openEditor = openEditor;
+  openEditor = function(i){
+    _openEditor(i);
+    var it = cmpMedia[i];
+    if(!it || it.kind !== 'video') return;
+    var ctl = $('edControls');
+    if(!ctl || q('#durRow', ctl)) return;
+    var row = D.createElement('div');
+    row.className = 'ed-row dur-row'; row.id = 'durRow';
+    var lab = D.createElement('label'); lab.textContent = 'مدة'; row.appendChild(lab);
+    [15, 30, 60].forEach(function(n){
+      var b = D.createElement('button');
+      b.type = 'button'; b.className = 'dur'; b.textContent = ar(n) + ' ث';
+      b.addEventListener('click', function(){
+        var v = $('edVid');
+        var dur = (v && isFinite(v.duration)) ? v.duration : 0;
+        var s = Math.max(0, (v && v.currentTime) || 0);
+        if(dur && s + n > dur) s = Math.max(0, dur - n);
+        it.trim.s = s;
+        it.trim.e = dur ? Math.min(dur, s + n) : (s + n);
+        var sl = q('[data-k="s"]', ctl), el2 = q('[data-k="e"]', ctl);
+        if(sl) sl.value = it.trim.s;
+        if(el2) el2.value = it.trim.e;
+        var sv = $('sVal'), ev = $('eVal');
+        if(sv) sv.textContent = it.trim.s.toFixed(2);
+        if(ev) ev.textContent = it.trim.e.toFixed(2);
+        if(v) v.currentTime = it.trim.s;
+        qa('.dur', row).forEach(function(x){ x.classList.toggle('on', x === b); });
+      });
+      row.appendChild(b);
+    });
+    ctl.appendChild(row);
+  };
+
+  /* ---------- ٩٧: مسح رسالة عندي أنا بس ---------- */
+  function hiddenIds(){ try{ return JSON.parse(localStorage.getItem('m_hidemsg') || '[]'); }catch(e){ return []; } }
+  function hideMsg(id){
+    var h = hiddenIds();
+    if(h.indexOf(id) < 0) h.push(id);
+    lsSet('m_hidemsg', JSON.stringify(h));
+    var el = q('.msg[data-msg="' + id + '"]');
+    if(el) el.remove();
+    toast('اتمسحت عندك — منة لسه شايفاها');
+  }
+  function applyHidden(root){
+    var h = hiddenIds();
+    if(!h.length) return;
+    h.forEach(function(id){ var el = q('.msg[data-msg="' + id + '"]', root); if(el) el.remove(); });
+  }
+
+  /* ---------- ١١٧: معاينة اللينكات ككارت ---------- */
+  var URLRE = /(https?:\/\/[^\s<>"']+)/i;
+  function linkCards(root){
+    qa('.msg', root).forEach(function(m){
+      if(m.dataset.lk) return;
+      m.dataset.lk = '1';
+      var txt = m.textContent || '';
+      var mm = txt.match(URLRE);
+      if(!mm) return;
+      var url = mm[1].replace(/[.,،)\]]+$/, '');
+      var host = '', path = '';
+      try{ var u = new URL(url); host = u.hostname.replace(/^www\./, ''); path = decodeURIComponent(u.pathname).replace(/\/$/, ''); }catch(e){ return; }
+      if(!host) return;
+      var a = D.createElement('a');
+      a.className = 'lk-card'; a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      var ic = D.createElement('span'); ic.className = 'lk-ico'; ic.textContent = '🔗';
+      var tx = D.createElement('span'); tx.className = 'lk-tx';
+      var b = D.createElement('b'); b.textContent = host;
+      var i2 = D.createElement('i'); i2.textContent = path.slice(0, 60) || 'افتح اللينك';
+      tx.appendChild(b); tx.appendChild(i2);
+      a.appendChild(ic); a.appendChild(tx);
+      m.appendChild(a);
+    });
+  }
+
+  /* ---------- ١١٩: اقتباس أكتر من رسالة ---------- */
+  var qs = [];
+  function paintQuoteBar(){
+    var bar = $('mQuoteBar');
+    if(!qs.length){ if(bar) bar.remove(); return; }
+    if(!bar){
+      bar = D.createElement('div'); bar.id = 'mQuoteBar'; bar.className = 'mq-bar';
+      var inp = $('chatInput');
+      var host = inp ? inp.parentNode : null;
+      if(host && host.parentNode) host.parentNode.insertBefore(bar, host);
+      else D.body.appendChild(bar);
+    }
+    bar.innerHTML = '<span>بتقتبس ' + ar(qs.length) + ' رسالة</span>';
+    var x = D.createElement('button'); x.type = 'button'; x.textContent = '✕';
+    x.addEventListener('click', function(){ qs = []; paintQuoteBar(); });
+    bar.appendChild(x);
+  }
+  function addQuote(id){
+    if(qs.indexOf(id) < 0) qs.push(id);
+    if(qs.length > 3) qs.shift();
+    paintQuoteBar();
+    toast('اتضافت للاقتباس — اكتب ردك وابعته');
+  }
+  function quoteBlocks(root){
+    qa('.msg', root).forEach(function(m){
+      if(m.dataset.qb) return;
+      m.dataset.qb = '1';
+      var meta = m.querySelector('.meta');
+      var tn = null;
+      Array.prototype.slice.call(m.childNodes).forEach(function(n){
+        if(!tn && n.nodeType === 3 && n.nodeValue.indexOf('> ') === 0) tn = n;
+      });
+      if(!tn) return;
+      var parts = tn.nodeValue.split('\n'), lines = [];
+      while(parts.length && parts[0].indexOf('> ') === 0) lines.push(parts.shift().slice(2));
+      if(!lines.length) return;
+      var box = D.createElement('div'); box.className = 'mq';
+      lines.forEach(function(l){ var d = D.createElement('div'); d.textContent = l; box.appendChild(d); });
+      tn.nodeValue = parts.join('\n');
+      m.insertBefore(box, tn);
+      m.classList.add('has-quote');
+    });
+  }
+  var _sendMsg = sendMsg;
+  sendMsg = async function(){
+    if(qs.length){
+      var inp = $('chatInput');
+      var lines = qs.map(function(id){
+        var m = msgById(id);
+        if(!m) return null;
+        return '> ' + nameOf(m.sender) + ': ' + String(m.body || (m.image_path ? 'صورة' : '')).replace(/\n/g, ' ').slice(0, 80);
+      }).filter(Boolean);
+      if(lines.length && inp) inp.value = lines.join('\n') + '\n' + inp.value;
+      qs = []; paintQuoteBar();
+    }
+    return _sendMsg.apply(null, arguments);
+  };
+
+  /* ---------- قايمة الرسالة بالضغط المطوّل (٩٧ · ١١٩) ---------- */
+  function msgMenu(m, x, y){
+    var id = m.getAttribute('data-msg');
+    var old = $('mMsgMenu');
+    if(old) old.remove();
+    var menu = D.createElement('div');
+    menu.id = 'mMsgMenu'; menu.className = 'm-msgmenu';
+    var acts = [
+      ['اقتبس في الرد', function(){ addQuote(id); }],
+      ['انسخ النص', function(){
+        var t = m.textContent || '';
+        try{ navigator.clipboard.writeText(t); toast('اتنسخ ✓'); }catch(e){ toast('مش قدرت أنسخ'); }
+      }],
+      ['امسح عندي', function(){ hideMsg(id); }]
+    ];
+    acts.forEach(function(a){
+      var b = D.createElement('button');
+      b.type = 'button'; b.textContent = a[0];
+      b.addEventListener('click', function(){ menu.remove(); a[1](); });
+      menu.appendChild(b);
+    });
+    D.body.appendChild(menu);
+    var r = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - r.width - 8, x - r.width / 2)) + 'px';
+    menu.style.top = Math.max(8, Math.min(window.innerHeight - r.height - 8, y)) + 'px';
+    setTimeout(function(){
+      var off = function(ev){
+        if(!menu.contains(ev.target)){ menu.remove(); D.removeEventListener('pointerdown', off, true); }
+      };
+      D.addEventListener('pointerdown', off, true);
+    }, 30);
+  }
+  function wireMsgMenu(){
+    var body = $('chatBody');
+    if(!body || body.dataset.mm) return;
+    body.dataset.mm = '1';
+    var t = 0, sx = 0, sy = 0, el = null;
+    body.addEventListener('pointerdown', function(e){
+      var m = e.target.closest ? e.target.closest('.msg') : null;
+      if(!m) return;
+      el = m; sx = e.clientX; sy = e.clientY;
+      clearTimeout(t);
+      t = setTimeout(function(){
+        if(!el) return;
+        msgMenu(el, sx, sy);
+        try{ if(navigator.vibrate) navigator.vibrate(10); }catch(_e){}
+      }, 480);
+    }, true);
+    body.addEventListener('pointermove', function(e){
+      if(Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) clearTimeout(t);
+    }, true);
+    body.addEventListener('pointerup', function(){ clearTimeout(t); }, true);
+    body.addEventListener('pointercancel', function(){ clearTimeout(t); }, true);
+  }
+
+  /* ---------- ٢٥٦: جلسة انتهت — تنبيه بدل صمت ---------- */
+  function gateNotice(){
+    var card = q('.gate-card');
+    if(!card || q('#mGateNote')) return;
+    var p = D.createElement('p');
+    p.id = 'mGateNote'; p.className = 'gate-note';
+    p.textContent = 'الجلسة انتهت — سجّل الدخول تاني وهترجع لنفس مكانك.';
+    card.insertBefore(p, card.firstChild);
+  }
+  try{
+    sb.auth.onAuthStateChange(function(ev){
+      if(ev === 'SIGNED_OUT') gateNotice();
+      if(ev === 'SIGNED_IN'){
+        var n = $('mGateNote');
+        if(n) n.remove();
+        setTimeout(function(){ try{ renderFeed(); renderChat(); }catch(e){} }, 500);
+      }
+    });
+  }catch(e){}
+
+  /* ---------- ٢٩٧: كارت ذكرى النهاردة (الصبح بس، مرة في اليوم) ---------- */
+  function morningCard(){
+    var feed = $('feed');
+    if(!feed) return;
+    var now = new Date();
+    if(now.getHours() >= 12){ var o = $('mMorning'); if(o) o.remove(); return; }
+    if(lsGet('m_morning_day') === dkey(now)) return;
+    var pool = [];
+    posts.forEach(function(p){ pool.push({ at:new Date(p.created_at), html:postCard(p) }); });
+    memories.forEach(function(m){ pool.push({ at:new Date(m.taken_on || m.created_at), html:memoryCard(m) }); });
+    if(!pool.length) return;
+    var same = pool.filter(function(x){
+      return x.at.getDate() === now.getDate() && x.at.getMonth() === now.getMonth() && x.at.getFullYear() < now.getFullYear();
+    });
+    var pick = same.length ? same[0] : null;
+    if(!pick){
+      var older = pool.filter(function(x){ return (now - x.at) > 7 * 86400000; });
+      if(!older.length) return;
+      pick = older[Math.floor(Math.random() * older.length)];
+    }
+    var yrs = Math.max(0, now.getFullYear() - pick.at.getFullYear());
+    var lbl = same.length ? ('ذكرى النهاردة — من ' + ar(yrs) + (yrs === 1 ? ' سنة' : ' سنين')) : 'ذكرى النهاردة';
+    var box = D.createElement('div');
+    box.id = 'mMorning'; box.className = 'card morning';
+    box.innerHTML = '<div class="lbl">☀️ ' + esc(lbl) + '</div>' + String(pick.html).replace('class="card"', 'class="otd-inner"');
+    feed.insertBefore(box, feed.firstChild);
+    lsSet('m_morning_day', dkey(now));
+  }
+
+  /* ---------- ٢٨١: احتفال كل ١٠٠ يوم ---------- */
+  function confettiBurst(){
+    var box = D.createElement('div');
+    box.className = 'conf-fx';
+    for(var i = 0; i < 26; i++){
+      var p = D.createElement('i');
+      p.style.left = (4 + Math.random() * 92) + '%';
+      p.style.animationDelay = (Math.random() * 0.5).toFixed(2) + 's';
+      p.style.background = ['#c94f6d','#e0a458','#7aa06a','#5b8bb5','#b07cc6'][i % 5];
+      box.appendChild(p);
+    }
+    D.body.appendChild(box);
+    setTimeout(function(){ box.remove(); }, 2600);
+  }
+  function hundredDays(){
+    var feed = $('feed');
+    if(!feed) return;
+    var old = $('mHundred');
+    if(old) old.remove();
+    if(!posts.length) return;
+    var first = posts.reduce(function(a,b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
+    var days = Math.floor((Date.now() - new Date(first.created_at).getTime()) / 86400000);
+    if(days < 100 || days % 100 !== 0) return;
+    if(lsGet('m_hundred_' + days) === '1') return;
+    lsSet('m_hundred_' + days, '1');
+    var b = D.createElement('div');
+    b.id = 'mHundred'; b.className = 'card hundred';
+    b.innerHTML = '<div class="h-num">' + ar(days) + '</div><div class="h-tx">يوم مع بعض 🎉<i>من ' + esc(arDate(first.created_at)) + '</i></div>';
+    feed.insertBefore(b, feed.firstChild);
+    confettiBurst();
+  }
+
+  /* ---------- ٢٨٤: شكل الشات مع المناسبة ---------- */
+  function hijri(){
+    try{
+      var f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { month:'numeric', day:'numeric' });
+      var mo = 0, dy = 0;
+      f.formatToParts(new Date()).forEach(function(p){
+        if(p.type === 'month') mo = parseInt(p.value, 10) || 0;
+        if(p.type === 'day') dy = parseInt(p.value, 10) || 0;
+      });
+      return mo ? { m:mo, d:dy } : null;
+    }catch(e){ return null; }
+  }
+  function seasonal(){
+    var p = $('chatPanel');
+    if(!p) return;
+    p.classList.remove('x-ramadan', 'x-eid');
+    var h = hijri();
+    if(!h) return;
+    if(h.m === 9) p.classList.add('x-ramadan');
+    else if(h.m === 10 && h.d <= 3) p.classList.add('x-eid');
+    else if(h.m === 12 && h.d >= 9 && h.d <= 13) p.classList.add('x-eid');
+  }
+
+  /* ---------- ٢٩٩: اسم الموقع في التاب وقت المناسبات ---------- */
+  function occasionTitle(){
+    var t = 'ذكرياتنا';
+    var now = new Date();
+    var h = hijri();
+    var isEid = !!(h && ((h.m === 10 && h.d <= 3) || (h.m === 12 && h.d >= 9 && h.d <= 13)));
+    var anniv = false;
+    if(posts.length){
+      var first = posts.reduce(function(a,b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
+      var f = new Date(first.created_at);
+      anniv = (f.getDate() === now.getDate() && f.getMonth() === now.getMonth() && f.getFullYear() < now.getFullYear());
+    }
+    var bd = false;
+    var bday = lsGet('m_bday_her');
+    if(bday){
+      var mm = ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+      bd = (mm === bday);
+    }
+    if(isEid || anniv || bd) t = 'ذكرياتنا ❤';
+    if(D.title !== t) D.title = t;
+  }
+
+  /* ---------- تركيب ---------- */
+  var _renderChat = renderChat;
+  renderChat = function(){
+    _renderChat.apply(null, arguments);
+    var b = $('chatBody');
+    if(!b) return;
+    applyHidden(b); quoteBlocks(b); linkCards(b); vposter(b);
+  };
+  var _renderFeed = renderFeed;
+  renderFeed = function(){
+    _renderFeed.apply(null, arguments);
+    var f = $('feed');
+    if(!f) return;
+    vposter(f);
+    morningCard();
+    hundredDays();
+  };
+  function init(){
+    buildQuick(); buildWm(); wireReorder(); wireMsgMenu(); seasonal(); occasionTitle();
+    var f = $('feed');
+    if(f && f.children.length){ vposter(f); morningCard(); hundredDays(); }
+    var b = $('chatBody');
+    if(b && b.children.length){ applyHidden(b); quoteBlocks(b); linkCards(b); vposter(b); }
+  }
+  D.addEventListener('DOMContentLoaded', init);
+  setTimeout(init, 1200);
+  setTimeout(init, 3200);
+  setTimeout(function(){ seasonal(); occasionTitle(); }, 7000);
 })();
