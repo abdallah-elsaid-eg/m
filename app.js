@@ -5933,3 +5933,84 @@ sb.auth.onAuthStateChange(function(ev, s){
   var av=$('hdrAv'); if(av) av.addEventListener('click', function(){ setTimeout(addMemChart, 600); });
   setTimeout(addArchiveBtn, 2500);
 })();
+
+/* ===== دفعة حادية عشر: ٢٩٠ · ٢٩٨ · ١٤٦ · ١٤٥ ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٢٩٨ سطر شكر الشهر */
+  function monthNote(){
+    var feed=$('feed'); if(!feed) return;
+    var now=new Date();
+    var n=0;
+    try{
+      (typeof memories!=='undefined' && memories ? memories : []).forEach(function(m){
+        var d=new Date(m.taken_on || m.created_at);
+        if(!isNaN(d) && d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear()) n++;
+      });
+      (typeof posts!=='undefined' && posts ? posts : []).forEach(function(p){
+        var d=new Date(p.created_at);
+        if(!isNaN(d) && d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear()) n++;
+      });
+    }catch(e){}
+    var el=$('monthNote');
+    if(!el){ el=document.createElement('p'); el.id='monthNote'; el.className='month-note'; feed.parentNode.insertBefore(el, feed.nextSibling); }
+    el.textContent='الشهر ده كتبتوا ' + arNum(n) + (n===1?' ذكرى':' ذكرى') + ' مع بعض ❤';
+  }
+  window.monthNote=monthNote;
+  setTimeout(monthNote, 2500);
+
+  /* ٢٩٠ افتكرني: نفس الشهر من سنة فاتت */
+  var mem=$('memBtn');
+  if(mem){
+    mem.addEventListener('click', function(){
+      setTimeout(function(){
+        try{
+          var ms=(typeof memories!=='undefined' && memories) ? memories : [];
+          var now=new Date();
+          var same=ms.filter(function(m){ var d=new Date(m.taken_on||m.created_at);
+            return !isNaN(d) && d.getMonth()===now.getMonth() && d.getFullYear()<now.getFullYear(); });
+          if(same.length && typeof buildArchive==='function'){
+            buildArchive(); var sh=$('arcSheet'); if(sh){ sh.classList.add('on'); }
+          }
+        }catch(e){}
+      }, 700);
+    });
+  }
+
+  /* ١٤٦ النتيجة في عنوان التاب + ١٤٥ مؤقت الدور */
+  var GAME_PANELS=['chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel'];
+  var timerInt=null;
+  function activeGame(){
+    for(var i=0;i<GAME_PANELS.length;i++){ var p=$(GAME_PANELS[i]); if(p && !p.hidden && p.offsetParent!==null) return p; }
+    return null;
+  }
+  function paintTitleAndTimer(){
+    var p=activeGame();
+    if(!p){ document.title='ذكرياتنا'; stopTimer(); return; }
+    var name=(p.querySelector('h2,h3,.gtitle')||{}).textContent||'لعبة';
+    var score='';
+    var sc=p.querySelector('.score,.gscore,[data-score]');
+    if(sc) score=(sc.textContent||'').replace(/\s+/g,' ').trim();
+    document.title = (score? score+' · ' : '') + 'ذكرياتنا';
+    var turn=p.querySelector('.turn,[data-turn],.chTurn');
+    if(turn && /دورك/.test(turn.textContent||'')) startTimer(p); else stopTimer();
+  }
+  function stopTimer(){ if(timerInt){ clearInterval(timerInt); timerInt=null; }
+    var t=document.querySelector('.turn-timer'); if(t) t.remove(); }
+  function startTimer(p){
+    if(timerInt) return;
+    var box=document.createElement('span'); box.className='turn-timer'; box.innerHTML='⏱ <b>٦٠</b>';
+    var host=p.querySelector('.turn,[data-turn],.chTurn') || p;
+    host.parentNode.insertBefore(box, host.nextSibling);
+    var left=60;
+    timerInt=setInterval(function(){
+      left--;
+      var b=box.querySelector('b'); if(b) b.textContent=arNum(Math.max(0,left));
+      if(left<=0){ stopTimer(); }
+    }, 1000);
+  }
+  window.paintTitleAndTimer=paintTitleAndTimer;
+  ['bnGames','tabChess','tabXo','tabC4','tabDm','tabDom','tabBg','tabOt','backGames'].forEach(function(id){
+    var b=$(id); if(b) b.addEventListener('click', function(){ setTimeout(paintTitleAndTimer, 900); });
+  });
+})();
