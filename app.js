@@ -452,8 +452,8 @@ function renderFeed(){
   function dateHit(iso){
     if(!dq) return true;
     var d = new Date(iso);
-    if(dq.y) return d.getFullYear() === dq.y;
-    if(dq.m) return (d.getMonth() + 1) === dq.m;
+    if(dq.y && d.getFullYear() !== dq.y) return false;
+    if(dq.m && (d.getMonth() + 1) !== dq.m) return false;
     return true;
   }
   posts.forEach(function(p){
