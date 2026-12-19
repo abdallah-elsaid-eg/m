@@ -520,3 +520,9 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .vdur-row{display:flex;align-items:center;gap:6px;padding:0 2px 6px;font-size:11.5px;color:var(--muted)}
 .vdur-row button{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;min-height:30px;cursor:pointer}
 .vdur-row button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ===== دفعة ٢٨ ===== */
+.upl-err{position:fixed;inset-inline:12px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:130;background:#3a1b23;color:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.upl-err b{font-size:13px}
+.upl-err span{flex:1;font-size:12.5px;opacity:.9;min-width:140px}
+.upl-err button{border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;min-height:34px;cursor:pointer}
