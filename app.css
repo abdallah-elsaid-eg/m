@@ -406,3 +406,15 @@ body.fab-right .fab{inset-inline-start:auto;inset-inline-end:16px}
   .msg.msg-in,.typing i,.act.pop{animation:none!important}
   .look-toast{transition:none}
 }
+
+/* ===== دفعة ١٨: الحيط ===== */
+.feed-month{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 8px;font:inherit;font-size:12px;min-height:34px}
+.ffilters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 0}
+.ffilters::-webkit-scrollbar{display:none}
+.fchip{border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;min-height:34px;cursor:pointer;white-space:nowrap;transition:background-color var(--d1,150ms) var(--ease-out,ease),color var(--d1,150ms) var(--ease-out,ease)}
+.fchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.pnew{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:2px 7px;vertical-align:middle}
+.pm-body{display:flex;flex-direction:column;gap:8px;padding:14px}
+.pm-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:13px 14px;border-radius:12px;min-height:48px;cursor:pointer;text-align:start}
+.pm-btn:active{transform:scale(.99)}
+.sheet-x{border:0;background:transparent;color:var(--ink);font-size:18px;margin-inline-start:auto;cursor:pointer;padding:6px 10px;min-height:40px}
