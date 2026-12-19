@@ -418,3 +418,19 @@ body.fab-right .fab{inset-inline-start:auto;inset-inline-end:16px}
 .pm-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:13px 14px;border-radius:12px;min-height:48px;cursor:pointer;text-align:start}
 .pm-btn:active{transform:scale(.99)}
 .sheet-x{border:0;background:transparent;color:var(--ink);font-size:18px;margin-inline-start:auto;cursor:pointer;padding:6px 10px;min-height:40px}
+
+/* ===== دفعة ١٩ ===== */
+.bn{position:relative}
+.bn-badge{position:absolute;top:1px;inset-inline-end:4px;min-width:18px;height:18px;border-radius:999px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.cmp-fmt{display:flex;gap:6px;padding:0 2px 6px}
+.cmp-fmt button{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;min-width:36px;min-height:34px;border-radius:9px;cursor:pointer}
+html[data-font="lg"] body{zoom:1.12}
+html[data-contrast="high"]{--ink:#000;--muted:#3a3438;--line:#111}
+html[data-contrast="high"] body{font-weight:600}
+html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-contrast="high"] .prof-card{border:1.5px solid #111!important}
+.disp-box{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.disp-box h4{font-size:13px;margin:0 0 8px}
+.disp-row{display:flex;gap:8px;flex-wrap:wrap}
+.disp-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:9px 12px;border-radius:11px;min-height:40px;cursor:pointer}
+/* ٢٣: الصور أخف شوية في الوضع الغامق */
+@media (prefers-color-scheme:dark){img{filter:brightness(.88) saturate(.95)}}
