@@ -5738,3 +5738,100 @@ sb.auth.onAuthStateChange(function(ev, s){
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   setTimeout(function(){ maybeTour(); maybeStartHere(); }, 1200);
 })();
+
+/* ===== دفعة تامنة: ٩٤ ردود إيموجي · ٩٩ تثبيت رسالة =====
+   تحفّظ أمني: جدول msg_reactions عنده RLS بسياسة mr_all (authenticated, using true).
+   مقبول لأن الموقع لشخصين بس. لو اتفتح التسجيل لأي حد تاني، السياسة دي بتبقى تسريب
+   و لازم تتضيّق لـ(select/insert/delete where user_id = auth.uid()). */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var EMOJIS=['❤️','😂','🥹','😮'];
+  var RX=[], PINNED=null;
+  function sbClient(){ try{ return (typeof sb!=='undefined') ? sb : null; }catch(e){ return null; } }
+  async function loadReactions(){
+    var c=sbClient(); if(!c) return;
+    try{
+      var r=await c.from('msg_reactions').select('message_id,user_id,emoji').limit(1000);
+      if(!r.error) RX = r.data || [];
+    }catch(e){}
+  }
+  async function loadPinned(){
+    var c=sbClient(); if(!c) return;
+    try{
+      var r=await c.from('messages').select('id,body,sender,pinned_at').not('pinned_at','is',null).order('pinned_at',{ascending:false}).limit(1);
+      if(!r.error) PINNED = (r.data && r.data[0]) || null;
+    }catch(e){}
+  }
+  function rxFor(id){ return RX.filter(function(x){ return x.message_id===id; }); }
+  function paintReactions(){
+    Array.prototype.forEach.call(document.querySelectorAll('#chatBody .msg'), function(m){
+      var id=m.getAttribute('data-msg'); if(!id) return;
+      var row=m.querySelector('.rx-row');
+      if(!row){ row=document.createElement('div'); row.className='rx-row'; m.appendChild(row); }
+      var mine=rxFor(id);
+      row.innerHTML='';
+      EMOJIS.forEach(function(em){
+        var hits=mine.filter(function(x){ return x.emoji===em; });
+        var b=document.createElement('button');
+        b.type='button'; b.className='rx' + (hits.some(function(h){ return h.user_id===me; }) ? ' on' : '');
+        b.textContent = em + (hits.length ? ' ' + arNum(hits.length) : '');
+        b.addEventListener('click', function(){ toggle(id, em); });
+        row.appendChild(b);
+      });
+    });
+  }
+  async function toggle(id, em){
+    var c=sbClient(); if(!c) return;
+    var existing=RX.filter(function(x){ return x.message_id===id && x.emoji===em && x.user_id===me; })[0];
+    try{
+      if(existing){
+        RX=RX.filter(function(x){ return x!==existing; });
+        paintReactions();
+        await c.from('msg_reactions').delete().match({message_id:id, user_id:me});
+      } else {
+        RX.push({message_id:id, user_id:me, emoji:em});
+        paintReactions();
+        await c.from('msg_reactions').upsert({message_id:id, user_id:me, emoji:em});
+      }
+    }catch(e){}
+  }
+  function paintPin(){
+    var body=$('chatBody'); if(!body) return;
+    var bar=$('pinBar');
+    if(!PINNED){ if(bar) bar.remove(); return; }
+    if(!bar){ bar=document.createElement('div'); bar.id='pinBar'; bar.className='pin-bar';
+      body.parentNode.insertBefore(bar, body); }
+    bar.innerHTML='<span>📌</span><b></b><button type="button" class="pin-btn" id="pinClear">شيل التثبيت</button>';
+    bar.querySelector('b').textContent=(PINNED.body||'').slice(0,60);
+    bar.querySelector('#pinClear').addEventListener('click', async function(){
+      var c=sbClient(); if(!c) return;
+      try{ await c.from('messages').update({pinned_at:null}).eq('id', PINNED.id); PINNED=null; paintPin(); }catch(e){}
+    });
+  }
+  async function pinMessage(id){
+    var c=sbClient(); if(!c) return;
+    try{ await c.from('messages').update({pinned_at:new Date().toISOString()}).eq('id', id); await loadPinned(); paintPin(); }catch(e){}
+  }
+  function addPinButtons(){
+    Array.prototype.forEach.call(document.querySelectorAll('#chatBody .msg'), function(m){
+      if(m.querySelector('.pin-btn')) return;
+      var meta=m.querySelector('.meta'); if(!meta) return;
+      var b=document.createElement('button');
+      b.type='button'; b.className='pin-btn'; b.textContent='📌';
+      b.setAttribute('aria-label','ثبّت الرسالة');
+      b.addEventListener('click', function(){ pinMessage(m.getAttribute('data-msg')); });
+      meta.appendChild(b);
+    });
+  }
+  window.paintReactions=paintReactions;
+  window.loadReactions=loadReactions;
+  window.loadPinned=loadPinned;
+  document.getElementById('bnChat') && document.getElementById('bnChat').addEventListener('click', async function(){
+    await loadReactions(); await loadPinned(); setTimeout(function(){ paintReactions(); addPinButtons(); paintPin(); }, 1200);
+  });
+  setTimeout(async function(){
+    if(document.getElementById('chatPanel') && !document.getElementById('chatPanel').hidden){
+      await loadReactions(); await loadPinned(); paintReactions(); addPinButtons(); paintPin();
+    }
+  }, 3500);
+})();
