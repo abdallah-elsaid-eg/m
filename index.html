@@ -27,7 +27,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ذكرياتنا">
-<link rel="stylesheet" href="app.css?v=5s">
+<link rel="stylesheet" href="app.css?v=5t">
 </head>
 <body class="gate-open">
 <div class="splash" id="splash" aria-hidden="true">
@@ -92,6 +92,7 @@
       <button class="gcard" data-game="tabDm" type="button"><span class="gico">⛀</span><span class="gtx"><b>الداما</b><i>أكل القطع والوصول لآخر اللوح</i></span><span class="garr">‹</span></button>
       <button class="gcard" data-game="tabDom" type="button"><span class="gico">🁫</span><span class="gtx"><b>الدومنة</b><i>البلاطات والدور — لعبة صبر</i></span><span class="garr">‹</span></button>
       <button class="gcard" data-game="tabBg" type="button"><span class="gico">⚂</span><span class="gtx"><b>الطاولة</b><i>باكجامون بالزهر</i></span><span class="garr">‹</span></button>
+      <button class="gcard" data-game="tabMem" type="button"><span class="gico">🧠</span><span class="gtx"><b>ذاكرة</b><i>لاقي الأزواج</i></span><span class="garr">‹</span></button>
       <button class="gcard" data-game="tabOt" type="button"><span class="gico">⚫</span><span class="gtx"><b>أوتيلو</b><i>اقلب أقراص الخصم</i></span><span class="garr">‹</span></button>
     </div>
   </section>
@@ -217,6 +218,12 @@
     </div>
   </section>
 
+  <section id="memPanel" style="display:none">
+    <div class="ghead"><button class="back" id="backMem" type="button">‹ رجوع</button><h2>ذاكرة</h2></div>
+    <p class="gsub" id="memSub">لاقي الأزواج — أقل عدد محاولات يكسب.</p>
+    <div class="mem-board" id="memBoard"></div>
+    <p class="gmsg" id="memMsg"></p>
+  </section>
   <section id="otPanel" style="display:none">
     <div class="card ot-card">
       <div class="ot-head"><span class="ot-turn" id="otTurn">…</span></div>
@@ -357,7 +364,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="app.js?v=5s"></script>
+<script src="app.js?v=5t"></script>
 
 <button id="fabCompose" class="fab" type="button" aria-label="بوست جديد"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
