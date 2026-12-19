@@ -8035,6 +8035,7 @@ window.dateQuery = function(q){
     var r = await sb.from('post_seen').upsert(row, { onConflict:'post_id,user_id', ignoreDuplicates:true });
     if(r.error){ delete marked[pid]; try{ console.error('seen', r.error); }catch(e){} return; }
     if(!seenBy(pid, me)) seen.push(row);
+    decorate();
   }
   var io = null;
   function observe(){
