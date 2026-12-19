@@ -6696,3 +6696,57 @@ window.dateQuery = function(q){
   }
   setTimeout(moreBtn, 2000);
 })();
+
+/* ===== دفعة ٢١: أرشيف سؤال النهاردة (٤٦) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var MON = ['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+  function arDate(d){ return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+  function build(){
+    var s = $('qArchive');
+    if(s) return s;
+    s = document.createElement('div');
+    s.className = 'sheet'; s.id = 'qArchive'; s.hidden = true;
+    s.innerHTML = '<div class="sheet-head"><b>أرشيف سؤال النهاردة</b>' +
+      '<button class="sheet-x" type="button" data-close="1">✕</button></div>' +
+      '<div class="pm-body" id="qArcBody"></div>';
+    document.body.appendChild(s);
+    s.addEventListener('click', function(e){ if(e.target.closest('[data-close]')) s.hidden = true; });
+    return s;
+  }
+  function fill(){
+    var body = $('qArcBody');
+    if(!body) return 0;
+    var list = (typeof DAILY_Q !== 'undefined') ? DAILY_Q : [];
+    var base = (typeof dayIndex === 'function') ? dayIndex() : 0;
+    if(!list.length) return 0;
+    var html = '', n = 0;
+    for(var k = 0; k < 14; k++){
+      var idx = base - k;
+      if(idx < 0) break;
+      var q = list[idx % list.length];
+      var d = new Date();
+      d.setDate(d.getDate() - k);
+      var done = (typeof posts !== 'undefined') && posts.some(function(p){
+        return p.body && p.body.indexOf(q) >= 0 && new Date(p.created_at).toDateString() === d.toDateString();
+      });
+      html += '<div class="qarc-row"><span class="qarc-d">' + arDate(d) + '</span>' +
+        '<span class="qarc-q">' + q + '</span>' +
+        '<span class="qarc-s">' + (done ? 'اتجاوب ✓' : 'لسه') + '</span></div>';
+      n++;
+    }
+    body.innerHTML = html;
+    return n;
+  }
+  window.__qArchive = fill;
+  function btn(){
+    var row = $('qdayRow');
+    if(!row || $('qArcBtn')) return;
+    var b = document.createElement('button');
+    b.id = 'qArcBtn'; b.type = 'button'; b.className = 'qarc-btn'; b.textContent = 'أرشيف';
+    b.addEventListener('click', function(){ var s = build(); fill(); s.hidden = false; });
+    row.appendChild(b);
+  }
+  setTimeout(btn, 3000);
+  setTimeout(btn, 8000);
+})();
