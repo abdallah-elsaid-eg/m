@@ -6625,3 +6625,74 @@ window.dateQuery = function(q){
   }
   setTimeout(dispBox, 2000);
 })();
+
+/* ===== دفعة ٢٠: قائمة الألعاب بالضغط المطوّل (١٧٢) · قائمة «المزيد» للتابات (١٦٦) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  function sheet(id, title, items){
+    var s = document.createElement('div');
+    s.className = 'sheet'; s.id = id; s.hidden = true;
+    s.innerHTML = '<div class="sheet-head"><b>' + title + '</b>' +
+      '<button class="sheet-x" type="button" data-close="' + id + '">✕</button></div>' +
+      '<div class="pm-body">' + items + '</div>';
+    document.body.appendChild(s);
+    s.addEventListener('click', function(e){
+      if(e.target.closest('[data-close]')){ s.hidden = true; return; }
+      var b = e.target.closest('[data-go]');
+      if(!b) return;
+      s.hidden = true;
+      var t = $(b.getAttribute('data-go'));
+      if(t) t.click();
+    });
+    return s;
+  }
+
+  /* ١٧٢ */
+  var gs = null, lp = null;
+  function gamesSheet(){
+    if(gs) return gs;
+    var items = '';
+    [].forEach.call(document.querySelectorAll('.gcard[data-game]'), function(c){
+      var ico = c.querySelector('.gico') ? c.querySelector('.gico').textContent.trim() : '';
+      var nm = c.querySelector('.gtx b') ? c.querySelector('.gtx b').textContent.trim() : c.textContent.trim().slice(0, 18);
+      items += '<button class="pm-btn" type="button" data-go="' + c.getAttribute('data-game') + '">' +
+        '<span>' + ico + '</span><span>' + nm + '</span></button>';
+    });
+    gs = sheet('gamesPick', 'اختار لعبة', items);
+    return gs;
+  }
+  window.__gamesPick = gamesSheet;
+  document.addEventListener('pointerdown', function(e){
+    var t = e.target.closest ? e.target.closest('#tabGames') : null;
+    if(!t) return;
+    clearTimeout(lp);
+    lp = setTimeout(function(){ gamesSheet().hidden = false; }, 550);
+  }, true);
+  ['pointerup','pointercancel','pointermove'].forEach(function(ev){
+    document.addEventListener(ev, function(){ clearTimeout(lp); }, true);
+  });
+
+  /* ١٦٦ */
+  function moreBtn(){
+    var rail = document.querySelector('.tabs');
+    if(!rail || $('tabMoreBtn')) return;
+    var b = document.createElement('button');
+    b.className = 'tab tab-more'; b.id = 'tabMoreBtn'; b.type = 'button';
+    b.innerHTML = '<span>المزيد</span>';
+    rail.appendChild(b);
+    var ms = null;
+    b.addEventListener('click', function(){
+      if(!ms){
+        var items = '';
+        [].forEach.call(rail.querySelectorAll('.tab'), function(t){
+          if(t.id === 'tabMoreBtn' || t.classList.contains('on') || t.classList.contains('active')) return;
+          var label = t.textContent.trim() || t.id;
+          items += '<button class="pm-btn" type="button" data-go="' + t.id + '">' + label + '</button>';
+        });
+        ms = sheet('tabsMore', 'كل التابات', items);
+      }
+      ms.hidden = false;
+    });
+  }
+  setTimeout(moreBtn, 2000);
+})();
