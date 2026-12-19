@@ -215,3 +215,6 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 /* ٢١٤ · خط الأزرار ٦٠٠ · ٢٠٦ · عناوين الهيدر تتقلّم بنقط */
 .act,.send,.btn,.tab,.prof-link,.prof-out{font-weight:600}
 .who{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ١٨٤ · أرقام شريط الإحصائيات بعرض ثابت */
+#stripMe b,.strip b,.stats b{font-variant-numeric:tabular-nums}
