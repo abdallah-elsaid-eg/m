@@ -7612,11 +7612,19 @@ window.dateQuery = function(q){
 
   /* ---------- ١١٧: معاينة اللينكات ككارت ---------- */
   var URLRE = /(https?:\/\/[^\s<>"']+)/i;
+  function ownText(m){
+    var t = '';
+    Array.prototype.slice.call(m.childNodes).forEach(function(n){
+      if(n.nodeType === 3) t += n.nodeValue + ' ';
+      else if(n.nodeType === 1 && !/\.meta|\.mq|\.lk-card|\.lk-tx/.test('.' + (n.className || ''))) t += (n.textContent || '') + ' ';
+    });
+    return t;
+  }
   function linkCards(root){
     qa('.msg', root).forEach(function(m){
       if(m.dataset.lk) return;
       m.dataset.lk = '1';
-      var mm = (m.textContent || '').match(URLRE);
+      var mm = (ownText(m) || '').match(URLRE);
       if(!mm) return;
       var url = mm[1].replace(/[.,،)\]]+$/, '');
       var host = '', path = '';
@@ -7781,7 +7789,7 @@ window.dateQuery = function(q){
     });
     var pick = same.length ? same[0] : null;
     if(!pick){
-      var older = pool.filter(function(x){ return (now - x.at) > 7 * 86400000; });
+      var older = pool.filter(function(x){ return (now - x.at) > 2 * 86400000; });
       if(!older.length) return;
       pick = older[Math.floor(Math.random() * older.length)];
     }
