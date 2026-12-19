@@ -7826,3 +7826,73 @@ window.dateQuery = function(q){
   setTimeout(init, 1200);
   setTimeout(init, 3200);
 })();
+
+/* ===== دفعة ٣٠: تثبيت بوست فوق الحيط (٣١) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  function byId(id){ return posts.filter(function(p){ return p.id === id; })[0]; }
+
+  function decorate(){
+    var feed = $('feed');
+    if(!feed) return;
+    qa('.card[data-post]', feed).forEach(function(card){
+      var id = card.getAttribute('data-post'), p = byId(id);
+      if(!p) return;
+      if(p.author === me && !card.querySelector('[data-pin]')){
+        var bar = card.querySelector('.post-mine');
+        if(!bar){
+          bar = D.createElement('div'); bar.className = 'post-mine';
+          var head = card.querySelector('.post-head');
+          if(head) head.appendChild(bar);
+        }
+        var b = D.createElement('button');
+        b.type = 'button'; b.setAttribute('data-pin', id);
+        b.textContent = p.pinned_at ? 'شيل التثبيت' : 'ثبّت';
+        b.addEventListener('click', function(){ togglePin(id); });
+        bar.appendChild(b);
+      }
+      if(p.pinned_at && !card.querySelector('.pin-badge')){
+        var s = D.createElement('div');
+        s.className = 'pin-badge'; s.textContent = '📌 مثبّت فوق';
+        card.insertBefore(s, card.firstChild);
+      }
+      card.classList.toggle('pinned', !!p.pinned_at);
+    });
+    var pinned = posts.filter(function(p){ return p.pinned_at; });
+    if(pinned.length){
+      var couple = q('#feed .card.couple');
+      var anchor = couple ? couple.nextSibling : feed.firstChild;
+      pinned.slice().sort(function(a,b){ return new Date(b.pinned_at) - new Date(a.pinned_at); }).forEach(function(p){
+        var el = q('.card[data-post="' + p.id + '"]', feed);
+        if(el) feed.insertBefore(el, anchor);
+      });
+    }
+  }
+
+  async function togglePin(id){
+    var p = byId(id);
+    if(!p) return;
+    var old = p.pinned_at;
+    var val = old ? null : new Date().toISOString();
+    p.pinned_at = val;
+    renderFeed();
+    var r = await sb.from('posts').update({ pinned_at: val }).eq('id', id);
+    if(r.error){
+      p.pinned_at = old;
+      renderFeed();
+      try{ console.error('pin', r.error); }catch(e){}
+      alert('مش قدرت أثبّت البوست — جرّب تاني');
+    }
+  }
+
+  var _renderFeed = renderFeed;
+  renderFeed = function(){
+    _renderFeed.apply(null, arguments);
+    decorate();
+  };
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(decorate, 1600); });
+  setTimeout(decorate, 2600);
+})();
