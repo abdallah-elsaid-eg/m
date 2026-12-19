@@ -5439,17 +5439,16 @@ sb.auth.onAuthStateChange(function(ev, s){
 
   /* ٧٣ حجم الملف قبل الرفع */
   function human(n){ var mb=n/1048576; return mb>=1 ? (mb.toFixed(1)+' م.ب') : Math.max(1, Math.round(n/1024))+' ك.ب'; }
-  ['cmpImages','cmpVideos'].forEach(function(id){
-    var inp=$(id); if(!inp) return;
-    inp.addEventListener('change', function(){
-      var box=$('cmpSize');
-      if(!box){ box=document.createElement('p'); box.id='cmpSize'; box.className='cmp-size';
-        var host=inp.parentElement || document.body; host.appendChild(box); }
-      var fs=inp.files||[], total=0;
-      for(var i=0;i<fs.length;i++) total+=fs[i].size;
-      box.textContent = fs.length ? (fs.length + ' ملف · ' + human(total)) : '';
-    });
-  });
+  document.addEventListener('change', function(e){
+    var inp=e.target;
+    if(!inp || (inp.id!=='cmpImages' && inp.id!=='cmpVideos')) return;
+    var box=$('cmpSize');
+    if(!box){ box=document.createElement('p'); box.id='cmpSize'; box.className='cmp-size';
+      var host=inp.parentElement || document.body; host.appendChild(box); }
+    var fs=inp.files||[], total=0;
+    for(var i=0;i<fs.length;i++) total+=fs[i].size;
+    box.textContent = fs.length ? (fs.length + ' ملف · ' + human(total)) : '';
+  }, true);
 
   /* ٥٣ تصدير الحيط */
   function exportWall(){
