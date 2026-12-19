@@ -518,7 +518,7 @@ function renderChat(forceBottom){
     }
     var img = (m.image_path && signedCache[m.image_path]) ? '<img class="chatimg" src="' + esc(signedCache[m.image_path]) + '" alt="">' : '';
     var grp = (lastSender === m.sender) ? ' grp' : '';
-    html += '<div class="msg ' + (mine ? 'mine' : 'hers') + grp + '" data-msg="' + esc(m.id) + '">' + q +
+    html += '<div class="msg ' + (mine ? 'mine' : 'hers') + grp + '" data-msg="' + esc(m.id) + '" data-at="' + esc(m.created_at) + '">' + q +
       (m.body ? emoEsc(m.body) : '') + img +
       '<div class="meta"><span class="tm">' + clock(m.created_at) + '</span>' + tick +
       '<button class="re" data-reply="' + esc(m.id) + '" type="button">رد</button></div></div>';
@@ -5202,10 +5202,11 @@ sb.auth.onAuthStateChange(function(ev, s){
     var btn=document.getElementById('bnChat'); if(!btn) return;
     if(typeof msgs==='undefined' || !msgs) return;
     if(chatVisible()){ localStorage.setItem(SEEN_KEY, String(Date.now())); }
-    var other = (typeof isMe==='function' && isMe(me)) ? HER_ID : ME_ID;
     var seen=seenAt(), n=0;
-    for(var i=0;i<msgs.length;i++){ var m=msgs[i]; if(!m || m.sender!==other) continue;
-      var t=Date.parse(m.created_at); if(t>seen) n++; }
+    Array.prototype.forEach.call(document.querySelectorAll('#chatBody .msg.hers[data-at]'), function(e){
+      var t=Date.parse(e.getAttribute('data-at') || '');
+      if(t && t > seen) n++;
+    });
     var el=btn.querySelector('.nbadge');
     if(!n){ if(el) el.remove(); return; }
     if(!el){ el=document.createElement('span'); el.className='nbadge'; btn.appendChild(el); }
