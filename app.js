@@ -5873,3 +5873,63 @@ sb.auth.onAuthStateChange(function(ev, s){
   var hdr=$('hdrAv');
   if(hdr) hdr.addEventListener('click', function(){ setTimeout(maybePhotoHint, 500); });
 })();
+
+/* ===== دفعة عاشرة: ٤٧ · ٧١ · ٨١ · ٢٩٣ أرشيف الذكريات · ٢٩٢ رسم في البروفايل ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  function allMemories(){ try{ return (typeof memories!=='undefined' && memories) ? memories : []; }catch(e){ return []; } }
+  function monthKey(m){ var d=new Date(m.taken_on || m.created_at); if(isNaN(d)) return null;
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+  function monthLabel(k){ var p=k.split('-'); return AR_MONTHS[(+p[1])-1] + ' ' + arNum(+p[0]); }
+  function buildArchive(){
+    var sheet=$('arcSheet');
+    if(!sheet){
+      sheet=document.createElement('div'); sheet.id='arcSheet'; sheet.className='arc-sheet';
+      sheet.innerHTML='<div class="arc-card"><div class="arc-head"><h3>أرشيف الذكريات</h3>' +
+        '<button type="button" id="arcClose">اقفل</button></div><div id="arcBody"></div></div>';
+      document.body.appendChild(sheet);
+      sheet.addEventListener('click', function(e){ if(e.target===sheet) sheet.classList.remove('on'); });
+      sheet.querySelector('#arcClose').addEventListener('click', function(){ sheet.classList.remove('on'); });
+    }
+    var body=$('arcBody');
+    var ms=allMemories().filter(function(m){ return monthKey(m); });
+    if(!ms.length){ body.innerHTML='<p style="color:var(--muted);font-size:13px">لسه مفيش ذكريات.</p>'; return; }
+    var groups={};
+    ms.forEach(function(m){ var k=monthKey(m); (groups[k]=groups[k]||[]).push(m); });
+    var keys=Object.keys(groups).sort().reverse();
+    body.innerHTML=keys.map(function(k){
+      var list=groups[k];
+      var imgs=list.filter(function(m){ return m.storage_path; }).length;
+      return '<div class="arc-month">'+monthLabel(k)+'<span>'+arNum(list.length)+' ذكرى · '+arNum(imgs)+' صورة</span></div>' +
+        '<div class="arc-grid">'+list.map(function(m){ try{ return memoryCard(m); }catch(e){ return ''; } }).join('')+'</div>';
+    }).join('');
+  }
+  window.buildArchive=buildArchive;
+  function addArchiveBtn(){
+    var host=$('feedSortBtn');
+    if(!host || !host.parentElement || document.querySelector('.arc-btn')) return;
+    var b=document.createElement('button');
+    b.type='button'; b.className='arc-btn'; b.textContent='🗂 أرشيف';
+    b.addEventListener('click', function(){ buildArchive(); $('arcSheet').classList.add('on'); });
+    host.parentElement.insertBefore(b, host.nextSibling);
+  }
+  /* ٢٩٢ رسم عدد الذكريات في البروفايل */
+  function addMemChart(){
+    var prof=document.querySelector('.prof .prof-close'); if(!prof) return;
+    if(document.getElementById('memChart')) return;
+    var ms=allMemories().filter(function(m){ return monthKey(m); });
+    if(!ms.length) return;
+    var counts={}; ms.forEach(function(m){ var k=monthKey(m); counts[k]=(counts[k]||0)+1; });
+    var keys=Object.keys(counts).sort().slice(-6);
+    var max=Math.max.apply(null, keys.map(function(k){ return counts[k]; })) || 1;
+    var box=document.createElement('div'); box.id='memChart';
+    box.innerHTML='<div class="mem-chart">'+keys.map(function(k){
+        var h=Math.round((counts[k]/max)*56)+3;
+        return '<i style="height:'+h+'px" title="'+monthLabel(k)+': '+arNum(counts[k])+'"></i>';
+      }).join('')+'</div><div class="mem-chart-lbl">ذكريات آخر ٦ شهور — '+arNum(ms.length)+' ذكرى</div>';
+    prof.parentNode.insertBefore(box, prof);
+  }
+  window.addMemChart=addMemChart;
+  var av=$('hdrAv'); if(av) av.addEventListener('click', function(){ setTimeout(addMemChart, 600); });
+  setTimeout(addArchiveBtn, 2500);
+})();
