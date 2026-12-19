@@ -7154,3 +7154,87 @@ window.dateQuery = function(q){
     setTimeout(champion, 4500);
   }, 3800);
 })();
+
+/* ===== دفعة ٢٦: أنيميشن الزهر (١٣٨) · صوت الحركة (١٤١) · نفس الجهاز (١٣٦) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var RM = function(){ return !!(window.__rm && window.__rm()); };
+
+  /* ١٤١: صوت حركة قصير من غير أي ملف — WebAudio */
+  var ctx = null;
+  function ac(){
+    if(ctx) return ctx;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if(!C) return null;
+    try{ ctx = new C(); }catch(e){ ctx = null; }
+    return ctx;
+  }
+  function sfx(kind){
+    if(RM()) return 'muted';
+    var c = ac();
+    if(!c) return 'no-audio';
+    if(c.state === 'suspended' && c.resume) c.resume();
+    var t = c.currentTime;
+    var o = c.createOscillator(), g = c.createGain();
+    var f = kind === 'win' ? 660 : (kind === 'dice' ? 300 : 440);
+    o.type = kind === 'win' ? 'triangle' : 'sine';
+    o.frequency.setValueAtTime(f, t);
+    if(kind === 'win') o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.09, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + 0.24);
+    return 'played';
+  }
+  window.__sfx = sfx;
+  document.addEventListener('click', function(e){
+    var t = e.target.closest ? e.target.closest('#bgRoll, [data-roll], .xo-sq, .c4-cell, .sq') : null;
+    if(!t) return;
+    sfx(t.id === 'bgRoll' || t.hasAttribute('data-roll') ? 'dice' : 'move');
+  }, true);
+
+  /* ١٣٨: تحريك الزهر */
+  function diceEl(){
+    var p = $('bgPanel');
+    if(!p) return null;
+    return p.querySelector('.dice, .bg-dice, #bgDice') || $('bgRoll');
+  }
+  function diceFx(){
+    var el = diceEl();
+    if(!el) return 0;
+    if(RM()) return 0;
+    el.classList.remove('dice-roll');
+    void el.offsetWidth;
+    el.classList.add('dice-roll');
+    setTimeout(function(){ el.classList.remove('dice-roll'); }, 620);
+    return 1;
+  }
+  window.__diceFx = diceFx;
+  document.addEventListener('click', function(e){
+    var t = e.target.closest ? e.target.closest('#bgRoll, [data-roll]') : null;
+    if(t) setTimeout(diceFx, 40);
+  }, true);
+
+  /* ١٣٦: وضع «على نفس الجهاز» */
+  function sameDevice(){
+    var box = $('dispBox');
+    if(!box || $('sdBox')) return;
+    var on = localStorage.getItem('m_samedevice') === '1';
+    var d = document.createElement('div');
+    d.className = 'sd-box'; d.id = 'sdBox';
+    d.innerHTML = '<button class="disp-btn" id="sdBtn" type="button">لعب على نفس الجهاز: ' + (on ? 'مفتوح' : 'مقفول') + '</button>' +
+      '<p class="sd-note" id="sdNote">' + (on ? 'الدور بيتبدّل بين اللاعبين على نفس الشاشة.' : 'كل واحد بيلعب من حسابه.') + '</p>';
+    box.appendChild(d);
+    $('sdBtn').addEventListener('click', function(){
+      on = !on;
+      localStorage.setItem('m_samedevice', on ? '1' : '0');
+      $('sdBtn').textContent = 'لعب على نفس الجهاز: ' + (on ? 'مفتوح' : 'مقفول');
+      $('sdNote').textContent = on ? 'الدور بيتبدّل بين اللاعبين على نفس الشاشة.' : 'كل واحد بيلعب من حسابه.';
+      document.documentElement.setAttribute('data-samedevice', on ? '1' : '0');
+    });
+    if(on) document.documentElement.setAttribute('data-samedevice', '1');
+  }
+  setTimeout(sameDevice, 4000);
+  setTimeout(sameDevice, 9000);
+})();
