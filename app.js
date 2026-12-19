@@ -6750,3 +6750,67 @@ window.dateQuery = function(q){
   setTimeout(btn, 3000);
   setTimeout(btn, 8000);
 })();
+
+/* ===== دفعة ٢٢: كارت المناسبات (٥٠) — من غير أي تاريخ افتراضي ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var KEY = 'm_occ';
+  function read(){
+    try{ return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; }catch(e){ return {}; }
+  }
+  function write(o){ localStorage.setItem(KEY, JSON.stringify(o)); }
+  function todayKey(){ var d = new Date(); return (d.getMonth() + 1) + '-' + d.getDate(); }
+  function md(iso){ if(!iso) return ''; var p = String(iso).split('-'); return (+p[1]) + '-' + (+p[2]); }
+
+  var CARDS = {
+    birthday_me: { t:'كل سنة وإنت طيب ❤', s:'النهاردة عيد ميلادك' },
+    birthday_her: { t:'كل سنة وانتي طيبة ❤', s:'النهاردة عيد ميلاد منة' },
+    first_day: { t:'ذكرى أول يوم ❤', s:'النهاردة ذكرى أول يوم لينا' }
+  };
+
+  function paint(){
+    var occ = read();
+    var feed = $('feed');
+    var old = $('occCard');
+    if(old) old.remove();
+    if(!feed) return 0;
+    var hit = null;
+    Object.keys(CARDS).forEach(function(k){
+      if(!hit && occ[k] && md(occ[k]) === todayKey()) hit = k;
+    });
+    if(!hit) return 0;
+    var c = document.createElement('div');
+    c.className = 'card occ-card'; c.id = 'occCard';
+    c.innerHTML = '<div class="occ-emoji">🎉</div><b>' + CARDS[hit].t + '</b><span>' + CARDS[hit].s + '</span>' +
+      '<div class="occ-conf">' + '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>' + '</div>';
+    feed.insertBefore(c, feed.firstChild);
+    return 1;
+  }
+  window.__occ = { get: read, set: function(o){ write(o); return paint(); }, paint: paint };
+
+  /* حقول الضبط — بدون أي قيمة افتراضية */
+  function fields(){
+    var box = $('dispBox');
+    if(!box || $('occBox')) return;
+    var occ = read();
+    var d = document.createElement('div');
+    d.className = 'occ-set'; d.id = 'occBox';
+    d.innerHTML = '<h4>تواريخ المناسبات</h4>' +
+      '<label>عيد ميلادي<input type="date" id="occMe" value="' + (occ.birthday_me || '') + '"></label>' +
+      '<label>عيد ميلاد منة<input type="date" id="occHer" value="' + (occ.birthday_her || '') + '"></label>' +
+      '<label>أول يوم لينا<input type="date" id="occFirst" value="' + (occ.first_day || '') + '"></label>';
+    box.appendChild(d);
+    d.addEventListener('change', function(){
+      write({ birthday_me: $('occMe').value, birthday_her: $('occHer').value, first_day: $('occFirst').value });
+      paint();
+    });
+  }
+  setTimeout(function(){ paint(); }, 2600);
+  setTimeout(fields, 3200);
+  setTimeout(function(){
+    var f = $('feed');
+    if(f && window.MutationObserver){
+      new MutationObserver(function(){ if(!$('occCard')) { clearTimeout(f._oc); f._oc = setTimeout(paint, 400); } }).observe(f, { childList:true });
+    }
+  }, 3000);
+})();
