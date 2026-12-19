@@ -282,3 +282,13 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 .read-aloud{margin-top:6px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:0;cursor:pointer}
 .no-cmts{color:var(--muted);font-size:13px;padding:6px 0}
 .last-talk{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ٢٨٦ · عدّاد الأيام · ٢٦٤ · إضافة للشاشة الرئيسية · ٢٩٦ · صورة الهيدر · ٢٨٩ · توقيع لون كل واحد · ٣٠٠ · خد بريك */
+.days-card{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.days-card b{font-size:20px;font-variant-numeric:tabular-nums}
+.days-card span{font-size:12px;color:var(--muted)}
+.break-btn{border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
+.addhome-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;font-size:13px;line-height:1.8;color:var(--muted)}
+.card .body.sig-mine{border-inline-start:3px solid var(--accent);padding-inline-start:10px}
+.card .body.sig-hers{border-inline-start:3px solid #8e7cc3;padding-inline-start:10px}
+.card.break-flash{outline:2px solid var(--accent);outline-offset:4px;transition:outline-color .4s}
