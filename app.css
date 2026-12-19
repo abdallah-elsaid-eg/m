@@ -306,3 +306,11 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 .tour-card button{flex:1;border:0;border-radius:12px;padding:11px;font:inherit;cursor:pointer}
 .tour-card .tnext{background:var(--accent);color:#fff}
 .tour-card .tskip{background:var(--field);color:var(--ink)}
+
+/* ٩٤ · ردود إيموجي على الرسايل · ٩٩ · تثبيت رسالة */
+.rx-row{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.rx{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:2px 7px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.rx.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.pin-bar{display:flex;align-items:center;gap:8px;background:var(--field);border-radius:12px;padding:7px 10px;margin:0 0 8px;font-size:12px;color:var(--muted)}
+.pin-bar b{color:var(--ink);font-weight:600}
+.pin-btn{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:0 4px;cursor:pointer}
