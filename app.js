@@ -5563,3 +5563,75 @@ sb.auth.onAuthStateChange(function(ev, s){
   document.getElementById('bnChat') && document.getElementById('bnChat').addEventListener('click', function(){ setTimeout(paintLastTalk, 900); });
   setTimeout(paintLastTalk, 2500);
 })();
+
+/* ===== دفعة سادسة: ٢٨٦ · ٢٦٤ · ٢٩٦ · ٢٨٩ · ٣٠٠ ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٢٨٦ عدّاد الأيام */
+  function paintDays(){
+    var strip=$('statsStrip'); if(!strip) return;
+    var m=(strip.textContent||'').match(/([٠-٩0-9]+)/);
+    var el=$('daysCard');
+    if(!el){ el=document.createElement('div'); el.id='daysCard'; el.className='days-card';
+      strip.parentNode.insertBefore(el, strip.nextSibling); }
+    var n = m ? m[1] : '—';
+    el.innerHTML='<div><b>'+n+'</b> <span>يوم مع بعض</span></div><span>من غير خناق ❤</span>';
+  }
+  /* ٢٨٩ توقيع لون كل واحد */
+  function paintSignatures(){
+    Array.prototype.forEach.call(document.querySelectorAll('#feed .card .body'), function(b){
+      if(b.dataset.sig) return; b.dataset.sig='1';
+      var card=b.closest('.card'); if(!card) return;
+      var who=(card.querySelector('.who')||{}).textContent||'';
+      if(/منة/.test(who)) b.classList.add('sig-hers');
+      else if(/عبدالله/.test(who)) b.classList.add('sig-mine');
+    });
+  }
+  /* ٢٩٦ صورة عشوائية من الأرشيف كخلفية للهيدر */
+  function paintHeaderBg(){
+    var hdr=document.querySelector('header.top') || document.querySelector('.top');
+    if(!hdr || hdr.dataset.bg) return;
+    var imgs=Array.prototype.filter.call(document.querySelectorAll('#feed img'), function(i){ return i.naturalWidth>200; });
+    if(!imgs.length) return;
+    var pick=imgs[Math.floor(Math.random()*imgs.length)];
+    hdr.dataset.bg='1';
+    hdr.style.backgroundImage='linear-gradient(rgba(244,241,238,.88), rgba(244,241,238,.94)), url("'+(pick.currentSrc||pick.src)+'")';
+    hdr.style.backgroundSize='cover';
+    hdr.style.backgroundPosition='center';
+  }
+  window.paintFeed6=function(){ paintDays(); paintSignatures(); paintHeaderBg(); };
+  var mo=new MutationObserver(function(){ clearTimeout(mo._t); mo._t=setTimeout(function(){ paintDays(); paintSignatures(); }, 300); });
+  function boot(){ var f=$('feed'); if(f) mo.observe(f,{childList:true,subtree:true}); setTimeout(paintDays, 1200); setTimeout(paintSignatures, 1600); setTimeout(paintHeaderBg, 2400); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* ٢٦٤ إضافة للشاشة الرئيسية */
+  var prof=document.querySelector('.prof .prof-close');
+  if(prof && !document.getElementById('addHome')){
+    var b=document.createElement('button');
+    b.id='addHome'; b.type='button'; b.className='prof-link'; b.textContent='إضافة للشاشة الرئيسية';
+    b.addEventListener('click', function(){
+      var old=document.getElementById('addHomeCard'); if(old){ old.remove(); return; }
+      var d=document.createElement('div'); d.id='addHomeCard'; d.className='addhome-card';
+      d.textContent='من سفاري: زرار المشاركة ← «إضافة إلى الشاشة الرئيسية». من كروم: ⋮ ← «إضافة إلى الشاشة الرئيسية».';
+      b.parentNode.insertBefore(d, b.nextSibling);
+    });
+    prof.parentNode.insertBefore(b, prof);
+  }
+  /* ٣٠٠ خد بريك */
+  var sortBtn=$('feedSortBtn');
+  if(sortBtn && sortBtn.parentElement && !document.querySelector('.break-btn')){
+    var bb=document.createElement('button');
+    bb.type='button'; bb.className='break-btn'; bb.textContent='☕ خد بريك';
+    bb.addEventListener('click', function(){
+      var cards=Array.prototype.slice.call(document.querySelectorAll('#feed .card'));
+      var withMedia=cards.filter(function(c){ return c.querySelector('img,video'); });
+      var pool=withMedia.length?withMedia:cards;
+      if(!pool.length) return;
+      var pick=pool[Math.floor(Math.random()*pool.length)];
+      pick.scrollIntoView({behavior:'smooth', block:'center'});
+      pick.classList.add('break-flash');
+      setTimeout(function(){ pick.classList.remove('break-flash'); }, 1400);
+    });
+    sortBtn.parentElement.insertBefore(bb, sortBtn.nextSibling);
+  }
+})();
