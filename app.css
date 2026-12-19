@@ -233,3 +233,16 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 .chat-down.on{display:block}
 #bnChat{position:relative}
 .nbadge{position:absolute;top:0;inset-inline-end:2px;min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:#fff;font-size:10px;line-height:17px;text-align:center;padding:0 4px;font-weight:700}
+
+/* ١٦٢ · أيقونة جنب اسم التاب · ٢٤٩ · لون هادي مكان الصورة · ٢٥٥ · مفيش نتايج · ٢٤٦ · مفيش نت · ٢٥١ · سبينر · ٢٥٣ · شاشة خطأ · ٢٨٠ · نسخة جديدة */
+.tab svg{width:15px;height:15px;margin-inline-end:5px;vertical-align:-2px}
+.imgwrap{background:#f0ecea;border-radius:12px}
+.search-empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7}
+.offline-bar{position:fixed;top:0;left:0;right:0;background:#3a2b2f;color:#fff;font-size:13px;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:center;z-index:90}
+.offline-bar button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.btn-loading{position:relative;color:transparent!important}
+.btn-loading::after{content:'';position:absolute;inset:0;margin:auto;width:15px;height:15px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:mSpin .7s linear infinite}
+@keyframes mSpin{to{transform:rotate(360deg)}}
+.err-card{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:120}
+.err-card button{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:10px 18px;font:inherit;cursor:pointer}
+.upd-toast{position:fixed;bottom:88px;inset-inline-start:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:14px;font-size:13px;z-index:95;cursor:pointer}
