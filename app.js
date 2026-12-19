@@ -6959,3 +6959,62 @@ window.dateQuery = function(q){
     cups();
   }, 6000);
 })();
+
+/* ===== دفعة ٢٤: صفحة إعدادات جامعة (٢٦) · شات اللعبة جنب اللوح (١٣٤) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ٢٦: مركز إعدادات واحد */
+  var SECTIONS = [
+    { k:'look',  t:'العرض وحجم الخط والتباين', go:function(){ var a=$('profAv'); if(a) a.click(); } },
+    { k:'occ',   t:'تواريخ المناسبات',          go:function(){ var a=$('profAv'); if(a) a.click(); } },
+    { k:'theme', t:'ثيم الشات والخلفية',        go:function(){ var g=$('chatGear'); if(g) g.click(); } },
+    { k:'about', t:'عن الموقع',                 go:function(){ var a=$('aboutBtn'); if(a) a.click(); } },
+    { k:'out',   t:'تسجيل الخروج',              go:function(){ var a=$('signOutBtn'); if(a) a.click(); } }
+  ];
+  function hub(){
+    var s = $('settingsHub');
+    if(s) return s;
+    s = document.createElement('div');
+    s.className = 'sheet'; s.id = 'settingsHub'; s.hidden = true;
+    s.innerHTML = '<div class="sheet-head"><b>الإعدادات</b>' +
+      '<button class="sheet-x" type="button" data-close="1">✕</button></div>' +
+      '<div class="pm-body" id="setHubBody"></div>';
+    document.body.appendChild(s);
+    var body = s.querySelector('#setHubBody');
+    SECTIONS.forEach(function(sec){
+      var b = document.createElement('button');
+      b.className = 'pm-btn set-row'; b.type = 'button'; b.setAttribute('data-set', sec.k);
+      b.textContent = sec.t;
+      b.addEventListener('click', function(){ s.hidden = true; sec.go(); });
+      body.appendChild(b);
+    });
+    s.addEventListener('click', function(e){ if(e.target.closest('[data-close]')) s.hidden = true; });
+    return s;
+  }
+  function gear(){
+    var rail = document.querySelector('.tabs');
+    if(!rail || $('setGear')) return;
+    var b = document.createElement('button');
+    b.className = 'tab tab-more'; b.id = 'setGear'; b.type = 'button';
+    b.innerHTML = '<span>⚙ الإعدادات</span>';
+    b.addEventListener('click', function(){ hub().hidden = false; });
+    rail.appendChild(b);
+  }
+  setTimeout(gear, 2500);
+
+  /* ١٣٤: شات اللعبة جنب اللوح */
+  var PANELS = ['chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel'];
+  function split(){
+    var n = 0;
+    PANELS.forEach(function(id){
+      var p = $(id);
+      if(!p || !p.querySelector('.gchat')) return;
+      if(!p.classList.contains('g-split')){ p.classList.add('g-split'); n++; }
+    });
+    return n;
+  }
+  window.__split = split;
+  setTimeout(split, 2600);
+  setTimeout(split, 6000);
+})();
