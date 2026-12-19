@@ -357,6 +357,7 @@ async function downloadImage(u, btn){
     btn.textContent = '✓';
   }catch(e){
     btn.textContent = '✕';
+    try{ window.open(u, '_blank'); }catch(err){}
   }
   setTimeout(function(){ btn.textContent = was || '⤓'; }, 1600);
 }
