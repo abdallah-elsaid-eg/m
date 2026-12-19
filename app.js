@@ -5132,3 +5132,87 @@ sb.auth.onAuthStateChange(function(ev, s){
     };
   });
 })();
+
+/* ===== دفعة الشات: ١١٦ · ١٠٠ · ٩٢ · ٨٩ · ٩٥ · ١١٨ ===== */
+(function(){
+  var FS_KEY='m_chat_fs', MUTE_KEY='m_chat_muted', SEEN_KEY='m_chat_seen';
+  var panel=document.getElementById('chatPanel');
+  function applyFs(v){ if(panel) panel.style.setProperty('--chat-fs', v); }
+  var box=document.getElementById('cfonts');
+  var FS=[['صغير','14px'],['عادي','15px'],['كبير','17px']];
+  function markFs(){ if(!box) return; var cur=localStorage.getItem(FS_KEY)||'15px';
+    Array.prototype.forEach.call(box.children, function(b){ b.classList.toggle('on', b.dataset.fs===cur); }); }
+  if(box){ FS.forEach(function(p){
+      var b=document.createElement('button'); b.type='button'; b.textContent=p[0]; b.dataset.fs=p[1];
+      b.addEventListener('click', function(){ localStorage.setItem(FS_KEY,p[1]); applyFs(p[1]); markFs(); });
+      box.appendChild(b); }); }
+  applyFs(localStorage.getItem(FS_KEY)||'15px'); markFs();
+
+  var mb=document.getElementById('cmute');
+  function paintMute(){ if(!mb) return; var on=localStorage.getItem(MUTE_KEY)==='1';
+    mb.classList.toggle('on', on);
+    mb.textContent = on ? 'الإشعارات مكتومة — اضغط للتشغيل' : 'كتم إشعارات الشات'; }
+  if(mb){ mb.addEventListener('click', function(){ localStorage.setItem(MUTE_KEY, localStorage.getItem(MUTE_KEY)==='1'?'0':'1'); paintMute(); }); paintMute(); }
+
+  function syncSends(){
+    var ci=document.getElementById('chatInput'), cb=document.getElementById('chatBtn');
+    if(ci&&cb) cb.classList.toggle('hide-send', !ci.value.trim());
+    Array.prototype.forEach.call(document.querySelectorAll('.gchat-in input'), function(i){
+      var b=i.parentElement.querySelector('.send'); if(b) b.classList.toggle('hide-send', !i.value.trim()); });
+  }
+  document.addEventListener('input', function(e){
+    var t=e.target; if(!t) return;
+    if(t.id==='chatInput'){ var b=document.getElementById('chatBtn'); if(b) b.classList.toggle('hide-send', !t.value.trim()); }
+    else if(t.classList && t.classList.contains('gchat-in')===false && t.parentElement && t.parentElement.classList.contains('gchat-in')){
+      var gb=t.parentElement.querySelector('.send'); if(gb) gb.classList.toggle('hide-send', !t.value.trim()); }
+  }, true);
+
+  var body=document.getElementById('chatBody');
+  if(body && !document.getElementById('chatDown')){
+    var down=document.createElement('button');
+    down.id='chatDown'; down.className='chat-down'; down.type='button';
+    down.setAttribute('aria-label','نزّل لآخر رسالة'); down.textContent='↓';
+    document.body.appendChild(down);
+    down.addEventListener('click', function(){ body.scrollTop=body.scrollHeight; });
+    body.addEventListener('scroll', function(){
+      var near = body.scrollHeight - body.clientHeight - body.scrollTop < 140;
+      down.classList.toggle('on', !near);
+    });
+  }
+
+  /* ٩٥ · رد بالسحب */
+  var sw=null;
+  document.addEventListener('pointerdown', function(e){
+    var m=e.target && e.target.closest ? e.target.closest('.msg') : null;
+    if(!m) return; sw={x:e.clientX, y:e.clientY, el:m};
+  }, true);
+  document.addEventListener('pointerup', function(e){
+    if(!sw) return; var dx=e.clientX-sw.x, dy=e.clientY-sw.y, el=sw.el; sw=null;
+    if(dx>60 && Math.abs(dy)<45){ var re=el.querySelector('.re'); if(re) re.click(); }
+  }, true);
+
+  /* ١١٨ · شارة العدد على تاب الشات */
+  function seenAt(){ return +(localStorage.getItem(SEEN_KEY)||0); }
+  function markSeen(){ localStorage.setItem(SEEN_KEY, String(Date.now())); paintBadge(); }
+  function chatVisible(){
+    var p=document.getElementById('chatPanel');
+    return p && !p.hidden && p.offsetParent !== null;
+  }
+  paintBadge = function(){
+    var btn=document.getElementById('bnChat'); if(!btn) return;
+    if(typeof msgs==='undefined' || !msgs) return;
+    if(chatVisible()){ localStorage.setItem(SEEN_KEY, String(Date.now())); }
+    var other = (typeof isMe==='function' && isMe(me)) ? HER_ID : ME_ID;
+    var seen=seenAt(), n=0;
+    for(var i=0;i<msgs.length;i++){ var m=msgs[i]; if(!m || m.sender!==other) continue;
+      var t=Date.parse(m.created_at); if(t>seen) n++; }
+    var el=btn.querySelector('.nbadge');
+    if(!n){ if(el) el.remove(); return; }
+    if(!el){ el=document.createElement('span'); el.className='nbadge'; btn.appendChild(el); }
+    el.textContent = n>9 ? '٩+' : (typeof arNum==='function'? arNum(n) : String(n));
+  };
+  var bn=document.getElementById('bnChat');
+  if(bn) bn.addEventListener('click', function(){ setTimeout(markSeen, 400); });
+  syncSends();
+  setTimeout(function(){ syncSends(); if(typeof paintBadge==='function') paintBadge(); }, 1500);
+})();
