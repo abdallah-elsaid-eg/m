@@ -5835,3 +5835,41 @@ sb.auth.onAuthStateChange(function(ev, s){
     }
   }, 3500);
 })();
+
+/* ===== دفعة تاسعة: ٢٥٩ · ٢٦٦ · ٢٧٧ ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٢٥٩ صفحة ٤٠٤ */
+  var KNOWN=['','#','#feed','#chat','#games'];
+  function check404(){
+    var h=location.hash||'';
+    if(!h || KNOWN.indexOf(h)>=0){ var old=$('nfCard'); if(old) old.remove(); return; }
+    if(h.indexOf('#/')!==0) return;
+    if($('nfCard')) return;
+    var d=document.createElement('div'); d.id='nfCard'; d.className='nf-card';
+    d.innerHTML='<div style="font-size:38px">🧭</div><h2>الصفحة دي مش موجودة</h2>' +
+      '<p>يمكن اللينك قديم أو مكتوب غلط — تعال نرجّعك للحيط.</p>' +
+      '<button type="button" id="nfBack">رجّعني للحيط</button>';
+    document.body.appendChild(d);
+    d.querySelector('#nfBack').addEventListener('click', function(){ location.hash=''; d.remove();
+      var f=$('bnFeed'); if(f) f.click(); });
+  }
+  window.check404=check404;
+  window.addEventListener('hashchange', check404);
+  setTimeout(check404, 1500);
+
+  /* ٢٧٧ تذكير بصورة البروفايل */
+  function maybePhotoHint(){
+    var av=$('hdrAv'); if(!av) return;
+    var hasPhoto=!!av.querySelector('img');
+    if(hasPhoto) return;
+    var prof=document.querySelector('.prof .prof-close'); if(!prof) return;
+    if(document.getElementById('profHint')) return;
+    var d=document.createElement('div'); d.id='profHint'; d.className='prof-hint';
+    d.textContent='لسه من غير صورة — اضغط «تغيير الصورة» عشان البروفايل يبان أحلى.';
+    prof.parentNode.insertBefore(d, prof.nextSibling);
+  }
+  window.maybePhotoHint=maybePhotoHint;
+  var hdr=$('hdrAv');
+  if(hdr) hdr.addEventListener('click', function(){ setTimeout(maybePhotoHint, 500); });
+})();
