@@ -342,6 +342,24 @@ function mediaUrl(m){
   return p.data ? p.data.publicUrl : '';
 }
 
+async function downloadImage(u, btn){
+  var was = btn.textContent;
+  try{
+    btn.textContent = '…';
+    var r = await fetch(u);
+    if(!r.ok) throw new Error('fetch ' + r.status);
+    var bl = await r.blob();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(bl);
+    a.download = 'memory-' + Date.now() + '.jpg';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} }, 5000);
+    btn.textContent = '✓';
+  }catch(e){
+    btn.textContent = '✕';
+  }
+  setTimeout(function(){ btn.textContent = was || '⤓'; }, 1600);
+}
 function postAlt(p){
   var t = String((p && p.body) || '').replace(/\s+/g, ' ').trim();
   if(t.length > 90) t = t.slice(0, 90).trim() + '…';
@@ -361,7 +379,8 @@ function postImagesHtml(p){
     }
     if(!u) return '<div class="imgph"></div>';
     var alt = postAlt(p);
-    return '<img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')" src="' + esc(u) + '" alt="' + esc(alt) + '">';
+    return '<div class="imgwrap"><img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')" src="' + esc(u) + '" alt="' + esc(alt) + '">' +
+      '<button class="imgbtn" type="button" data-dl="' + esc(u) + '" aria-label="نزّل الصورة الأصلية">⤓</button></div>';
   }).join('') + '</div>';
 }
 
@@ -845,6 +864,8 @@ document.addEventListener('input', function(e){
 });
 
 document.addEventListener('click', function(e){
+  var dl = e.target.closest ? e.target.closest('[data-dl]') : null;
+  if(dl){ e.preventDefault(); downloadImage(dl.getAttribute('data-dl'), dl); return; }
   var t = e.target.closest('[data-love]');
   if(t){ toggleLove(t.getAttribute('data-love')); return; }
   var f = e.target.closest('[data-cfocus]');
