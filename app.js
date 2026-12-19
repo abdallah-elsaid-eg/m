@@ -6278,3 +6278,99 @@ sb.auth.onAuthStateChange(function(ev, s){
   setTimeout(paintPlayers, 3000);
   ['bnGames','backGames'].forEach(function(id){ var b=$(id); if(b) b.addEventListener('click', function(){ setTimeout(paintPlayers, 800); }); });
 })();
+
+/* ===== دفعة ١٧: حركة (١٨٥ · ١٨٦ · ١٩٠ · ١٩٢ · ١٩٣ · ١٩٤ · ١٩٥) ===== */
+var lastMsgSeen = null;
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduce(){ return !!(mq && mq.matches); }
+  window.__rm = reduce;
+
+  /* ١٩٠: ظهور الكروت عند التمرير، تأخير متدرّج بحد أقصى ٦ كروت */
+  var io = null;
+  function revealCards(){
+    var feed = $('feed');
+    if(!feed || reduce() || !('IntersectionObserver' in window)) return 0;
+    if(!io){
+      io = new IntersectionObserver(function(es){
+        es.forEach(function(en){
+          if(!en.isIntersecting) return;
+          var el = en.target;
+          var idx = parseInt(el.getAttribute('data-rvi') || '0', 10);
+          el.style.animationDelay = (Math.min(idx, 6) * 40) + 'ms';
+          el.classList.add('in');
+          io.unobserve(el);
+        });
+      }, { rootMargin:'0px 0px -8% 0px' });
+    }
+    var pending = [].slice.call(feed.querySelectorAll('.card')).filter(function(el){
+      if(el.classList.contains('in') || el.classList.contains('rv')) return false;
+      return el.getBoundingClientRect().top > window.innerHeight * 0.85;
+    });
+    pending.forEach(function(el, i){ el.setAttribute('data-rvi', String(i)); el.classList.add('rv'); io.observe(el); });
+    return pending.length;
+  }
+  window.__reveal = revealCards;
+  setTimeout(revealCards, 1200);
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('#bnFeed') : null;
+    if(t) setTimeout(revealCards, 700);
+  }, true);
+
+  /* ١٩٢: مؤشر كتابة بنقط متحركة */
+  var tEl = null, tCh = null;
+  function ensureTyping(){
+    var b = $('chatBody');
+    if(!b) return null;
+    if(!tEl){
+      tEl = document.createElement('div');
+      tEl.className = 'typing'; tEl.id = 'typingInd';
+      tEl.innerHTML = '<i></i><i></i><i></i>';
+    }
+    if(tEl.parentNode !== b) b.appendChild(tEl);
+    return tEl;
+  }
+  function showTyping(ms){
+    var el = ensureTyping();
+    if(!el) return false;
+    el.classList.add('on');
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.classList.remove('on'); }, ms || 2600);
+    return true;
+  }
+  window.__typing = showTyping;
+  function typingChannel(){
+    if(tCh || typeof sb === 'undefined' || !sb) return tCh;
+    try{
+      tCh = sb.channel('m-typing');
+      tCh.on('broadcast', { event:'typing' }, function(msg){
+        var p = msg && msg.payload;
+        if(!p || !p.who) return;
+        if(typeof me !== 'undefined' && p.who === me) return;
+        showTyping(2600);
+      }).subscribe();
+    }catch(e){ tCh = null; }
+    return tCh;
+  }
+  var lastPing = 0;
+  document.addEventListener('input', function(e){
+    var t = e.target;
+    if(!t || t.id !== 'chatInput') return;
+    if(typeof me === 'undefined' || !me || !t.value.trim()) return;
+    var now = Date.now();
+    if(now - lastPing < 1200) return;
+    lastPing = now;
+    var ch = typingChannel();
+    if(ch){ try{ ch.send({ type:'broadcast', event:'typing', payload:{ who: me } }); }catch(err){} }
+  }, true);
+  if(window.MutationObserver){
+    setTimeout(function(){
+      var b = $('chatBody');
+      if(!b) return;
+      new MutationObserver(function(){
+        if(tEl && tEl.classList.contains('on') && tEl.parentNode !== b) b.appendChild(tEl);
+      }).observe(b, { childList:true });
+    }, 1500);
+  }
+})();
