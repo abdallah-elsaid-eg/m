@@ -6014,3 +6014,47 @@ sb.auth.onAuthStateChange(function(ev, s){
     var b=$(id); if(b) b.addEventListener('click', function(){ setTimeout(paintTitleAndTimer, 900); });
   });
 })();
+
+/* ===== دفعة تانية عشر: ٨٢ قص مربّع للبروفايل · ٢٧٦ تحذير المتصفح القديم ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٨٢ قص مربّع */
+  async function squareCrop(file){
+    var bmp;
+    try{ bmp = await createImageBitmap(file); }catch(e){ return file; }
+    var side=Math.min(bmp.width, bmp.height);
+    var sx=Math.floor((bmp.width-side)/2), sy=Math.floor((bmp.height-side)/2);
+    var cv=document.createElement('canvas'); cv.width=512; cv.height=512;
+    var g=cv.getContext('2d'); g.drawImage(bmp, sx, sy, side, side, 0, 0, 512, 512);
+    var blob=await new Promise(function(res){ cv.toBlob(res, 'image/jpeg', 0.9); });
+    if(!blob) return file;
+    try{ return new File([blob], (file.name||'avatar').replace(/\.[^.]+$/,'')+'-square.jpg', {type:'image/jpeg'}); }
+    catch(e){ return file; }
+  }
+  window.squareCrop=squareCrop;
+  var pf=$('profFile');
+  if(pf) pf.addEventListener('change', async function(e){
+    var f=pf.files && pf.files[0];
+    if(!f) return;
+    var cropped=await squareCrop(f);
+    try{
+      var dt=new DataTransfer(); dt.items.add(cropped); pf.files=dt.files;
+    }catch(err){}
+  }, true);
+
+  /* ٢٧٦ تحذير المتصفح القديم */
+  function oldBrowserCheck(){
+    var ok = true;
+    try{
+      ok = !!(window.Promise && window.fetch && window.CSS && CSS.supports && CSS.supports('display','grid'));
+    }catch(e){ ok=false; }
+    if(ok) return false;
+    var d=document.createElement('div'); d.className='old-browser';
+    d.innerHTML='<div style="font-size:34px">🧓</div><div style="font-weight:600">المتصفح ده قديم شوية</div>' +
+      '<p>الموقع بيشتغل أحسن على كروم أو سفاري حديث. جرّب تحدّث المتصفح أو افتحه من متصفح تاني.</p>';
+    document.body.appendChild(d);
+    return true;
+  }
+  window.oldBrowserCheck=oldBrowserCheck;
+  setTimeout(oldBrowserCheck, 800);
+})();
