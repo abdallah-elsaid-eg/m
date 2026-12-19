@@ -5401,3 +5401,82 @@ sb.auth.onAuthStateChange(function(ev, s){
     games.appendChild(rb);
   }
 })();
+
+/* ===== دفعة رابعة: ٣٧ اقرا المزيد · ٥٢ وسوم · ٧٣ حجم الملف · ٥٣ تصدير الحيط ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٥٢ وسوم + ٣٧ اقرا المزيد */
+  function enhanceBodies(){
+    Array.prototype.forEach.call(document.querySelectorAll('#feed .card .body'), function(b){
+      if(b.dataset.enh) return; b.dataset.enh='1';
+      /* وسوم */
+      if(!b.querySelector('.htag') && /#[\u0600-\u06FFA-Za-z_0-9]{2,}/.test(b.textContent||'')){
+        b.innerHTML = b.innerHTML.replace(/(#[\u0600-\u06FFA-Za-z_0-9]{2,})/g, '<span class="htag">$1</span>');
+      }
+      /* اقرا المزيد */
+      if(b.scrollHeight > 320){
+        b.classList.add('clamp');
+        var btn=document.createElement('button');
+        btn.type='button'; btn.className='readmore'; btn.textContent='اقرا المزيد';
+        btn.addEventListener('click', function(){ b.classList.remove('clamp'); btn.remove(); });
+        b.parentNode.insertBefore(btn, b.nextSibling);
+      }
+    });
+  }
+  window.enhanceBodies=enhanceBodies;
+  document.addEventListener('click', function(e){
+    var t=e.target;
+    if(t && t.classList && t.classList.contains('htag')){
+      var fs=$('feedSearch');
+      if(fs){ fs.value=t.textContent.trim(); fs.dispatchEvent(new Event('input',{bubbles:true}));
+        var f=$('feed'); if(f && f.scrollIntoView) f.scrollIntoView({block:'start'}); }
+      e.preventDefault();
+    }
+  });
+  var mo=new MutationObserver(function(){ clearTimeout(mo._t); mo._t=setTimeout(enhanceBodies, 200); });
+  function boot(){ var f=$('feed'); if(f) mo.observe(f, {childList:true, subtree:true}); enhanceBodies(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* ٧٣ حجم الملف قبل الرفع */
+  function human(n){ var mb=n/1048576; return mb>=1 ? (mb.toFixed(1)+' م.ب') : Math.max(1, Math.round(n/1024))+' ك.ب'; }
+  ['cmpImages','cmpVideos'].forEach(function(id){
+    var inp=$(id); if(!inp) return;
+    inp.addEventListener('change', function(){
+      var box=$('cmpSize');
+      if(!box){ box=document.createElement('p'); box.id='cmpSize'; box.className='cmp-size';
+        var host=inp.parentElement || document.body; host.appendChild(box); }
+      var fs=inp.files||[], total=0;
+      for(var i=0;i<fs.length;i++) total+=fs[i].size;
+      box.textContent = fs.length ? (fs.length + ' ملف · ' + human(total)) : '';
+    });
+  });
+
+  /* ٥٣ تصدير الحيط */
+  function exportWall(){
+    var lines=[];
+    Array.prototype.forEach.call(document.querySelectorAll('#feed .card'), function(card){
+      var who=(card.querySelector('.who')||{}).textContent||'';
+      var tm=(card.querySelector('.tm')||{}).textContent||'';
+      var body=(card.querySelector('.body')||{}).innerText||'';
+      if(!body.trim() && !card.querySelector('img,video')) return;
+      lines.push('— ' + who.trim() + ' · ' + tm.trim());
+      if(body.trim()) lines.push(body.trim());
+      if(card.querySelector('img,video')) lines.push('[صورة/فيديو]');
+      lines.push('');
+    });
+    var text='ذكرياتنا — تصدير الحيط\n\n' + lines.join('\n');
+    var blob=new Blob([text], {type:'text/plain;charset=utf-8'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a'); a.href=url; a.download='ذكرياتنا-الحيط.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  window.exportWall=exportWall;
+  var sortBtn=$('feedSortBtn');
+  if(sortBtn && sortBtn.parentElement && !document.querySelector('.export-wall')){
+    var eb=document.createElement('button');
+    eb.type='button'; eb.className='export-wall'; eb.textContent='⬇ تصدير';
+    eb.addEventListener('click', exportWall);
+    sortBtn.parentElement.insertBefore(eb, sortBtn.nextSibling);
+  }
+})();
