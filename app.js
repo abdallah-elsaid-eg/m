@@ -7018,3 +7018,135 @@ window.dateQuery = function(q){
   setTimeout(split, 2600);
   setTimeout(split, 6000);
 })();
+
+/* ===== دفعة ٢٥: سجل الحركات (١٣٩) · بطل الأسبوع (١٤٤) · كونفيتي الفوز (١٤٨) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var ar = function(s){ return String(s).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
+  var PANEL = { chess:'chessPanel', xo:'xoPanel', c4:'c4Panel', dm:'dmPanel', dom:'domPanel', bg:'bgPanel', ot:'otPanel' };
+  var TABLES = { chess:'chess_games', xo:'xo_games', c4:'c4_games', dom:'dom_games', bg:'bg_games', ot:'ot_games' };
+  var NAMES = { chess:'شطرنج', xo:'إكس أو', c4:'الأربعة', dm:'الداما', dom:'الدومنة', bg:'الطاولة', ot:'أوتيلو' };
+  var DATA = {};
+
+  function moveText(k, m){
+    if(!m) return '';
+    if(k === 'chess' && m.f && m.t) return m.f + ' → ' + m.t;
+    if(typeof m === 'string') return m;
+    if(m.from !== undefined && m.to !== undefined) return m.from + ' → ' + m.to;
+    if(m.c !== undefined && m.r !== undefined) return 'ع' + ar(m.c) + ' · ص' + ar(m.r);
+    if(m.sq !== undefined) return String(m.sq);
+    return 'حركة';
+  }
+
+  async function load(){
+    var keys = Object.keys(TABLES);
+    for(var i = 0; i < keys.length; i++){
+      var k = keys[i];
+      try{
+        var r = await sb.from(TABLES[k]).select('*').order('updated_at', { ascending:false }).limit(1);
+        DATA[k] = (r.data && r.data[0]) ? r.data[0] : null;
+      }catch(e){ DATA[k] = null; }
+    }
+    return DATA;
+  }
+
+  /* ١٣٩: سجل حركات قابل للطي */
+  function moveLog(){
+    var made = 0;
+    Object.keys(PANEL).forEach(function(k){
+      var p = $(PANEL[k]);
+      if(!p || p.querySelector('.mlog')) return;
+      var box = document.createElement('div');
+      box.className = 'mlog'; box.id = 'mlog-' + k;
+      box.innerHTML = '<button class="mlog-t" type="button" aria-expanded="false">الحركات <b data-mcount>٠</b> <span>▾</span></button>' +
+        '<div class="mlog-b" hidden></div>';
+      p.appendChild(box);
+      box.querySelector('.mlog-t').addEventListener('click', function(){
+        var b = box.querySelector('.mlog-b');
+        b.hidden = !b.hidden;
+        this.setAttribute('aria-expanded', b.hidden ? 'false' : 'true');
+      });
+      made++;
+    });
+    return made;
+  }
+  function paintMoves(){
+    var n = 0;
+    Object.keys(PANEL).forEach(function(k){
+      var box = $('mlog-' + k);
+      if(!box) return;
+      var row = DATA[k];
+      var mv = (row && Array.isArray(row.moves)) ? row.moves : [];
+      box.querySelector('[data-mcount]').textContent = ar(mv.length);
+      var body = box.querySelector('.mlog-b');
+      if(!mv.length){ body.innerHTML = '<div class="mlog-e">لسه مفيش حركات في الماتش ده</div>'; return; }
+      body.innerHTML = mv.slice(-12).map(function(m, i){
+        return '<div class="mlog-r"><span>' + ar(mv.length - Math.min(12, mv.length) + i + 1) + '</span><span>' + moveText(k, m) + '</span></div>';
+      }).join('');
+      n++;
+    });
+    return n;
+  }
+
+  /* ١٤٤: بطل الأسبوع */
+  function champion(){
+    var panel = $('gamesPanel');
+    if(!panel) return 0;
+    var tally = {};
+    Object.keys(DATA).forEach(function(k){
+      var r = DATA[k];
+      if(!r || !r.updated_at) return;
+      if((Date.now() - new Date(r.updated_at).getTime()) > 7 * 86400000) return;
+      var a = (r.wins_p1 !== undefined) ? +r.wins_p1 : (r.wins_x !== undefined ? +r.wins_x : null);
+      var b = (r.wins_p2 !== undefined) ? +r.wins_p2 : (r.wins_o !== undefined ? +r.wins_o : null);
+      if(a === null || b === null) return;
+      tally.a = (tally.a || 0) + a;
+      tally.b = (tally.b || 0) + b;
+    });
+    var old = $('gChamp');
+    if(old) old.remove();
+    var a = tally.a || 0, b = tally.b || 0;
+    if(!a && !b) return 0;
+    var who = a === b ? 'متعادلين' : (a > b ? 'عبدالله' : 'منة');
+    var line = document.createElement('div');
+    line.className = 'g-champ'; line.id = 'gChamp';
+    line.innerHTML = '<span>🏆 بطل الأسبوع</span><b>' + who + '</b><i>' + ar(Math.max(a, b)) + ' فوز</i>';
+    var head = panel.querySelector('.ghead, h2');
+    if(head && head.parentNode === panel) panel.insertBefore(line, head.nextSibling);
+    else panel.insertBefore(line, panel.firstChild);
+    return 1;
+  }
+
+  /* ١٤٨: كونفيتي الفوز — ٨٠٠ms */
+  function confetti(){
+    var host = $('confettiFx');
+    if(!host){
+      host = document.createElement('div');
+      host.className = 'conf-fx'; host.id = 'confettiFx';
+      document.body.appendChild(host);
+    }
+    if(window.__rm && window.__rm()) return 0;
+    host.innerHTML = '';
+    var n = 26;
+    for(var i = 0; i < n; i++){
+      var p = document.createElement('i');
+      p.style.left = (Math.random() * 100).toFixed(1) + '%';
+      p.style.animationDelay = (Math.random() * 0.25).toFixed(2) + 's';
+      p.style.background = ['#f4c430','#dd6280','#8e7cc3','#5cc9a7'][i % 4];
+      host.appendChild(p);
+    }
+    clearTimeout(host._t);
+    host._t = setTimeout(function(){ host.innerHTML = ''; }, 820);
+    return n;
+  }
+  window.__confetti = confetti;
+
+  setTimeout(async function(){
+    moveLog();
+    await load();
+    paintMoves();
+    champion();
+    setTimeout(function(){ moveLog(); paintMoves(); }, 4000);
+    setTimeout(champion, 4500);
+  }, 3800);
+})();
