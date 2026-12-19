@@ -526,3 +526,65 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .upl-err b{font-size:13px}
 .upl-err span{flex:1;font-size:12.5px;opacity:.9;min-width:140px}
 .upl-err button{border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;min-height:34px;cursor:pointer}
+
+/* ===== دفعة ٢٩: ٤٨ · ٧٦ · ٨٥ · ٩٧ · ١١٧ · ١١٩ · ٢٥٦ · ٢٩٧ ===== */
+
+/* توست */
+.m-toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);z-index:400;
+  display:flex;align-items:center;gap:10px;max-width:min(92vw,460px);padding:11px 14px;border-radius:14px;
+  background:rgba(32,26,28,.94);color:#fff;font-size:13px;line-height:1.5;box-shadow:0 10px 26px rgba(0,0,0,.24);
+  opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+.m-toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.m-toast span{flex:1}
+.m-toast button{border:0;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:700;font-size:12.5px;
+  padding:6px 11px;border-radius:9px;cursor:pointer;min-height:32px}
+
+/* ٤٨ */
+.quickup{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;
+  padding:8px 11px;border-radius:11px;min-height:36px;cursor:pointer;white-space:nowrap}
+.quickup:active{background:var(--accent-soft,#f6e9ee)}
+.quickup[disabled]{opacity:.6}
+
+/* ٨٥ */
+.wm-lab{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;
+  padding:6px 8px;border-radius:10px;border:1px dashed var(--line)}
+.wm-lab input{width:16px;height:16px;accent-color:var(--accent)}
+
+/* ٧٦ */
+.cmp-item{touch-action:pan-y}
+.cmp-item.drag{outline:2px solid var(--accent);outline-offset:2px;transform:scale(.97);z-index:2}
+
+/* ١١٧ */
+.lk-card{display:flex;align-items:center;gap:9px;margin-top:7px;padding:8px 10px;border-radius:12px;
+  background:rgba(0,0,0,.05);border:1px solid var(--line);text-decoration:none;color:inherit;max-width:100%}
+.msg.mine .lk-card{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3)}
+.lk-ico{font-size:15px;line-height:1}
+.lk-tx{display:flex;flex-direction:column;min-width:0}
+.lk-tx b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-tx i{font-style:normal;font-size:11.5px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ١١٩ */
+.mq-bar{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:7px 10px;border-radius:11px;
+  background:var(--accent-soft,#f6e9ee);font-size:12px;font-weight:700;color:var(--ink)}
+.mq-bar span{flex:1}
+.mq-bar button{border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;min-width:30px;min-height:30px}
+.msg .mq{border-inline-start:3px solid var(--accent);padding:2px 8px;margin:0 0 5px;border-radius:4px;
+  background:rgba(0,0,0,.04);font-size:12px;opacity:.85;max-width:100%}
+.msg .mq div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg.mine .mq{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6)}
+
+/* ٩٧ */
+.m-msgmenu{position:fixed;z-index:420;min-width:170px;padding:6px;border-radius:14px;background:var(--card);
+  border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.m-msgmenu button{display:block;width:100%;text-align:start;border:0;background:transparent;color:var(--ink);
+  font:inherit;font-size:13px;padding:11px 12px;border-radius:10px;min-height:42px;cursor:pointer}
+.m-msgmenu button:active{background:var(--accent-soft,#f6e9ee)}
+
+/* ٢٥٦ */
+.gate-note{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fdf1e3;color:#7a5320;
+  font-size:12.5px;font-weight:600;line-height:1.55}
+
+/* ٢٩٧ */
+.card.morning{border:1px solid var(--line);background:linear-gradient(180deg,#fffdf8,var(--card))}
+.card.morning .lbl{font-size:12.5px;font-weight:800;color:var(--accent);margin-bottom:8px}
+.card.morning .otd-inner{border:0;padding:0;background:transparent}
