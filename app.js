@@ -6814,3 +6814,148 @@ window.dateQuery = function(q){
     }
   }, 3000);
 })();
+
+/* ===== دفعة ٢٣: نتايج الألعاب (١٢٢) · إحصائيات البروفايل (١٣٥) · كأس الفايز (٢٨٧) · تذكير الماتش الواقف (١٥٢) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var T = [
+    { k:'chess', t:'chess_games', name:'شطرنج', a:'white', b:'black', wa:'', wb:'' },
+    { k:'xo',    t:'xo_games',    name:'إكس أو', a:'x_player', b:'o_player', wa:'wins_x', wb:'wins_o' },
+    { k:'c4',    t:'c4_games',    name:'الأربعة', a:'p1', b:'p2', wa:'wins_p1', wb:'wins_p2' },
+    { k:'dm',    t:null,          name:'الداما', a:'p1', b:'p2', wa:'wins_p1', wb:'wins_p2' },
+    { k:'dom',   t:'dom_games',   name:'الدومنة', a:'p1', b:'p2', wa:'wins_p1', wb:'wins_p2' },
+    { k:'bg',    t:'bg_games',    name:'الطاولة', a:'p1', b:'p2', wa:'wins_p1', wb:'wins_p2' },
+    { k:'ot',    t:'ot_games',    name:'أوتيلو', a:'p1', b:'p2', wa:'wins_p1', wb:'wins_p2' }
+  ];
+  var STATS = null;
+  var ar = function(s){ return String(s).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
+
+  async function load(){
+    var out = [];
+    for(var i = 0; i < T.length; i++){
+      var g = T[i];
+      if(!g.t){ out.push({ g:g, row:null }); continue; }
+      try{
+        var r = await sb.from(g.t).select('*').order('updated_at', { ascending:false }).limit(1);
+        out.push({ g:g, row: (r.data && r.data[0]) ? r.data[0] : null });
+      }catch(e){ out.push({ g:g, row:null }); }
+    }
+    STATS = out;
+    return out;
+  }
+  function wins(entry){
+    var g = entry.g, r = entry.row;
+    if(!r) return null;
+    if(!g.wa) return { a:null, b:null };
+    return { a: +r[g.wa] || 0, b: +r[g.wb] || 0 };
+  }
+
+  /* ١٢٢: سجل النتايج في تاب الألعاب */
+  function results(){
+    var panel = $('gamesPanel');
+    if(!panel || $('gResults')) return;
+    var card = document.createElement('div');
+    card.className = 'card g-results'; card.id = 'gResults';
+    card.innerHTML = '<b class="g-results-h">سجل النتايج</b><div class="g-results-body" id="gResultsBody">بحسب…</div>';
+    panel.insertBefore(card, panel.querySelector('.glist') || panel.firstChild);
+  }
+  function paintResults(){
+    var body = $('gResultsBody');
+    if(!body || !STATS) return 0;
+    var rows = '';
+    STATS.forEach(function(e){
+      var w = wins(e);
+      var score = (!w || w.a === null) ? '—' : (ar(w.a) + ' — ' + ar(w.b));
+      var lead = (w && w.a !== null) ? (w.a > w.b ? 'a' : (w.b > w.a ? 'b' : '')) : '';
+      rows += '<div class="g-res-row"><span class="g-res-n">' + e.g.name + '</span>' +
+        '<span class="g-res-s">' + score + '</span>' +
+        '<span class="g-res-c">' + (lead ? '🏆' : '') + '</span></div>';
+    });
+    body.innerHTML = rows;
+    return STATS.length;
+  }
+
+  /* ١٣٥: إحصائيات في البروفايل */
+  function profileStats(){
+    var card = document.querySelector('.prof-card');
+    if(!card || $('profStats')) return;
+    var d = document.createElement('div');
+    d.className = 'prof-stats'; d.id = 'profStats';
+    d.innerHTML = '<h4>إحصائيات الألعاب</h4><div id="profStatsBody">بحسب…</div>';
+    card.appendChild(d);
+  }
+  function paintProfile(){
+    var body = $('profStatsBody');
+    if(!body || !STATS) return 0;
+    var rows = '', played = 0;
+    STATS.forEach(function(e){
+      var w = wins(e);
+      if(!w || w.a === null) return;
+      var total = w.a + w.b;
+      if(!total) return;
+      played++;
+      var pct = Math.round((Math.max(w.a, w.b) / total) * 100);
+      rows += '<div class="pst-row"><span>' + e.g.name + '</span><span>' + ar(total) + ' ماتش</span><span>أعلى نسبة ' + ar(pct) + '٪</span></div>';
+    });
+    body.innerHTML = rows || '<div class="pst-row"><span>لسه مفيش ماتشات خلصت</span></div>';
+    return played;
+  }
+
+  /* ٢٨٧: كأس جانب الفايز في سطر اللاعبين */
+  function cups(){
+    if(!STATS) return 0;
+    var n = 0;
+    STATS.forEach(function(e){
+      var w = wins(e);
+      if(!w || w.a === null || w.a === w.b) return;
+      var panel = { chess:'chessPanel', xo:'xoPanel', c4:'c4Panel', dm:'dmPanel', dom:'domPanel', bg:'bgPanel', ot:'otPanel' }[e.g.k];
+      var p = panel ? $(panel) : null;
+      if(!p) return;
+      var row = p.querySelector('.gplayers');
+      if(!row || row.querySelector('.gp-cup')) return;
+      var gps = row.querySelectorAll('.gp');
+      var idx = w.a > w.b ? 0 : 1;
+      if(!gps[idx]) return;
+      var c = document.createElement('span');
+      c.className = 'gp-cup'; c.textContent = '🏆';
+      gps[idx].appendChild(c);
+      n++;
+    });
+    return n;
+  }
+
+  /* ١٥٢: تذكير لطيف لو الماتش واقف ٣ أيام */
+  function idle(){
+    var panel = $('gamesPanel');
+    if(!panel || !STATS || $('gIdle')) return 0;
+    var oldest = 0, name = '';
+    STATS.forEach(function(e){
+      if(!e.row || !e.row.updated_at) return;
+      if(e.row.status !== 'active') return;
+      var d = (Date.now() - new Date(e.row.updated_at).getTime()) / 86400000;
+      if(d >= 3 && d > oldest){ oldest = d; name = e.g.name; }
+    });
+    if(!oldest) return 0;
+    var line = document.createElement('div');
+    line.className = 'g-idle'; line.id = 'gIdle';
+    line.textContent = 'ماتش ' + name + ' واقف من ' + ar(Math.round(oldest)) + ' يوم — تكمّلوه؟';
+    var head = panel.querySelector('.ghead, h2');
+    if(head && head.parentNode === panel) panel.insertBefore(line, head.nextSibling);
+    else panel.insertBefore(line, panel.firstChild);
+    return 1;
+  }
+
+  window.__gamesStats = function(){ return { n: STATS ? STATS.length : 0, rows: STATS }; };
+  setTimeout(async function(){
+    results(); profileStats();
+    await load();
+    paintResults(); paintProfile();
+    if(window.paintPlayers) window.paintPlayers();
+    setTimeout(cups, 600);
+    idle();
+  }, 3500);
+  setTimeout(function(){
+    if(window.paintPlayers) window.paintPlayers();
+    cups();
+  }, 6000);
+})();
