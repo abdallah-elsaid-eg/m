@@ -5296,3 +5296,108 @@ sb.auth.onAuthStateChange(function(ev, s){
     }
   }catch(e){}
 })();
+
+/* ===== دفعة تالتة: ٣٠ · ٦٨ · ٦٩ · ١٠١ عارض الصور · ١٤٣ إزاي نلعب · ١٥٠ لعبة عشوائية ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ---- عارض الصور ---- */
+  var V=document.createElement('div');
+  V.id='imgViewer';
+  V.innerHTML='<button class="iv-close" type="button" aria-label="اقفل">✕</button>' +
+    '<button class="iv-nav iv-prev" type="button" aria-label="اللي قبلها">‹</button>' +
+    '<img class="iv-img" alt="">' +
+    '<button class="iv-nav iv-next" type="button" aria-label="اللي بعدها">›</button>' +
+    '<div class="iv-count"></div>';
+  document.body.appendChild(V);
+  var vImg=V.querySelector('.iv-img'), vCount=V.querySelector('.iv-count');
+  var list=[], idx=0, zoomed=false;
+  function paint(){
+    if(!list.length) return;
+    vImg.src=list[idx];
+    vCount.textContent = list.length>1 ? ((idx+1) + ' / ' + list.length) : '';
+    V.querySelector('.iv-prev').classList.toggle('on', list.length>1);
+    V.querySelector('.iv-next').classList.toggle('on', list.length>1);
+    zoomed=false; vImg.style.transform='scale(1)';
+  }
+  function open(urls, i){
+    list=urls.filter(Boolean); idx=Math.max(0, Math.min(i||0, list.length-1));
+    if(!list.length) return;
+    paint(); V.classList.add('on');
+  }
+  function close(){ V.classList.remove('on'); vImg.removeAttribute('src'); list=[]; }
+  V.querySelector('.iv-close').addEventListener('click', close);
+  V.addEventListener('click', function(e){ if(e.target===V) close(); });
+  V.querySelector('.iv-prev').addEventListener('click', function(){ idx=(idx-1+list.length)%list.length; paint(); });
+  V.querySelector('.iv-next').addEventListener('click', function(){ idx=(idx+1)%list.length; paint(); });
+  /* زوم بالضغط المزدوج + سحب بين الصور */
+  vImg.addEventListener('dblclick', function(){ zoomed=!zoomed; vImg.style.transform='scale(' + (zoomed?2:1) + ')'; });
+  var sx=null;
+  vImg.addEventListener('pointerdown', function(e){ sx={x:e.clientX, y:e.clientY}; });
+  vImg.addEventListener('pointerup', function(e){
+    if(!sx) return; var dx=e.clientX-sx.x, dy=e.clientY-sx.y; sx=null;
+    if(Math.abs(dx)>60 && Math.abs(dy)<50 && list.length>1){
+      if(dx<0){ idx=(idx+1)%list.length; } else { idx=(idx-1+list.length)%list.length; }
+      paint();
+    }
+  });
+  document.addEventListener('keydown', function(e){ if(!V.classList.contains('on')) return;
+    if(e.key==='Escape') close();
+    if(e.key==='ArrowRight' && list.length>1){ idx=(idx+1)%list.length; paint(); }
+    if(e.key==='ArrowLeft' && list.length>1){ idx=(idx-1+list.length)%list.length; paint(); } });
+  /* فتح العارض من صور البوستات */
+  document.addEventListener('click', function(e){
+    var im=e.target;
+    if(!im || im.tagName!=='IMG') return;
+    var wrap=im.closest('.imgwrap');
+    if(wrap){
+      var box=wrap.closest('.imgs');
+      var urls=box ? Array.prototype.map.call(box.querySelectorAll('img'), function(x){ return x.currentSrc||x.src; }) : [im.currentSrc||im.src];
+      var at=Array.prototype.indexOf.call(box? box.querySelectorAll('img'):[im], im);
+      open(urls, at); e.preventDefault(); return;
+    }
+    var msg=im.closest('.msg');
+    if(msg){ open([im.currentSrc||im.src], 0); e.preventDefault(); }
+  });
+  window.openImageViewer=open;
+  /* ---- ١٤٣ إزاي نلعب ---- */
+  var RULES={
+    chess:'كل لاعب بيحرّك قطعة واحدة في دوره. الهدف إنك تحاصر الملك. الوزير أقوى قطعة، والفيل بيتحرك قطريًا بس.',
+    xo:'٣×٣ — اللي يعمل ٣ علامات في صف واحد يفوز. اضغط المربع الفاضي عشان تحط علامتك.',
+    c4:'٧ أعمدة — اختار عمود ونزّل قرصك، والقرص بينزل لآخر خانة فاضية. اللي يعمل ٤ في صف يفوز.',
+    dm:'الداما: القطعة بتمشي خطوة قدامية على المربعات الغامقة، والأكل بالقفز فوق قطعة الخصم. اللي ياكل كل قطع التاني يفوز.',
+    dom:'الدومنة: كل واحد عنده بلاطات، وبتلعب بلاطة طرفها بيطابق رقم مكشوف على الطاولة. اللي يخلص بلاطاته الأول يكسب.',
+    bg:'الطاولة (باكجامون): حرّك القطع حسب الزهر، والهدف تطلع كل قطعك بره اللوح قبل الخصم.',
+    ot:'أوتيلو: حط قرصك بحيث تحاصر أقراص الخصم بينك وبين قرص من لونك، فيتقلبوا للونك. الأكتر أقراص في الآخر يكسب.'
+  };
+  var PANELS={chessPanel:'chess', xoPanel:'xo', c4Panel:'c4', dmPanel:'dm', domPanel:'dom', bgPanel:'bg', otPanel:'ot'};
+  var sheet=document.createElement('div');
+  sheet.className='rules-sheet'; sheet.id='rulesSheet';
+  sheet.innerHTML='<div class="rules-card"><h3 id="rulesTitle">إزاي نلعب</h3><p id="rulesBody"></p><button type="button" id="rulesClose">تمام</button></div>';
+  document.body.appendChild(sheet);
+  sheet.addEventListener('click', function(e){ if(e.target===sheet) sheet.classList.remove('on'); });
+  sheet.querySelector('#rulesClose').addEventListener('click', function(){ sheet.classList.remove('on'); });
+  Object.keys(PANELS).forEach(function(pid){
+    var p=$(pid); if(!p || p.querySelector('.rules-btn')) return;
+    var k=PANELS[pid];
+    var b=document.createElement('button');
+    b.type='button'; b.className='rules-btn'; b.textContent='إزاي نلعب؟';
+    b.addEventListener('click', function(){
+      sheet.querySelector('#rulesTitle').textContent='إزاي نلعب';
+      sheet.querySelector('#rulesBody').textContent=RULES[k] || 'قواعد اللعبة بسيطة: دوّرك، حرّك، وحاول تكسب.';
+      sheet.classList.add('on');
+    });
+    p.appendChild(b);
+  });
+  /* ---- ١٥٠ لعبة عشوائية ---- */
+  var games=$('gamesPanel');
+  if(games && !games.querySelector('.random-game')){
+    var rb=document.createElement('button');
+    rb.type='button'; rb.className='random-game'; rb.textContent='🎲 لعبة عشوائية';
+    rb.addEventListener('click', function(){
+      var cards=Array.prototype.slice.call(document.querySelectorAll('.gcard'));
+      if(!cards.length) return;
+      cards[Math.floor(Math.random()*cards.length)].click();
+    });
+    games.appendChild(rb);
+  }
+})();
