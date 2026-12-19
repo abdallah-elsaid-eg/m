@@ -588,3 +588,8 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .card.morning{border:1px solid var(--line);background:linear-gradient(180deg,#fffdf8,var(--card))}
 .card.morning .lbl{font-size:12.5px;font-weight:800;color:var(--accent);margin-bottom:8px}
 .card.morning .otd-inner{border:0;padding:0;background:transparent}
+
+/* ===== دفعة ٣٠: تثبيت بوست (٣١) ===== */
+.pin-badge{display:inline-flex;align-items:center;gap:5px;margin:0 0 8px;padding:4px 9px;border-radius:999px;
+  background:var(--accent-soft,#f6e9ee);color:var(--accent);font-size:11.5px;font-weight:800}
+.card.pinned{border-color:var(--accent)}
