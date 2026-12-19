@@ -6533,3 +6533,88 @@ window.dateQuery = function(q){
     }
   }, 2000);
 })();
+
+/* ===== دفعة ١٩: تنسيق البوست (٥١) · شارة الشات (١٦٣) · إعدادات العرض (٢٢ · ٢٢٢) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var arDigits = function(s){ return String(s).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; }); };
+
+  /* ٥١: أدوات تنسيق في ناشر البوست */
+  function fmtTools(){
+    var ta = $('cmpText');
+    if(!ta || $('cmpFmt')) return;
+    var bar = document.createElement('div');
+    bar.className = 'cmp-fmt'; bar.id = 'cmpFmt';
+    bar.innerHTML = '<button type="button" data-fmt="b" title="عريض"><b>B</b></button>' +
+      '<button type="button" data-fmt="i" title="مايل"><i>I</i></button>' +
+      '<button type="button" data-fmt="h" title="عنوان">H</button>' +
+      '<button type="button" data-fmt="l" title="نقط">•</button>';
+    ta.parentNode.insertBefore(bar, ta);
+    bar.addEventListener('click', function(e){
+      var b = e.target.closest('[data-fmt]');
+      if(!b) return;
+      var k = b.getAttribute('data-fmt');
+      var s = ta.selectionStart || 0, en = ta.selectionEnd || 0, v = ta.value;
+      var sel = v.slice(s, en) || 'نص';
+      var wrap = { b:['**','**'], i:['_','_'], h:['## ',''], l:['- ',''] }[k];
+      var ins = wrap[0] + sel + wrap[1];
+      ta.value = v.slice(0, s) + ins + v.slice(en);
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = s + ins.length;
+      ta.dispatchEvent(new Event('input', { bubbles:true }));
+    });
+  }
+  setTimeout(fmtTools, 1500);
+
+  /* ١٦٣: شارة عدد على تاب الشات */
+  function chatSeen(){ var v = parseFloat(localStorage.getItem('m_chat_seen') || '0'); return isNaN(v) ? 0 : v; }
+  function badge(){
+    var b = $('bnChat');
+    if(!b) return;
+    var seen = chatSeen(), n = 0;
+    if(typeof msgs !== 'undefined' && msgs.length){
+      msgs.forEach(function(m){
+        if(typeof me !== 'undefined' && m.sender === me) return;
+        if(new Date(m.created_at).getTime() > seen) n++;
+      });
+    }
+    var el = b.querySelector('.bn-badge');
+    if(!n){ if(el) el.remove(); return; }
+    if(!el){ el = document.createElement('span'); el.className = 'bn-badge'; b.appendChild(el); }
+    el.textContent = n > 9 ? '٩+' : arDigits(n);
+  }
+  window.__chatSeen = function(){ localStorage.setItem('m_chat_seen', String(Date.now())); };
+  window.__badge = badge;
+  setTimeout(badge, 3500);
+  document.addEventListener('click', function(e){
+    if(e.target.closest && e.target.closest('#bnChat')) setTimeout(function(){ window.__chatSeen(); badge(); }, 1200);
+  }, true);
+
+  /* ٢٢٢ + ٢٢: إعدادات العرض */
+  function dispBox(){
+    var card = document.querySelector('.prof-card');
+    if(!card || $('dispBox')) return;
+    var box = document.createElement('div');
+    box.className = 'disp-box'; box.id = 'dispBox';
+    box.innerHTML = '<h4>العرض</h4>' +
+      '<div class="disp-row">' +
+        '<button class="disp-btn" id="dispFont" type="button">حجم الخط: عادي</button>' +
+        '<button class="disp-btn" id="dispContrast" type="button">تباين عالي: مقفول</button>' +
+      '</div>';
+    card.appendChild(box);
+    var fontOn = localStorage.getItem('m_font') === 'lg';
+    var conOn = localStorage.getItem('m_contrast') === 'high';
+    function paint(){
+      if(fontOn) document.documentElement.setAttribute('data-font', 'lg');
+      else document.documentElement.removeAttribute('data-font');
+      if(conOn) document.documentElement.setAttribute('data-contrast', 'high');
+      else document.documentElement.removeAttribute('data-contrast');
+      $('dispFont').textContent = 'حجم الخط: ' + (fontOn ? 'كبير' : 'عادي');
+      $('dispContrast').textContent = 'تباين عالي: ' + (conOn ? 'مفتوح' : 'مقفول');
+    }
+    $('dispFont').addEventListener('click', function(){ fontOn = !fontOn; localStorage.setItem('m_font', fontOn ? 'lg' : ''); paint(); });
+    $('dispContrast').addEventListener('click', function(){ conOn = !conOn; localStorage.setItem('m_contrast', conOn ? 'high' : ''); paint(); });
+    paint();
+  }
+  setTimeout(dispBox, 2000);
+})();
