@@ -192,3 +192,17 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 /* ١٧٠ · زر «فوق» يظهر لما تنزل */
 .to-top{position:fixed;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:30;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;font-weight:700;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.16);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease}
 .to-top.on{opacity:1;pointer-events:auto;transform:none}
+
+/* ٢١٩ · لون مميز لكل لعبة · ١٩١ · حركة قفل شاشة النشر */
+#chessPanel{--game:#6b4f8a}
+#xoPanel{--game:#2f6f5e}
+#c4Panel{--game:#3b5b9a}
+#dmPanel{--game:#8a5a2b}
+#domPanel{--game:#a0432f}
+#bgPanel{--game:#2b6f74}
+#otPanel{--game:#4a5d23}
+#chessPanel .badge,#xoPanel .badge,#c4Panel .badge,#dmPanel .badge,#domPanel .badge,#bgPanel .badge,#otPanel .badge{background:var(--game)}
+@media (prefers-reduced-motion: no-preference){
+  .sheet.closing{animation:mSheetDown .15s ease-in forwards}
+}
+@keyframes mSheetDown{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(12px)}}
