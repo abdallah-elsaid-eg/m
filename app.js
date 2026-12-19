@@ -6586,6 +6586,13 @@ window.dateQuery = function(q){
   window.__chatSeen = function(){ localStorage.setItem('m_chat_seen', String(Date.now())); };
   window.__badge = badge;
   setTimeout(badge, 3500);
+  [6000, 9000, 14000].forEach(function(ms){ setTimeout(badge, ms); });
+  setTimeout(function(){
+    var cb = $('chatBody');
+    if(cb && window.MutationObserver){
+      new MutationObserver(function(){ clearTimeout(cb._bd); cb._bd = setTimeout(badge, 400); }).observe(cb, { childList:true });
+    }
+  }, 3000);
   document.addEventListener('click', function(e){
     if(e.target.closest && e.target.closest('#bnChat')) setTimeout(function(){ window.__chatSeen(); badge(); }, 1200);
   }, true);
