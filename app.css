@@ -479,4 +479,27 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 
 /* ===== دفعة ٢٤ ===== */
 .set-row{justify-content:space-between}
-/* ١٣٤: اتشالت مؤقتًا — العمودين بيضغطوا اللوح (حاوية الموقع ٥٢٠px). محتاج قرار توسيع الحاوية على الديسكتوب. */
+/* ١٣٤: على الديسكتوب بس — الحاوية تتفرد والشات يبقى جنب اللوح، واللوح ٤٦٢px على الأقل */
+@media (min-width:1024px){
+  .wrap{max-width:1040px}
+  section.g-split{display:grid!important;grid-template-columns:minmax(462px,1fr) 300px;gap:16px;align-items:start}
+  section.g-split > *:not(.gchat){grid-column:1!important}
+  section.g-split > .gchat{grid-column:2!important;grid-row:1 / span 60!important;margin:0!important;position:sticky;top:10px;align-self:start}
+}
+
+/* ===== دفعة ٢٥ ===== */
+.mlog{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.mlog-t{width:100%;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:8px 2px;min-height:40px;cursor:pointer;text-align:start}
+.mlog-t b{color:var(--muted);font-weight:700}
+.mlog-t span{margin-inline-start:auto;color:var(--muted);font-size:11px}
+.mlog-b{padding:4px 2px 2px}
+.mlog-r{display:flex;gap:10px;font-size:12.5px;color:var(--muted);padding:3px 0}
+.mlog-r span:first-child{min-width:22px;color:var(--accent);font-weight:700}
+.mlog-e{font-size:12.5px;color:var(--muted);padding:4px 0}
+.g-champ{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:11px 13px;border-radius:14px;background:linear-gradient(120deg,#f7e7b8,#f4d17a);color:#5a4310;font-size:12.5px;font-weight:700}
+.g-champ b{font-size:13.5px}
+.g-champ i{margin-inline-start:auto;font-style:normal;font-size:12px;opacity:.8}
+.conf-fx{position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden}
+.conf-fx i{position:absolute;top:-14px;width:8px;height:8px;border-radius:2px;animation:confDrop 800ms ease-in forwards}
+@keyframes confDrop{0%{transform:translateY(-10px) rotate(0);opacity:1}100%{transform:translateY(70vh) rotate(320deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.conf-fx{display:none}}
