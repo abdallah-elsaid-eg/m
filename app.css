@@ -480,7 +480,7 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 /* ===== دفعة ٢٤ ===== */
 .set-row{justify-content:space-between}
 @media (min-width:900px){
-  .g-split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
-  .g-split > *:not(.gchat){grid-column:1}
-  .g-split > .gchat{grid-column:2;grid-row:1 / span 60;margin:0;position:sticky;top:8px}
+  section.g-split{display:grid!important;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+  section.g-split > *:not(.gchat){grid-column:1!important}
+  section.g-split > .gchat{grid-column:2!important;grid-row:1 / span 60!important;margin:0!important;position:sticky;top:8px;align-self:start}
 }
