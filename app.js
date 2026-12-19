@@ -5217,3 +5217,82 @@ sb.auth.onAuthStateChange(function(ev, s){
   syncSends();
   setTimeout(function(){ syncSends(); if(typeof paintBadge==='function') paintBadge(); }, 1500);
 })();
+
+/* ===== دفعة تانية: ١٦٢ · ١٠٨ · ٢٥٥ · ٢٤٩ · ٢٤٦ · ٢٥١ · ٢٥٣ · ٢٨٠ ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ١٦٢ أيقونات التابات */
+  var ICONS={tabFeed:'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',tabChat:'M4 5h16v11H8l-4 4z',tabGames:'M7 8h10a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-1a4 4 0 0 1 4-4z'};
+  Object.keys(ICONS).forEach(function(id){
+    var t=$(id); if(!t || t.querySelector('svg')) return;
+    var s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('fill','none'); s.setAttribute('stroke','currentColor');
+    s.setAttribute('stroke-width','1.8'); s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round');
+    var p=document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('d',ICONS[id]); s.appendChild(p);
+    t.insertBefore(s,t.firstChild);
+  });
+  /* ١٠٨ مسودة الشات */
+  var ci=$('chatInput');
+  if(ci){
+    var K='m_chat_draft';
+    try{ var d=localStorage.getItem(K); if(d){ ci.value=d; ci.dispatchEvent(new Event('input',{bubbles:true})); } }catch(e){}
+    ci.addEventListener('input', function(){ try{ localStorage.setItem(K, ci.value); }catch(e){} });
+    var sb=$('chatBtn'); if(sb) sb.addEventListener('click', function(){ try{ localStorage.removeItem(K); }catch(e){} }, true);
+  }
+  /* ٢٤٦ مفيش نت */
+  function bar(on){
+    var b=$('offlineBar');
+    if(!on){ if(b) b.remove(); return; }
+    if(b) return;
+    b=document.createElement('div'); b.id='offlineBar'; b.className='offline-bar';
+    b.innerHTML='<span>مفيش نت — بنحاول تاني</span><button type="button" id="offlineRetry">حاول تاني</button>';
+    document.body.appendChild(b);
+    b.querySelector('#offlineRetry').addEventListener('click', function(){ if(navigator.onLine) bar(false); else location.reload(); });
+  }
+  window.addEventListener('offline', function(){ bar(true); });
+  window.addEventListener('online', function(){ bar(false); });
+  if(!navigator.onLine) bar(true);
+  /* ٢٥٣ شاشة خطأ بدل شاشة بيضا */
+  window.addEventListener('error', function(){
+    if($('errCard')) return;
+    var d=document.createElement('div'); d.id='errCard'; d.className='err-card';
+    d.innerHTML='<div style="font-size:34px">🙈</div><div style="font-weight:600">حصلت مشكلة صغيرة</div>' +
+      '<div style="color:var(--muted);font-size:13px">جرّب تحدّث الصفحة</div><button type="button">حدّث الصفحة</button>';
+    d.querySelector('button').addEventListener('click', function(){ location.reload(); });
+    document.body.appendChild(d);
+  });
+  /* ٢٥١ سبينر جوه الأزرار */
+  window.btnLoading=function(btn,on){ if(!btn) return; btn.classList.toggle('btn-loading', !!on); btn.disabled=!!on; };
+  /* ٢٥٥ مفيش نتايج في البحث */
+  var fs=$('feedSearch');
+  if(fs){
+    var t=null;
+    fs.addEventListener('input', function(){
+      clearTimeout(t);
+      t=setTimeout(function(){
+        var q=(fs.value||'').trim();
+        var old=$('searchEmpty'); if(old) old.remove();
+        if(!q) return;
+        var feed=$('feed'); if(!feed) return;
+        var n=feed.querySelectorAll('.card').length;
+        if(n===0){ var e=document.createElement('div'); e.id='searchEmpty'; e.className='search-empty';
+          e.textContent='مفيش نتايج لـ«'+q+'» — جرّب كلمة تانية أو امسح البحث.';
+          feed.parentNode.insertBefore(e, feed); }
+      }, 260);
+    });
+  }
+  /* ٢٨٠ نسخة جديدة */
+  try{
+    var src=(document.querySelector('script[src*="app.js?v="]')||{}).src||'';
+    var mm=src.match(/app\.js\?v=([\w]+)/);
+    if(mm && mm[1]){
+      var VK='m_app_v', old=localStorage.getItem(VK);
+      if(old && old!==mm[1]){
+        var tt=document.createElement('div'); tt.className='upd-toast'; tt.textContent='فيه نسخة جديدة — اضغط للتحديث';
+        tt.addEventListener('click', function(){ location.reload(); });
+        document.body.appendChild(tt);
+      }
+      localStorage.setItem(VK, mm[1]);
+    }
+  }catch(e){}
+})();
