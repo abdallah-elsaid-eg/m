@@ -6058,3 +6058,66 @@ sb.auth.onAuthStateChange(function(ev, s){
   window.oldBrowserCheck=oldBrowserCheck;
   setTimeout(oldBrowserCheck, 800);
 })();
+
+/* ===== دفعة تلاتة عشر: ١٢٩ لعبة ذاكرة بصورنا ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var board=$('memBoard');
+  if(!board) return;
+  var first=null, second=null, lock=false, tries=0, matched=0;
+  function images(){
+    var ms=(typeof memories!=='undefined' && memories) ? memories : [];
+    var urls=[];
+    ms.forEach(function(m){ try{ if(m.storage_path){ var u=mediaUrl(m); if(u) urls.push(u); } }catch(e){} });
+    Array.prototype.forEach.call(document.querySelectorAll('#feed .imgwrap img'), function(i){ if(i.currentSrc||i.src) urls.push(i.currentSrc||i.src); });
+    return urls.filter(Boolean).slice(0, 6);
+  }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function build(){
+    var imgs=images();
+    var pairs=[];
+    if(imgs.length>=2){ imgs.slice(0,6).forEach(function(u){ pairs.push(u); }); }
+    else { ['❤️','🌙','🌸','⭐'].forEach(function(e){ pairs.push(e); }); }
+    var deck=[];
+    pairs.forEach(function(p){ deck.push(p); deck.push(p); });
+    shuffle(deck);
+    tries=0; matched=0; first=second=null; lock=false;
+    board.innerHTML='';
+    deck.forEach(function(p, i){
+      var b=document.createElement('button');
+      b.type='button'; b.className='mem-cell'; b.dataset.p=p; b.dataset.i=i;
+      b.textContent='•';
+      b.addEventListener('click', function(){ flip(b); });
+      board.appendChild(b);
+    });
+    var msg=$('memMsg'); if(msg) msg.textContent='';
+    var sub=$('memSub'); if(sub) sub.textContent='لاقي الأزواج — ' + arNum(deck.length/2) + ' أزواج، وأقل عدد محاولات يكسب.';
+  }
+  function reveal(b, on){
+    if(on){ b.classList.add('open');
+      if(/^https?:/.test(b.dataset.p)){ b.innerHTML='<img src="'+b.dataset.p+'" alt="">'; }
+      else { b.textContent=b.dataset.p; }
+    } else { b.classList.remove('open'); b.textContent='•'; b.innerHTML=''; b.textContent='•'; }
+  }
+  function flip(b){
+    if(lock || b.classList.contains('done') || b.classList.contains('open')) return;
+    reveal(b, true);
+    if(!first){ first=b; return; }
+    second=b; tries++;
+    if(first.dataset.p===second.dataset.p){
+      first.classList.add('done'); second.classList.add('done');
+      matched++;
+      first=second=null;
+      if(matched*2===board.children.length){ var m=$('memMsg'); if(m) m.textContent='كسبتوا! ' + arNum(tries) + ' محاولة ❤'; }
+    } else {
+      lock=true;
+      var a=first, c=second;
+      setTimeout(function(){ reveal(a,false); reveal(c,false); first=second=null; lock=false; }, 700);
+    }
+  }
+  window.buildMemoryGame=build;
+  var back=$('backMem'); if(back) back.addEventListener('click', function(){ var g=$('bnGames'); if(g) g.click(); });
+  var card=document.querySelector('[data-game="tabMem"]');
+  if(card) card.addEventListener('click', function(){ setTimeout(build, 400); });
+  setTimeout(function(){ if(document.getElementById('memPanel') && !document.getElementById('memPanel').hidden) build(); }, 3000);
+})();
