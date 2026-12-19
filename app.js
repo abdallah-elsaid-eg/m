@@ -6184,3 +6184,44 @@ sb.auth.onAuthStateChange(function(ev, s){
     });
   });
 })();
+
+/* ===== دفعة خامسة عشر: ٢٦٢ رسالة أول مرة · ٢٦٥ طلب إذن الإشعارات ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٢٦٢ */
+  function welcomeNote(){
+    var feed=$('feed'); if(!feed) return;
+    try{ if(localStorage.getItem('m_welcomed')) return; }catch(e){}
+    if($('welcomeNote')) return;
+    var d=document.createElement('div'); d.id='welcomeNote'; d.className='welcome-note';
+    d.innerHTML='<div><b>منة:</b> المكان ده بينا — اكتب أي حاجة، حتى لو سطر. ❤</div>' +
+      '<button type="button" id="welcomeClose" aria-label="اقفل">✕</button>';
+    feed.parentNode.insertBefore(d, feed);
+    d.querySelector('#welcomeClose').addEventListener('click', function(){
+      try{ localStorage.setItem('m_welcomed','1'); }catch(e){}
+      d.remove();
+    });
+  }
+  window.welcomeNote=welcomeNote;
+  setTimeout(welcomeNote, 2600);
+
+  /* ٢٦٥ */
+  function askPush(){
+    if(!('Notification' in window)) return;
+    try{ if(localStorage.getItem('m_push_asked')) return; }catch(e){}
+    if(Notification.permission !== 'default') return;
+    if(document.getElementById('pushAsk')) return;
+    var d=document.createElement('div'); d.id='pushAsk'; d.className='push-ask';
+    d.innerHTML='<span>نبعتلك إشعار لما ييجي كلام جديد؟</span>' +
+      '<button type="button" class="yes" id="pushYes">أيوه</button>' +
+      '<button type="button" class="no" id="pushNo">مش دلوقتي</button>';
+    document.body.appendChild(d);
+    function done(){ try{ localStorage.setItem('m_push_asked','1'); }catch(e){} d.remove(); }
+    d.querySelector('#pushYes').addEventListener('click', function(){
+      try{ Notification.requestPermission().then(done, done); }catch(e){ done(); }
+    });
+    d.querySelector('#pushNo').addEventListener('click', done);
+  }
+  window.askPush=askPush;
+  setTimeout(askPush, 4200);
+})();
