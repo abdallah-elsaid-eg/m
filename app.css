@@ -444,3 +444,21 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .qarc-d{font-size:11.5px;color:var(--muted);font-weight:700;min-width:104px}
 .qarc-q{flex:1;font-size:13.5px}
 .qarc-s{font-size:11px;color:var(--accent);font-weight:700}
+
+/* ===== دفعة ٢٢: كارت المناسبات ===== */
+.occ-card{position:relative;overflow:hidden;text-align:center;padding:18px 16px;background:linear-gradient(140deg,var(--accent),#7d2340);color:#fff;border:0}
+.occ-card b{display:block;font-size:17px;margin:4px 0 2px}
+.occ-card span{font-size:13px;opacity:.92}
+.occ-emoji{font-size:26px}
+.occ-conf{position:absolute;inset:0;pointer-events:none}
+.occ-conf i{position:absolute;top:-10px;width:6px;height:6px;border-radius:2px;background:#ffe9a8;animation:occFall 1.6s linear infinite}
+.occ-conf i:nth-child(1){left:8%}.occ-conf i:nth-child(2){left:22%;animation-delay:.2s;background:#ffd0dd}
+.occ-conf i:nth-child(3){left:36%;animation-delay:.5s}.occ-conf i:nth-child(4){left:50%;animation-delay:.1s;background:#ffd0dd}
+.occ-conf i:nth-child(5){left:64%;animation-delay:.7s}.occ-conf i:nth-child(6){left:76%;animation-delay:.35s;background:#ffd0dd}
+.occ-conf i:nth-child(7){left:88%;animation-delay:.6s}.occ-conf i:nth-child(8){left:44%;animation-delay:.9s}
+@keyframes occFall{0%{transform:translateY(-6px) rotate(0);opacity:1}100%{transform:translateY(120px) rotate(220deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.occ-conf i{animation:none;opacity:0}}
+.occ-set{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.occ-set h4{font-size:13px;margin:0}
+.occ-set label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.occ-set input{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:6px 8px;font:inherit;font-size:12px}
