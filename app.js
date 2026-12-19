@@ -3633,7 +3633,15 @@ function openCompose(){
   renderCmpGrid(); paintCmpBtn();
   $('composePanel').hidden = false;
 }
-function closeCompose(){ $('composePanel').hidden = true; }
+function closeCompose(){
+  var p = $('composePanel');
+  if(!p) return;
+  var reduce = false;
+  try{ reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  if(reduce || p.hidden){ p.hidden = true; return; }
+  p.classList.add('closing');
+  setTimeout(function(){ p.classList.remove('closing'); p.hidden = true; }, 150);
+}
 function paintCmpBtn(){
   var allUploaded = cmpMedia.every(function(it){ return !!it.path; });
   var has = $('cmpText').value.trim() || cmpMedia.length;
