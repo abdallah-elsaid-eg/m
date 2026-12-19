@@ -7495,7 +7495,7 @@ window.dateQuery = function(q){
     quIn.type = 'file'; quIn.accept = 'image/*,video/*'; quIn.multiple = true; quIn.hidden = true;
     quBtn.addEventListener('click', function(){ quIn.value = ''; quIn.click(); });
     quIn.addEventListener('change', function(){ quickUpload(Array.prototype.slice.call(quIn.files || [])); });
-    sort.appendChild(quBtn); sort.appendChild(quIn);
+    sort.insertBefore(quIn, sort.firstChild); sort.insertBefore(quBtn, sort.firstChild);
   }
   async function quickUpload(files){
     files = files.filter(Boolean);
