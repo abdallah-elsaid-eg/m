@@ -6232,10 +6232,12 @@ sb.auth.onAuthStateChange(function(ev, s){
   /* ١٦١ */
   var ORDER=['bnFeed','bnChat','bnGames'];
   var sx=null, sy=null;
-  function panelFor(){ 
-    if(!$('feedPanel').hidden) return 'feed';
-    if(!$('chatPanel').hidden) return 'chat';
-    return 'games';
+  function shown(id){ var el=$(id); if(!el || el.hidden) return false; return getComputedStyle(el).display !== 'none'; }
+  function panelFor(){
+    if(shown('feedPanel')) return 'feed';
+    if(shown('chatPanel')) return 'chat';
+    if(shown('gamesPanel')) return 'games';
+    return null;
   }
   document.addEventListener('pointerdown', function(e){
     if(e.target.closest('.chat-body, .mem-board, .imgs, video, input, textarea, .sheet, .csheet, .arc-sheet')) { sx=null; return; }
@@ -6246,6 +6248,7 @@ sb.auth.onAuthStateChange(function(ev, s){
     var dx=e.clientX-sx, dy=e.clientY-sy; sx=null;
     if(Math.abs(dx)<70 || Math.abs(dy)>50) return;
     var cur=panelFor();
+    if(!cur) return;
     var i=ORDER.indexOf(cur==='feed'?'bnFeed':cur==='chat'?'bnChat':'bnGames');
     var next = dx<0 ? i+1 : i-1;
     if(next<0 || next>=ORDER.length) return;
