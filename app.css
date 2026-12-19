@@ -363,3 +363,12 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 /* ٢٤٢ · جهة الـFAB حسب اليد · ٢٦٠ · رسالة حجم الملف الكبير · ٢٧٣ · شرح اللعبة أول مرة */
 body.fab-right .fab{inset-inline-start:auto;inset-inline-end:16px}
 .file-too-big{color:#c0392b;font-size:12px;margin:6px 0 0}
+
+/* ٢٦٢ · رسالة أول مرة · ٢٦٥ · طلب إذن الإشعارات */
+.welcome-note{background:var(--accent-soft);color:var(--ink);border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:13px;line-height:1.8;display:flex;gap:10px;align-items:flex-start}
+.welcome-note b{color:var(--accent)}
+.welcome-note button{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;line-height:1}
+.push-ask{position:fixed;bottom:96px;inset-inline-start:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;font-size:13px;display:flex;gap:10px;align-items:center;z-index:70;max-width:92vw}
+.push-ask button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
+.push-ask .yes{background:var(--accent);color:#fff}
+.push-ask .no{background:rgba(255,255,255,.16);color:var(--bg)}
