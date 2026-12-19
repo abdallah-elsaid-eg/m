@@ -5479,3 +5479,87 @@ sb.auth.onAuthStateChange(function(ev, s){
     sortBtn.parentElement.insertBefore(eb, sortBtn.nextSibling);
   }
 })();
+
+/* ===== دفعة خامسة: ٢٨٢ · ١٠٩ · ٢٩٤ · ٢٩٥ · ٢٥٠ · ٢٨٣ ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٢٨٢ كارت صباح الخير حسب الوقت */
+  function greeting(){
+    var h=new Date().getHours();
+    if(h<5) return ['🌙','سهرانين؟ خد بالك من نفسك.'];
+    if(h<12) return ['☀️','صباح الخير — يومك حلو.'];
+    if(h<17) return ['🌤️','نهارك سعيد.'];
+    if(h<21) return ['🌇','مساء الخير.'];
+    return ['🌙','تصبحوا على خير.'];
+  }
+  function paintGreeting(){
+    var feed=$('feed'); if(!feed) return;
+    var g=greeting();
+    var el=$('greetCard');
+    if(!el){ el=document.createElement('div'); el.id='greetCard'; el.className='greet-card';
+      feed.parentNode.insertBefore(el, feed); }
+    el.innerHTML='<span class="gi">'+g[0]+'</span><span>'+g[1]+'</span>';
+  }
+  /* ٢٩٥ اقرا ليّ */
+  function addReadAloud(){
+    if(!('speechSynthesis' in window)) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#feed .card .body'), function(b){
+      if(b.dataset.tts) return; b.dataset.tts='1';
+      var btn=document.createElement('button');
+      btn.type='button'; btn.className='read-aloud'; btn.textContent='🔊 اقرا ليّ';
+      btn.addEventListener('click', function(){
+        try{ speechSynthesis.cancel();
+          var u=new SpeechSynthesisUtterance(b.textContent||'');
+          u.lang='ar-EG'; speechSynthesis.speak(u);
+        }catch(e){}
+      });
+      b.parentNode.insertBefore(btn, b.nextSibling);
+    });
+  }
+  /* ٢٥٠ مفيش تعليقات */
+  function paintEmptyComments(){
+    Array.prototype.forEach.call(document.querySelectorAll('#feed .cmts'), function(c){
+      if(c.dataset.ec) return; c.dataset.ec='1';
+      if(!(c.textContent||'').trim()){
+        var d=document.createElement('div'); d.className='no-cmts'; d.textContent='كون أول واحد يعلّق.';
+        c.appendChild(d);
+      }
+    });
+  }
+  window.enhanceFeedExtras=function(){ paintGreeting(); addReadAloud(); paintEmptyComments(); };
+  var mo=new MutationObserver(function(){ clearTimeout(mo._t); mo._t=setTimeout(function(){ addReadAloud(); paintEmptyComments(); }, 250); });
+  function boot(){ var f=$('feed'); if(f) mo.observe(f,{childList:true,subtree:true}); paintGreeting(); addReadAloud(); paintEmptyComments(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* ١٠٩ · ٢٩٤ ردود سريطة في الشات */
+  var ci=$('chatInput');
+  if(ci && !$('qReplies')){
+    var bar=document.createElement('div'); bar.id='qReplies'; bar.className='qreplies';
+    ['وحشتني ❤️','صباح الخير ☀️','بحبك 🥰','إنت فين؟'].forEach(function(t){
+      var b=document.createElement('button'); b.type='button'; b.textContent=t;
+      b.addEventListener('click', function(){ ci.value=t; ci.dispatchEvent(new Event('input',{bubbles:true})); ci.focus(); });
+      bar.appendChild(b);
+    });
+    ci.parentNode.insertBefore(bar, ci);
+  }
+  /* ٢٨٣ آخر مرة اتكلمتوا */
+  function paintLastTalk(){
+    var head=document.querySelector('.chat-head .when');
+    var body=$('chatBody'); if(!head || !body) return;
+    var msgs=body.querySelectorAll('.msg[data-at]');
+    if(!msgs.length) return;
+    var last=msgs[msgs.length-1].getAttribute('data-at');
+    var t=Date.parse(last||'');
+    if(!t) return;
+    var mins=Math.round((Date.now()-t)/60000);
+    var txt = mins<60 ? ('آخر مرة اتكلمتوا من ' + Math.max(1,mins) + ' دقيقة')
+      : mins<1440 ? ('آخر مرة اتكلمتوا من ' + Math.round(mins/60) + ' ساعة')
+      : ('آخر مرة اتكلمتوا من ' + Math.round(mins/1440) + ' يوم');
+    var el=$('lastTalk');
+    if(!el){ el=document.createElement('div'); el.id='lastTalk'; el.className='last-talk'; head.parentNode.insertBefore(el, head.nextSibling); }
+    el.textContent=txt;
+  }
+  window.paintLastTalk=paintLastTalk;
+  document.getElementById('bnChat') && document.getElementById('bnChat').addEventListener('click', function(){ setTimeout(paintLastTalk, 900); });
+  setTimeout(paintLastTalk, 2500);
+})();
