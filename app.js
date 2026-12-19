@@ -7324,3 +7324,91 @@ window.dateQuery = function(q){
   setTimeout(durChips, 1800);
   setTimeout(durChips, 6000);
 })();
+
+/* ===== دفعة ٢٨: بوستر الفيديو (٦٦) · رسالة فشل الرفع (٢٤٨) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ٦٦: بوستر من أول فريم، وبديل بتدرّج لو المتصفح رفض */
+  function fallbackPoster(){
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#3a2b31"/><stop offset="1" stop-color="#1d1719"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#g)"/>' +
+      '<circle cx="160" cy="100" r="26" fill="rgba(255,255,255,.85)"/>' +
+      '<path d="M152 88l22 12-22 12z" fill="#1d1719"/></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function posterFor(v){
+    if(!v || v.getAttribute('poster')) return false;
+    var fb = fallbackPoster();
+    try{
+      if(v.videoWidth && v.videoHeight){
+        var c = document.createElement('canvas');
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        var d = c.toDataURL('image/jpeg', 0.7);
+        if(d && d.length > 2000){ v.setAttribute('poster', d); return true; }
+      }
+    }catch(e){}
+    v.setAttribute('poster', fb);
+    return true;
+  }
+  function posters(){
+    var n = 0;
+    [].forEach.call(document.querySelectorAll('video'), function(v){
+      if(v.getAttribute('poster')) return;
+      v.crossOrigin = 'anonymous';
+      if(v.readyState >= 2){ if(posterFor(v)) n++; }
+      else v.addEventListener('loadeddata', function(){ posterFor(v); }, { once:true });
+      if(!v.getAttribute('poster')) { v.setAttribute('poster', fallbackPoster()); n++; }
+    });
+    return n;
+  }
+  window.__posters = posters;
+  setTimeout(posters, 3000);
+  setTimeout(posters, 9000);
+  setTimeout(function(){
+    var f = $('feed');
+    if(f && window.MutationObserver){
+      new MutationObserver(function(){ clearTimeout(f._po); f._po = setTimeout(posters, 600); }).observe(f, { childList:true });
+    }
+  }, 2500);
+
+  /* ٢٤٨: رسالة فشل الرفع بالسبب الحقيقي */
+  function uploadError(msg){
+    var old = $('uplErr'); if(old) old.remove();
+    var d = document.createElement('div');
+    d.className = 'upl-err'; d.id = 'uplErr';
+    d.innerHTML = '<b>الرفع ماحصلش</b><span>' + (msg || 'سبب غير معروف') + '</span>' +
+      '<button type="button" id="uplErrX">تمام</button>';
+    document.body.appendChild(d);
+    d.querySelector('#uplErrX').addEventListener('click', function(){ d.remove(); });
+    setTimeout(function(){ if(d.parentNode) d.remove(); }, 8000);
+    return 1;
+  }
+  window.__uploadError = uploadError;
+  try{
+    if(typeof sb !== 'undefined' && sb && sb.storage){
+      var origFrom = sb.storage.from.bind(sb.storage);
+      sb.storage.from = function(bucket){
+        var api = origFrom(bucket);
+        if(api && api.upload && !api._wrapped){
+          var up = api.upload.bind(api);
+          api.upload = async function(path, file, opts){
+            try{
+              var r = await up(path, file, opts);
+              if(r && r.error) uploadError(r.error.message || 'السيرفر رفض الملف');
+              return r;
+            }catch(e){
+              uploadError((e && e.message) || 'الشبكة قطعت الرفع');
+              throw e;
+            }
+          };
+          api._wrapped = true;
+        }
+        return api;
+      };
+    }
+  }catch(e){}
+})();
