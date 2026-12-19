@@ -246,3 +246,22 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 .err-card{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:24px;text-align:center;z-index:120}
 .err-card button{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:10px 18px;font:inherit;cursor:pointer}
 .upd-toast{position:fixed;bottom:88px;inset-inline-start:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:14px;font-size:13px;z-index:95;cursor:pointer}
+
+/* ٣٠ · ٦٨ · ٦٩ · ١٠١ · عارض صور بملء الشاشة + زوم + سحب بين الصور · ١٤٣ · إزاي نلعب · ١٥٠ · لعبة عشوائية */
+#imgViewer{position:fixed;inset:0;background:rgba(12,9,10,.95);display:none;align-items:center;justify-content:center;z-index:130;touch-action:pinch-zoom}
+#imgViewer.on{display:flex}
+#imgViewer .iv-img{max-width:100%;max-height:88vh;transition:transform .18s ease;touch-action:pinch-zoom;user-select:none}
+#imgViewer .iv-close{position:absolute;top:14px;inset-inline-end:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
+#imgViewer .iv-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer;display:none}
+#imgViewer .iv-nav.on{display:block}
+#imgViewer .iv-prev{inset-inline-start:10px}
+#imgViewer .iv-next{inset-inline-end:10px}
+#imgViewer .iv-count{position:absolute;bottom:16px;inset-inline-start:50%;transform:translateX(-50%);color:#fff;font-size:12px;opacity:.85}
+.rules-btn{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:4px 8px}
+.rules-sheet{position:fixed;inset:0;background:rgba(12,9,10,.6);display:none;align-items:flex-end;z-index:135}
+.rules-sheet.on{display:flex}
+.rules-card{background:var(--card);color:var(--ink);width:100%;border-radius:18px 18px 0 0;padding:18px 18px 24px;max-height:70vh;overflow:auto}
+.rules-card h3{margin:0 0 8px;font-size:16px}
+.rules-card p{margin:0 0 8px;font-size:14px;line-height:1.8;color:var(--muted)}
+.rules-card button{margin-top:8px;width:100%;border:0;background:var(--accent);color:#fff;border-radius:12px;padding:11px;font:inherit;cursor:pointer}
+.random-game{display:block;width:100%;margin:10px 0 0;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:12px;font:inherit;font-size:14px;cursor:pointer}
