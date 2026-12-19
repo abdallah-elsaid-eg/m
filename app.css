@@ -593,3 +593,10 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .pin-badge{display:inline-flex;align-items:center;gap:5px;margin:0 0 8px;padding:4px 9px;border-radius:999px;
   background:var(--accent-soft,#f6e9ee);color:var(--accent);font-size:11.5px;font-weight:800}
 .card.pinned{border-color:var(--accent)}
+
+/* ===== دفعة ٣١: أنواع التفاعل (٤٣) ===== */
+.rx-pick{position:fixed;z-index:430;display:flex;gap:4px;padding:6px 8px;border-radius:999px;background:var(--card);
+  border:1px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.18)}
+.rx-pick button{border:0;background:transparent;font-size:20px;line-height:1;padding:6px;border-radius:999px;
+  min-width:38px;min-height:38px;cursor:pointer}
+.rx-pick button:active{background:var(--accent-soft,#f6e9ee)}
