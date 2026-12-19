@@ -350,3 +350,12 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 /* ٨٢ · قص مربّع لصورة البروفايل · ٢٧٦ · تحذير المتصفح القديم */
 .old-browser{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:26px;text-align:center;z-index:150}
 .old-browser p{color:var(--muted);font-size:14px;line-height:1.8;margin:0}
+
+/* ١٢٩ · لعبة ذاكرة بصورنا */
+.mem-board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.mem-cell{aspect-ratio:1/1;border:0;border-radius:12px;background:var(--accent-soft);color:var(--accent);font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;padding:0}
+.mem-cell img{width:100%;height:100%;object-fit:cover;display:block}
+.mem-cell.open{background:var(--card);border:1px solid var(--line)}
+.mem-cell.done{opacity:.55;pointer-events:none}
+.gsub{color:var(--muted);font-size:13px;margin:6px 0 0}
+.gmsg{font-size:13px;color:var(--accent);margin-top:8px}
