@@ -7106,11 +7106,11 @@ window.dateQuery = function(q){
     var old = $('gChamp');
     if(old) old.remove();
     var a = tally.a || 0, b = tally.b || 0;
-    if(!a && !b) return 0;
-    var who = a === b ? 'متعادلين' : (a > b ? 'عبدالله' : 'منة');
+    var who = (!a && !b) ? 'لسه محدش كسب' : (a === b ? 'متعادلين' : (a > b ? 'عبدالله' : 'منة'));
     var line = document.createElement('div');
     line.className = 'g-champ'; line.id = 'gChamp';
-    line.innerHTML = '<span>🏆 بطل الأسبوع</span><b>' + who + '</b><i>' + ar(Math.max(a, b)) + ' فوز</i>';
+    line.innerHTML = '<span>🏆 بطل الأسبوع</span><b>' + who + '</b>' +
+      ((!a && !b) ? '<i>الأسبوع ده</i>' : '<i>' + ar(Math.max(a, b)) + ' فوز</i>');
     var head = panel.querySelector('.ghead, h2');
     if(head && head.parentNode === panel) panel.insertBefore(line, head.nextSibling);
     else panel.insertBefore(line, panel.firstChild);
