@@ -265,3 +265,10 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 .rules-card p{margin:0 0 8px;font-size:14px;line-height:1.8;color:var(--muted)}
 .rules-card button{margin-top:8px;width:100%;border:0;background:var(--accent);color:#fff;border-radius:12px;padding:11px;font:inherit;cursor:pointer}
 .random-game{display:block;width:100%;margin:10px 0 0;border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:12px;font:inherit;font-size:14px;cursor:pointer}
+
+/* ٣٧ · اقرا المزيد · ٥٢ · وسوم · ٧٣ · حجم الملف · ٥٣ · تصدير الحيط */
+.body.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.readmore{margin-top:6px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:13px;padding:0;cursor:pointer}
+.htag{color:var(--accent);cursor:pointer;font-weight:600}
+.cmp-size{margin:6px 0 0;font-size:12px;color:var(--muted)}
+.export-wall{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
