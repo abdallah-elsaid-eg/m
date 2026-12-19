@@ -6397,3 +6397,139 @@ var lastMsgSeen = null;
     }, 1500);
   }
 })();
+
+/* ٣٣: بحث بالتاريخ — «ديسمبر ٢٠٢٦» أو 2026-12 أو 2026 */
+window.dateQuery = function(q){
+  var s = String(q || '').trim();
+  if(!s) return null;
+  var ar = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+  s = s.replace(/[٠-٩]/g, function(d){ return ar[d]; });
+  var months = {'يناير':1,'فبراير':2,'مارس':3,'ابريل':4,'أبريل':4,'مايو':5,'يونيو':6,'يونيه':6,'يوليو':7,'يوليه':7,'اغسطس':8,'أغسطس':8,'سبتمبر':9,'اكتوبر':10,'أكتوبر':10,'نوفمبر':11,'ديسمبر':12};
+  var iso = s.match(/(20\d{2})[-\/](\d{1,2})/);
+  if(iso) return { y:+iso[1], m:+iso[2] };
+  var yr = s.match(/(20\d{2})/);
+  for(var name in months){
+    if(s.indexOf(name) >= 0) return { y: yr ? +yr[1] : null, m: months[name] };
+  }
+  if(yr) return { y:+yr[1] };
+  return null;
+};
+
+/* ===== دفعة ١٨: الحيط (٣٣ · ٣٦ · ٥٨ · ٢٣٠) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+
+  function tools(){
+    var sort = document.querySelector('.feed-sort');
+    if(!sort || $('feedMonth')) return;
+    var mi = document.createElement('input');
+    mi.type = 'month'; mi.id = 'feedMonth'; mi.className = 'feed-month';
+    mi.setAttribute('aria-label', 'فلتر بالشهر');
+    var anchor = $('feedSearch');
+    if(anchor && anchor.parentNode === sort) anchor.parentNode.insertBefore(mi, anchor.nextSibling);
+    else sort.appendChild(mi);
+    var chips = document.createElement('div');
+    chips.className = 'ffilters'; chips.id = 'feedFilters';
+    chips.innerHTML = '<button class="fchip on" data-ff="all" type="button">الكل</button>' +
+      '<button class="fchip" data-ff="img" type="button">صور</button>' +
+      '<button class="fchip" data-ff="me" type="button">أنا</button>' +
+      '<button class="fchip" data-ff="her" type="button">منة</button>';
+    sort.appendChild(chips);
+    mi.addEventListener('change', function(){
+      if(typeof feedQuery !== 'undefined'){
+        feedQuery = mi.value || '';
+        if(typeof renderFeed === 'function') renderFeed();
+      }
+    });
+    chips.addEventListener('click', function(e){
+      var b = e.target.closest('[data-ff]');
+      if(!b) return;
+      [].forEach.call(chips.querySelectorAll('.fchip'), function(c){ c.classList.toggle('on', c === b); });
+      feedFilter = b.getAttribute('data-ff');
+      applyFilter();
+    });
+  }
+  var feedFilter = 'all';
+  function applyFilter(){
+    [].forEach.call(document.querySelectorAll('#feed .card[data-post]'), function(c){
+      if(feedFilter === 'all'){ c.hidden = false; return; }
+      var id = c.getAttribute('data-post');
+      var p = (typeof posts !== 'undefined' ? posts : []).filter(function(x){ return x.id === id; })[0];
+      var ok = true;
+      if(feedFilter === 'img') ok = !!c.querySelector('.media img, .imgs img, img');
+      else if(feedFilter === 'me') ok = !!p && p.author === me;
+      else if(feedFilter === 'her') ok = !!p && p.author !== me;
+      c.hidden = !ok;
+    });
+  }
+
+  function feedSeen(){ var v = parseFloat(localStorage.getItem('m_feed_seen') || '0'); return isNaN(v) ? 0 : v; }
+  function markNew(){
+    var seen = feedSeen();
+    [].forEach.call(document.querySelectorAll('#feed .card[data-post]'), function(c){
+      if(c.querySelector('.pnew')) return;
+      var id = c.getAttribute('data-post');
+      var p = (typeof posts !== 'undefined' ? posts : []).filter(function(x){ return x.id === id; })[0];
+      if(!p) return;
+      if(new Date(p.created_at).getTime() > seen){
+        var s = document.createElement('span');
+        s.className = 'pnew'; s.textContent = 'جديد';
+        (c.querySelector('.post-head') || c).appendChild(s);
+      }
+    });
+  }
+  window.__feedSeen = function(){ localStorage.setItem('m_feed_seen', String(Date.now())); };
+  setTimeout(function(){ if(feedSeen()) window.__feedSeen(); }, 8000);
+
+  var menu = null, lpTimer = null, lpCard = null;
+  function buildMenu(){
+    if(menu) return menu;
+    menu = document.createElement('div');
+    menu.className = 'sheet'; menu.id = 'postMenu'; menu.hidden = true;
+    menu.innerHTML = '<div class="sheet-head"><b>البوست</b>' +
+      '<button class="sheet-x" id="postMenuX" type="button">✕</button></div>' +
+      '<div class="pm-body">' +
+        '<button class="pm-btn" data-pm="edit" type="button">✎ تعديل</button>' +
+        '<button class="pm-btn" data-pm="del" type="button">🗑 حذف</button>' +
+        '<button class="pm-btn" data-pm="copy" type="button">🔗 نسخ اللينك</button>' +
+      '</div>';
+    document.body.appendChild(menu);
+    menu.addEventListener('click', function(e){
+      if(e.target.closest('#postMenuX')){ menu.hidden = true; return; }
+      var b = e.target.closest('[data-pm]');
+      if(!b || !lpCard) return;
+      var pid = lpCard.getAttribute('data-post');
+      var kind = b.getAttribute('data-pm');
+      menu.hidden = true;
+      if(kind === 'copy'){
+        var link = location.origin + location.pathname + '#p=' + pid;
+        if(navigator.clipboard) navigator.clipboard.writeText(link);
+        return;
+      }
+      var sel = kind === 'edit' ? '[data-edit="' + pid + '"]' : '[data-del="' + pid + '"]';
+      var btn = lpCard.querySelector(sel) || document.querySelector(sel);
+      if(btn) btn.click();
+    });
+    return menu;
+  }
+  document.addEventListener('pointerdown', function(e){
+    var card = e.target.closest ? e.target.closest('#feed .card[data-post]') : null;
+    if(!card) return;
+    lpCard = card;
+    clearTimeout(lpTimer);
+    lpTimer = setTimeout(function(){ buildMenu().hidden = false; }, 550);
+  }, true);
+  ['pointerup','pointercancel','pointermove'].forEach(function(ev){
+    document.addEventListener(ev, function(){ clearTimeout(lpTimer); }, true);
+  });
+
+  function refresh(){ tools(); markNew(); applyFilter(); }
+  window.__feedRefresh = refresh;
+  setTimeout(refresh, 2200);
+  setTimeout(function(){
+    var f = $('feed');
+    if(f && window.MutationObserver){
+      new MutationObserver(function(){ clearTimeout(f._r2); f._r2 = setTimeout(refresh, 250); }).observe(f, { childList:true });
+    }
+  }, 2000);
+})();
