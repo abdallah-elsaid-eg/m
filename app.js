@@ -7896,3 +7896,118 @@ window.dateQuery = function(q){
   D.addEventListener('DOMContentLoaded', function(){ setTimeout(decorate, 1600); });
   setTimeout(decorate, 2600);
 })();
+
+/* ===== دفعة ٣١: أنواع تفاعل بدل القلب الواحد (٤٣) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  var KINDS = [['heart','❤️'],['laugh','😂'],['love','🥹'],['sad','😢'],['wow','😮']];
+  var KMAP = {}; KINDS.forEach(function(k){ KMAP[k[0]] = k[1]; });
+  function kindOf(l){ return KMAP[l.kind] ? l.kind : 'heart'; }
+
+  function countsText(pid){
+    var ls = loves.filter(function(l){ return l.post_id === pid; });
+    if(!ls.length) return '';
+    var g = {};
+    ls.forEach(function(l){ var k = kindOf(l); g[k] = (g[k] || 0) + 1; });
+    var parts = [];
+    KINDS.forEach(function(k){ if(g[k[0]]) parts.push(k[1] + ' ' + String(g[k[0]]).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[+d]; })); });
+    return parts.join(' · ');
+  }
+
+  function decorate(){
+    qa('.card[data-post]').forEach(function(card){
+      var pid = card.getAttribute('data-post');
+      var btn = card.querySelector('[data-love]');
+      if(btn){
+        var mine = loves.filter(function(l){ return l.post_id === pid && l.user_id === me; })[0];
+        if(mine){
+          var k = kindOf(mine);
+          btn.textContent = KMAP[k] + ' ' + (k === 'heart' ? 'لاڤ' : 'تفاعلك');
+          btn.classList.add('loved');
+          btn.setAttribute('data-kind', k);
+        } else {
+          btn.textContent = '🤍 لاڤ';
+          btn.removeAttribute('data-kind');
+        }
+      }
+      var span = card.querySelector('.counts span');
+      if(span){
+        var t = countsText(pid);
+        if(t) span.textContent = t;
+      }
+    });
+  }
+
+  async function setKind(pid, kind){
+    var mine = loves.filter(function(l){ return l.post_id === pid && l.user_id === me; })[0];
+    if(mine){
+      var old = kindOf(mine);
+      mine.kind = kind;
+      renderFeed();
+      var r = await sb.from('post_loves').update({ kind: kind }).eq('post_id', pid).eq('user_id', me);
+      if(r.error){ mine.kind = old; renderFeed(); try{ console.error('reaction', r.error); }catch(e){} }
+    } else {
+      var row = { post_id: pid, user_id: me, kind: kind };
+      loves.push(row);
+      popLove = pid;
+      renderFeed();
+      var r2 = await sb.from('post_loves').insert(row);
+      if(r2.error){ loves = loves.filter(function(l){ return l !== row; }); renderFeed(); }
+    }
+  }
+
+  var picker = null;
+  function closePicker(){ if(picker){ picker.remove(); picker = null; } }
+  function openPicker(btn, pid){
+    closePicker();
+    var box = D.createElement('div');
+    box.className = 'rx-pick';
+    KINDS.forEach(function(k){
+      var b = D.createElement('button');
+      b.type = 'button'; b.textContent = k[1];
+      b.setAttribute('aria-label', k[0]);
+      b.addEventListener('click', function(ev){ ev.stopPropagation(); closePicker(); setKind(pid, k[0]); });
+      box.appendChild(b);
+    });
+    D.body.appendChild(box);
+    var r = btn.getBoundingClientRect();
+    var w = box.getBoundingClientRect().width;
+    box.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    box.style.top = Math.max(8, r.top - 54) + 'px';
+    picker = box;
+    setTimeout(function(){
+      var off = function(ev){ if(picker && !picker.contains(ev.target)){ closePicker(); D.removeEventListener('pointerdown', off, true); } };
+      D.addEventListener('pointerdown', off, true);
+    }, 40);
+  }
+
+  var hold = 0, opened = false;
+  D.addEventListener('pointerdown', function(e){
+    var b = e.target.closest ? e.target.closest('[data-love]') : null;
+    if(!b) return;
+    opened = false;
+    clearTimeout(hold);
+    hold = setTimeout(function(){
+      opened = true;
+      openPicker(b, b.getAttribute('data-love'));
+      try{ if(navigator.vibrate) navigator.vibrate(10); }catch(_e){}
+    }, 500);
+  }, true);
+  D.addEventListener('pointerup', function(){ clearTimeout(hold); if(opened) setTimeout(function(){ opened = false; }, 400); }, true);
+  D.addEventListener('pointercancel', function(){ clearTimeout(hold); }, true);
+  D.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-love]') : null;
+    if(b && opened){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  var _renderFeed = renderFeed;
+  renderFeed = function(){
+    _renderFeed.apply(null, arguments);
+    decorate();
+  };
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(decorate, 1700); });
+  setTimeout(decorate, 2700);
+})();
