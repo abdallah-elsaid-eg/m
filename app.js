@@ -6121,3 +6121,66 @@ sb.auth.onAuthStateChange(function(ev, s){
   if(card) card.addEventListener('click', function(){ setTimeout(build, 400); });
   setTimeout(function(){ if(document.getElementById('memPanel') && !document.getElementById('memPanel').hidden) build(); }, 3000);
 })();
+
+/* ===== دفعة رابعة عشر: ٢٧٩ · ٢٤٢ · ٢٦٠ · ٢٧٣ ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٢٧٩ صفحة الدخول تتذكر الإيميل */
+  var le=$('loginEmail');
+  if(le){
+    try{ var saved=localStorage.getItem('m_login_email'); if(saved && !le.value){ le.value=saved; } }catch(e){}
+    function remember(){ try{ var v=(le.value||'').trim(); if(v) localStorage.setItem('m_login_email', v); }catch(e){} }
+    le.addEventListener('change', remember);
+    var lb=$('loginBtn'); if(lb) lb.addEventListener('click', remember);
+  }
+  /* ٢٤٢ جهة الـFAB */
+  try{ if(localStorage.getItem('m_fab_side')==='right') document.body.classList.add('fab-right'); }catch(e){}
+  function addFabToggle(){
+    var prof=document.querySelector('.prof .prof-close'); if(!prof || $('fabSide')) return;
+    var b=document.createElement('button');
+    b.id='fabSide'; b.type='button'; b.className='prof-link';
+    function paint(){ b.textContent = document.body.classList.contains('fab-right') ? 'زرار + على اليمين — اضغط للشمال' : 'زرار + على الشمال — اضغط لليمين'; }
+    b.addEventListener('click', function(){
+      var on=document.body.classList.toggle('fab-right');
+      try{ localStorage.setItem('m_fab_side', on?'right':'left'); }catch(e){}
+      paint();
+    });
+    paint();
+    prof.parentNode.insertBefore(b, prof);
+  }
+  window.addFabToggle=addFabToggle;
+  var av=$('hdrAv'); if(av) av.addEventListener('click', function(){ setTimeout(addFabToggle, 500); });
+
+  /* ٢٦٠ رسالة حجم الملف الكبير */
+  var LIMIT=25*1024*1024;
+  document.addEventListener('change', function(e){
+    var inp=e.target;
+    if(!inp || inp.type!=='file') return;
+    var fs=inp.files||[];
+    for(var i=0;i<fs.length;i++){
+      if(fs[i].size>LIMIT){
+        var old=$('fileTooBig'); if(old) old.remove();
+        var p=document.createElement('p'); p.id='fileTooBig'; p.className='file-too-big';
+        p.textContent='الملف «'+fs[i].name+'» أكبر من المسموح (٢٥ م.ب). جرّب ملف أصغر.';
+        (inp.parentElement||document.body).appendChild(p);
+        try{ inp.value=''; }catch(err){}
+        return;
+      }
+    }
+  }, true);
+
+  /* ٢٧٣ شرح اللعبة أول مرة */
+  var SEEN='m_game_seen';
+  document.querySelectorAll('.gcard').forEach(function(c){
+    c.addEventListener('click', function(){
+      var key=c.getAttribute('data-game')||'';
+      var seen={}; try{ seen=JSON.parse(localStorage.getItem(SEEN)||'{}'); }catch(e){}
+      if(seen[key]) return;
+      seen[key]=1; try{ localStorage.setItem(SEEN, JSON.stringify(seen)); }catch(e){}
+      setTimeout(function(){
+        var rb=document.querySelector('.rules-btn');
+        if(rb) rb.click();
+      }, 900);
+    });
+  });
+})();
