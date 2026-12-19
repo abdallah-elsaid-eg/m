@@ -434,3 +434,6 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .disp-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:9px 12px;border-radius:11px;min-height:40px;cursor:pointer}
 /* ٢٣: الصور أخف شوية في الوضع الغامق */
 @media (prefers-color-scheme:dark){img{filter:brightness(.88) saturate(.95)}}
+
+/* ===== دفعة ٢٠ ===== */
+.tab-more{border-style:dashed;font-weight:700}
