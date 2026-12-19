@@ -359,3 +359,7 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 .mem-cell.done{opacity:.55;pointer-events:none}
 .gsub{color:var(--muted);font-size:13px;margin:6px 0 0}
 .gmsg{font-size:13px;color:var(--accent);margin-top:8px}
+
+/* ٢٤٢ · جهة الـFAB حسب اليد · ٢٦٠ · رسالة حجم الملف الكبير · ٢٧٣ · شرح اللعبة أول مرة */
+body.fab-right .fab{inset-inline-start:auto;inset-inline-end:16px}
+.file-too-big{color:#c0392b;font-size:12px;margin:6px 0 0}
