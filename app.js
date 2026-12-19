@@ -5635,3 +5635,106 @@ sb.auth.onAuthStateChange(function(ev, s){
     sortBtn.parentElement.insertBefore(bb, sortBtn.nextSibling);
   }
 })();
+
+/* ===== دفعة سابعة: ٢٨٥ · ٢٨٨ · ٢٧٨ · ٢٦٨ ===== */
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  /* ٢٨٥ قلب بينبض */
+  function paintHearts(){
+    Array.prototype.forEach.call(document.querySelectorAll('#chatBody .msg'), function(m){
+      if(m.dataset.hb) return; m.dataset.hb='1';
+      var txt=(m.textContent||'').replace(/\s+/g,'');
+      if(/^❤️?$|^♥️?$|^🩷$/.test(txt)){
+        var walker=document.createTreeWalker(m, NodeFilter.SHOW_TEXT, null);
+        var n; while((n=walker.nextNode())){
+          if(/❤|♥|🩷/.test(n.nodeValue)){
+            var span=document.createElement('span'); span.className='heart-big'; span.textContent=n.nodeValue.trim();
+            n.parentNode.replaceChild(span, n); break;
+          }
+        }
+      }
+    });
+  }
+  window.paintHearts=paintHearts;
+  document.getElementById('bnChat') && document.getElementById('bnChat').addEventListener('click', function(){ setTimeout(paintHearts, 1200); });
+
+  /* ٢٨٨ كارت مشاركة */
+  function shareCard(card){
+    var who=(card.querySelector('.who')||{}).textContent||'';
+    var body=(card.querySelector('.body')||{}).innerText||'';
+    var cv=document.createElement('canvas'); cv.width=800; cv.height=800;
+    var g=cv.getContext('2d');
+    g.fillStyle='#f7f3f1'; g.fillRect(0,0,800,800);
+    g.fillStyle='#b0304d'; g.font='bold 34px system-ui, sans-serif'; g.textAlign='center';
+    g.fillText('ذكرياتنا ❤', 400, 90);
+    g.fillStyle='#221d1f'; g.font='26px system-ui, sans-serif'; g.textAlign='right';
+    g.fillText((who||'').trim(), 740, 160);
+    g.font='24px system-ui, sans-serif';
+    var words=(body||'').split(/\s+/), line='', y=230;
+    words.forEach(function(w){
+      var test=line? line+' '+w : w;
+      if(g.measureText(test).width>620){ g.fillText(line, 740, y); y+=44; line=w; } else { line=test; }
+    });
+    if(line) g.fillText(line, 740, y);
+    cv.toBlob(function(blob){
+      if(!blob) return;
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a'); a.href=url; a.download='ذكرى.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }, 'image/png');
+  }
+  window.shareCard=shareCard;
+  function addShareButtons(){
+    Array.prototype.forEach.call(document.querySelectorAll('#feed .card .body'), function(b){
+      if(b.dataset.share) return; b.dataset.share='1';
+      var card=b.closest('.card'); if(!card) return;
+      var btn=document.createElement('button');
+      btn.type='button'; btn.className='share-card-btn'; btn.textContent='🖼 كارت';
+      btn.addEventListener('click', function(){ shareCard(card); });
+      b.parentNode.insertBefore(btn, b.nextSibling);
+    });
+  }
+  var mo=new MutationObserver(function(){ clearTimeout(mo._t); mo._t=setTimeout(addShareButtons, 300); });
+  function boot(){ var f=$('feed'); if(f) mo.observe(f,{childList:true,subtree:true}); addShareButtons(); }
+
+  /* ٢٦٨ جولة تعريفية أول مرة */
+  var TOUR_KEY='m_tour_done';
+  var STEPS=[
+    ['🏠','الحيط','هنا البوستات والذكريات. زرار + تحته بيفتح صفحة النشر.'],
+    ['💬','الشات','كلامكم مع بعض — مسودات بتتحفظ، وبحث في الرسايل.'],
+    ['🎮','الألعاب','٧ ألعاب بينكوا. جرب «لعبة عشوائية» لو مش عارف تبدأ بإيه.']
+  ];
+  function showTour(i){
+    var old=$('tourBox'); if(old) old.remove();
+    var t=STEPS[i]||STEPS[0];
+    var d=document.createElement('div'); d.id='tourBox'; d.className='tour';
+    d.innerHTML='<div class="tour-card"><div style="font-size:34px">'+t[0]+'</div><h3>'+t[1]+'</h3><p>'+t[2]+'</p>' +
+      '<div class="trow"><button class="tskip" type="button">تخطّي</button>' +
+      '<button class="tnext" type="button">'+(i<STEPS.length-1?'اللي بعده':'يلا نبدأ')+'</button></div></div>';
+    document.body.appendChild(d);
+    d.querySelector('.tskip').addEventListener('click', function(){ localStorage.setItem(TOUR_KEY,'1'); d.remove(); });
+    d.querySelector('.tnext').addEventListener('click', function(){
+      if(i<STEPS.length-1){ showTour(i+1); }
+      else { localStorage.setItem(TOUR_KEY,'1'); d.remove(); }
+    });
+  }
+  window.showTour=showTour;
+  function maybeTour(){ try{ if(!localStorage.getItem(TOUR_KEY)) setTimeout(function(){ showTour(0); }, 1500); }catch(e){} }
+
+  /* ٢٧٨ ابدأ من هنا */
+  function maybeStartHere(){
+    try{ if(localStorage.getItem('m_started')) return; }catch(e){}
+    if($('startHere')) return;
+    var b=document.createElement('button');
+    b.id='startHere'; b.type='button'; b.className='start-here'; b.textContent='👋 ابدأ من هنا';
+    b.addEventListener('click', function(){
+      try{ localStorage.setItem('m_started','1'); }catch(e){}
+      b.remove();
+      var fab=document.querySelector('.fab'); if(fab) fab.click();
+    });
+    document.body.appendChild(b);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  setTimeout(function(){ maybeTour(); maybeStartHere(); }, 1200);
+})();
