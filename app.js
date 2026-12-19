@@ -7009,14 +7009,18 @@ window.dateQuery = function(q){
     var n = 0;
     PANELS.forEach(function(id){
       var p = $(id);
-      if(!p || !p.querySelector('.gchat')) return;
+      if(!p) return;
       if(!p.classList.contains('g-split')){ p.classList.add('g-split'); n++; }
     });
     return n;
   }
   window.__split = split;
-  setTimeout(split, 2600);
-  setTimeout(split, 6000);
+  split();
+  setTimeout(split, 1200);
+  setTimeout(split, 4000);
+  document.addEventListener('click', function(e){
+    if(e.target.closest && e.target.closest('#bnGames')) setTimeout(split, 300);
+  }, true);
 })();
 
 /* ===== دفعة ٢٥: سجل الحركات (١٣٩) · بطل الأسبوع (١٤٤) · كونفيتي الفوز (١٤٨) ===== */
