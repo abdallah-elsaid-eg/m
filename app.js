@@ -8011,3 +8011,77 @@ window.dateQuery = function(q){
   D.addEventListener('DOMContentLoaded', function(){ setTimeout(decorate, 1700); });
   setTimeout(decorate, 2700);
 })();
+
+/* ===== دفعة ٣٢: «شوفها منة» — علامة إن الطرف التاني قرا البوست (٥٥) ===== */
+(function(){
+  var D = document;
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  var seen = [], marked = {};
+  function otherId(){ return (typeof isMe === 'function' && isMe(me)) ? HER_ID : ME_ID; }
+  function seenBy(pid, uid){
+    return seen.filter(function(s){ return s.post_id === pid && s.user_id === uid; })[0];
+  }
+  function postOf(id){ return posts.filter(function(p){ return p.id === id; })[0]; }
+
+  async function loadSeen(){
+    try{
+      var r = await sb.from('post_seen').select('*');
+      if(!r.error && r.data) seen = r.data;
+    }catch(e){}
+  }
+  async function markSeen(pid){
+    var row = { post_id:pid, user_id:me, seen_at:new Date().toISOString() };
+    var r = await sb.from('post_seen').upsert(row, { onConflict:'post_id,user_id', ignoreDuplicates:true });
+    if(r.error){ delete marked[pid]; try{ console.error('seen', r.error); }catch(e){} return; }
+    if(!seenBy(pid, me)) seen.push(row);
+  }
+  var io = null;
+  function observe(){
+    if(!('IntersectionObserver' in window)) return;
+    if(!io){
+      io = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){
+          if(!en.isIntersecting || en.intersectionRatio < 0.5) return;
+          var id = en.target.getAttribute('data-post');
+          var p = postOf(id);
+          io.unobserve(en.target);
+          if(!p || p.author === me || marked[id]) return;
+          marked[id] = 1;
+          markSeen(id);
+        });
+      }, { threshold:[0.5] });
+    }
+    qa('.card[data-post]').forEach(function(card){
+      var id = card.getAttribute('data-post');
+      if(!marked[id]) io.observe(card);
+    });
+  }
+  function decorate(){
+    qa('.card[data-post]').forEach(function(card){
+      var id = card.getAttribute('data-post');
+      var p = postOf(id);
+      if(!p) return;
+      var old = card.querySelector('.seen-badge');
+      var s = seenBy(id, otherId());
+      if(s){
+        if(!old){
+          var b = D.createElement('div');
+          b.className = 'seen-badge';
+          b.textContent = 'شوفها ' + nameOf(otherId()) + ' ✓';
+          var counts = card.querySelector('.counts');
+          if(counts) card.insertBefore(b, counts); else card.appendChild(b);
+        }
+      } else if(old){ old.remove(); }
+    });
+    observe();
+  }
+  var _renderFeed = renderFeed;
+  renderFeed = function(){
+    _renderFeed.apply(null, arguments);
+    decorate();
+  };
+  function boot(){ loadSeen().then(decorate); }
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 1800); });
+  setTimeout(boot, 2400);
+})();
