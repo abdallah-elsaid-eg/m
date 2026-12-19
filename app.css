@@ -479,8 +479,4 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 
 /* ===== دفعة ٢٤ ===== */
 .set-row{justify-content:space-between}
-@media (min-width:900px){
-  section.g-split{display:grid!important;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
-  section.g-split > *:not(.gchat){grid-column:1!important}
-  section.g-split > .gchat{grid-column:2!important;grid-row:1 / span 60!important;margin:0!important;position:sticky;top:8px;align-self:start}
-}
+/* ١٣٤: اتشالت مؤقتًا — العمودين بيضغطوا اللوح (حاوية الموقع ٥٢٠px). محتاج قرار توسيع الحاوية على الديسكتوب. */
