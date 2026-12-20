@@ -8896,3 +8896,24 @@ window.dateQuery = function(q){
   };
   window.__sortDomHand = sortHand;
 })();
+
+/* ===== دفعة ٤٤: منع الحركة المزدوجة بالضغط السريع (١٣٢) ===== */
+(function(){
+  var MS = 700;
+  var last = {};
+  var wrapped = [];
+  ['chPlay','xoPlay','c4Play','dPlay','domPlay','bgPlay','otPlay'].forEach(function(name){
+    var fn = window[name];
+    if(typeof fn !== 'function') return;
+    window[name] = function(){
+      var t = Date.now();
+      if(last[name] && (t - last[name]) < MS) return;
+      last[name] = t;
+      return fn.apply(this, arguments);
+    };
+    wrapped.push(name);
+  });
+  window.__moveLock = last;
+  window.__moveLockMs = MS;
+  window.__moveLockWrapped = wrapped;
+})();
