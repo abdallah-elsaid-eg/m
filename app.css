@@ -718,3 +718,7 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
 /* ===== دفعة ٥٨: شريط الفلاتر يتسحب أفقياً بلا شريط تمرير (٢٣٤) ===== */
 .feed-sort{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .feed-sort::-webkit-scrollbar{display:none}
+
+/* v5c9 — 155: التاب النشط في الشريط السفلي ياخد خلفية accent-soft + خط أعرض */
+.bnav .bn.on{background:var(--accent-soft);border-radius:14px;margin:6px 8px;height:47px;min-height:0;align-self:center}
+@media (prefers-reduced-motion: reduce){.bn svg{transition:none}}

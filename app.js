@@ -3933,7 +3933,9 @@ function syncFab(){
   var f = document.getElementById('fabCompose');
   if(!f) return;
   var onFeed = document.getElementById('tabFeed').classList.contains('on');
-  f.style.display = (onFeed && !window.__vidPlaying) ? 'flex' : 'none';
+  var bnOn = document.querySelector('.bnav .bn.on');
+  var bnFeedOn = !bnOn || bnOn.id === 'bnFeed';
+  f.style.display = (onFeed && bnFeedOn && !window.__vidPlaying) ? 'flex' : 'none';
 }
 document.addEventListener('play', function(e){
   var v = e.target;
@@ -3951,7 +3953,7 @@ document.addEventListener('ended', function(e){
   window.__vidPlaying = false; syncFab();
 }, true);
 function wireNewUI(){
-  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+  Array.prototype.forEach.call(document.querySelectorAll('.tab,.bn'), function(t){
     t.addEventListener('click', function(){ setTimeout(syncFab, 0); });
   });
   var tabsBox = document.querySelector('.tabs');
