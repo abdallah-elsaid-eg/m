@@ -8086,3 +8086,96 @@ window.dateQuery = function(q){
   D.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 1800); });
   setTimeout(boot, 2400);
 })();
+
+/* ===== دفعة ٣٣: كود QR للموقع (١٧٦) · تفريغ الشات من الذاكرة (١١١) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+
+  /* ---------- ١٧٦: QR ---------- */
+  var libP = null;
+  function loadLib(){
+    if(window.qrcode) return Promise.resolve(true);
+    if(libP) return libP;
+    libP = new Promise(function(res){
+      var s = D.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+      s.onload = function(){ res(!!window.qrcode); };
+      s.onerror = function(){ res(false); };
+      D.head.appendChild(s);
+    });
+    return libP;
+  }
+  function siteUrl(){
+    var p = location.pathname.replace(/index\.html$/, '');
+    return location.origin + p;
+  }
+  function buildSheet(){
+    if($('qrSheet')) return $('qrSheet');
+    var d = D.createElement('div');
+    d.className = 'csheet'; d.id = 'qrSheet'; d.hidden = true;
+    d.innerHTML = '<div class="csheet-card">' +
+      '<button class="csheet-close" type="button" data-qrx="1" aria-label="اقفل">✕</button>' +
+      '<h3>كود الموقع</h3>' +
+      '<p class="csheet-sub">امسحه بكاميرا الموبايل وهيفتح على طول</p>' +
+      '<div class="qr-box" id="qrBox"><span>بيتحمّل…</span></div>' +
+      '<p class="csheet-sub qr-url" id="qrUrl"></p>' +
+      '</div>';
+    D.body.appendChild(d);
+    d.addEventListener('click', function(e){
+      if(e.target === d || (e.target.closest && e.target.closest('[data-qrx]'))) d.hidden = true;
+    });
+    return d;
+  }
+  async function openQR(){
+    var d = buildSheet();
+    d.hidden = false;
+    var box = $('qrBox');
+    var url = siteUrl();
+    $('qrUrl').textContent = url;
+    box.innerHTML = '<span>بيتحمّل…</span>';
+    var ok = await loadLib();
+    if(!ok){ box.innerHTML = '<span class="qr-fail">مفيش نت دلوقتي — اكتب اللينك اللي تحت</span>'; return; }
+    try{
+      var qr = window.qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      box.innerHTML = qr.createSvgTag({ cellSize:6, margin:4, scalable:true });
+      var svg = box.querySelector('svg');
+      if(svg){ svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.width = '100%'; svg.style.height = 'auto'; }
+    }catch(e){
+      box.innerHTML = '<span class="qr-fail">مش قدرت أرسم الكود — اللينك تحت</span>';
+    }
+  }
+  function buildQrBtn(){
+    var about = $('aboutBtn');
+    if(!about || $('qrBtn')) return;
+    var b = D.createElement('button');
+    b.className = 'prof-link'; b.id = 'qrBtn'; b.type = 'button';
+    b.textContent = 'كود QR للموقع';
+    b.addEventListener('click', openQR);
+    about.parentNode.insertBefore(b, about);
+  }
+
+  /* ---------- ١١١: الشات ميحملش كل الرسايل في الذاكرة ---------- */
+  var RENDER_CAP = 120, KEEP = 300;
+  var _renderChat = renderChat;
+  renderChat = function(){
+    var all = msgs;
+    var args = arguments;
+    if(all.length > RENDER_CAP){
+      msgs = all.slice(all.length - RENDER_CAP);
+      try{ _renderChat.apply(null, args); } finally { msgs = all; }
+    } else {
+      _renderChat.apply(null, args);
+    }
+    if(all.length > KEEP){
+      msgs = all.slice(all.length - KEEP);
+      try{ localStorage.setItem('m_chat_trimmed', String(all.length - KEEP)); }catch(e){}
+    }
+  };
+
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(buildQrBtn, 1800); });
+  setTimeout(buildQrBtn, 2600);
+})();
