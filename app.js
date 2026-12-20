@@ -9291,3 +9291,30 @@ window.dateQuery = function(q){
   syncUI();
   if(L.on){ try{ enter(); }catch(e){} }
 })();
+
+/* ===== دفعة ٥١: سوايب للرجوع من الشات للحيط (٢٣١) ===== */
+(function(){
+  var sx = 0, sy = 0, armed = false;
+  function chatPanel(){ return document.getElementById('chatPanel'); }
+  function blocked(el){
+    return !!(el && el.closest && el.closest('.imgviewer,.sheet,.csheet,.vsheet,#imgStage'));
+  }
+  document.addEventListener('touchstart', function(e){
+    armed = false;
+    var p = chatPanel();
+    if(!p || !e.touches || e.touches.length !== 1) return;
+    if(!p.contains(e.target) || blocked(e.target)) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; armed = true;
+  }, { passive:true });
+  document.addEventListener('touchend', function(e){
+    if(!armed) return;
+    armed = false;
+    var t = e.changedTouches && e.changedTouches[0];
+    if(!t) return;
+    var dx = t.clientX - sx, dy = t.clientY - sy;
+    if(dx > 70 && Math.abs(dy) < 55){
+      var f = document.getElementById('tabFeed');
+      if(f) f.click();
+    }
+  }, { passive:true });
+})();
