@@ -9166,3 +9166,128 @@ window.dateQuery = function(q){
   window.__rematchButtons = games.map(function(g){ return { fn: g.fn, id: g.el ? g.el.getAttribute('data-rematch') : null }; });
   try{ sync(); }catch(e){}
 })();
+
+/* ===== دفعة ٤٩: وضع على نفس الجهاز — محلي بالكامل (١٣٦) ===== */
+(function(){
+  var KEY = 'm_local_v1';
+  var TABLES = { chess_games:1, xo_games:1, c4_games:1, dama_games:1, dom_games:1, bg_games:1, ot_games:1 };
+  var L = { on:false, g:{} };
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var o = JSON.parse(raw); L.on = !!o.on; L.g = o.g || {}; }
+  }catch(e){}
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify({ on: L.on, g: L.g })); }catch(e){} }
+
+  var refs = {
+    ch:  { get:function(){ return CH_GAME; }, set:function(v){ CH_GAME = v; CH = v && v.fen ? chFromFen(v.fen) : null; CH_SEL = -1; CH_LEGAL = []; CH_LAST = null; }, r:'renderChess', ld:'chLoad' },
+    xo:  { get:function(){ return XO_GAME; }, set:function(v){ XO_GAME = v; }, r:'renderXo', ld:'xoLoad' },
+    c4:  { get:function(){ return C4; }, set:function(v){ C4 = v; }, r:'renderC4', ld:'c4Load' },
+    dm:  { get:function(){ return D; }, set:function(v){ D = v; D_SEL = -1; D_LEGAL = []; D_WORK = null; D_CHAIN = false; }, r:'renderDm', ld:'dmLoad' },
+    dom: { get:function(){ return DOM; }, set:function(v){ DOM = v; }, r:'renderDom', ld:'domLoad' },
+    bg:  { get:function(){ return BG; }, set:function(v){ BG = v; }, r:'renderBg', ld:'bgLoad' },
+    ot:  { get:function(){ return OT; }, set:function(v){ OT = v; }, r:'renderOt', ld:'otLoad' }
+  };
+  var keys = ['ch','xo','c4','dm','dom','bg','ot'];
+
+  function chain(result){
+    var base = {
+      then: function(a, b){ return Promise.resolve(result).then(a, b); },
+      catch: function(f){ return Promise.resolve(result).catch(f); },
+      finally: function(f){ return Promise.resolve(result).finally(f); }
+    };
+    var proxy = new Proxy(base, {
+      get: function(t, k){
+        if(k in t) return t[k];
+        if(k === 'maybeSingle' || k === 'single') return function(){ return Promise.resolve(result); };
+        return function(){ return proxy; };
+      }
+    });
+    return proxy;
+  }
+  var realFrom = sb.from.bind(sb);
+  sb.from = function(table){
+    if(!L.on || !TABLES[table]) return realFrom(table);
+    return {
+      update: function(){ return chain({ error:null }); },
+      insert: function(row){ return chain({ error:null, data: row }); },
+      upsert: function(row){ return chain({ error:null, data: row }); },
+      delete: function(){ return chain({ error:null }); },
+      select: function(){ return chain({ error:null, data: [] }); }
+    };
+  };
+
+  var _chColor = chMyColor, _chTurn = chIsMyTurn, _xoMark = xoMyMark, _c4Slot = c4MySlot,
+      _dmSlot = dMySlot, _domSlot = domMySlot, _bgSlot = bgMySlot, _otSlot = otMySlot;
+  chMyColor = function(){ return (L.on && CH_GAME) ? (CH_GAME.turn || 'w') : _chColor(); };
+  chIsMyTurn = function(){ return L.on ? !!(CH_GAME && CH_GAME.status === 'active') : _chTurn(); };
+  xoMyMark = function(){ return (L.on && XO_GAME) ? XO_GAME.turn : _xoMark(); };
+  c4MySlot = function(){ return (L.on && C4) ? C4.turn : _c4Slot(); };
+  dMySlot = function(){ return (L.on && D) ? D.turn : _dmSlot(); };
+  domMySlot = function(){ return (L.on && DOM) ? DOM.turn : _domSlot(); };
+  bgMySlot = function(){ return (L.on && BG) ? (BG.turn || 1) : _bgSlot(); };
+  otMySlot = function(){ return (L.on && OT) ? OT.turn : _otSlot(); };
+
+  keys.forEach(function(k){
+    var name = refs[k].r;
+    var fn = window[name];
+    if(typeof fn !== 'function') return;
+    window[name] = function(){
+      var out = fn.apply(this, arguments);
+      if(L.on){
+        try{ var cur = refs[k].get(); if(cur){ L.g[k] = cur; save(); } }catch(e){}
+      }
+      return out;
+    };
+  });
+  keys.forEach(function(k){
+    var name = refs[k].ld;
+    var fn = window[name];
+    if(typeof fn !== 'function') return;
+    window[name] = function(){
+      if(L.on) return Promise.resolve();
+      return fn.apply(this, arguments);
+    };
+  });
+
+  function enter(){
+    L.on = true;
+    keys.forEach(function(k){
+      var cur = null;
+      try{ cur = refs[k].get(); }catch(e){}
+      var st = L.g[k] || (cur ? JSON.parse(JSON.stringify(cur)) : null);
+      if(!st) return;
+      L.g[k] = st;
+      try{ refs[k].set(st); }catch(e){}
+      try{ window[refs[k].r]({}); }catch(e){}
+    });
+    save(); syncUI();
+  }
+  function exit(){
+    L.on = false; save(); syncUI();
+    keys.forEach(function(k){ try{ window[refs[k].ld](); }catch(e){} });
+  }
+
+  var btns = [];
+  ['chNew','xoNew','c4New','dmNew','domNew','bgNew','otNew'].forEach(function(id){
+    var a = document.getElementById(id);
+    if(!a || !a.parentNode) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'localmode';
+    b.addEventListener('click', function(){ if(L.on) exit(); else enter(); });
+    a.parentNode.insertBefore(b, a.nextSibling);
+    btns.push(b);
+  });
+  function syncUI(){
+    btns.forEach(function(b){
+      b.textContent = L.on ? '🌐 ارجع أونلاين' : '🎮 على نفس الجهاز';
+      b.classList.toggle('on', L.on);
+      b.title = L.on ? 'اللعبة محفوظة على الجهاز ده بس — من غير نت' : 'العبوا سوا على نفس الموبايل من غير نت';
+    });
+  }
+  window.__localMode = L;
+  window.__localEnter = enter;
+  window.__localExit = exit;
+  syncUI();
+  if(L.on){ try{ enter(); }catch(e){} }
+})();
