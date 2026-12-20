@@ -8856,3 +8856,43 @@ window.dateQuery = function(q){
     return _uploadImage(file);
   };
 })();
+
+/* ===== دفعة ٤٣: ترتيب يد الدومنة (١٤٧) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  function pips(t){
+    t = String(t || '00');
+    return (Number(t.charAt(0)) || 0) + (Number(t.charAt(1)) || 0);
+  }
+  function sortHand(){
+    var box = $('domHand');
+    if(!box) return 0;
+    if(typeof DOM === 'undefined' || !DOM || typeof domMyHand !== 'function') return 0;
+    var hand = domMyHand();
+    var tiles = qa('.dom-t', box);
+    if(tiles.length < 2) return 0;
+    var items = tiles.map(function(el){
+      var i = Number(el.getAttribute('data-dom'));
+      var t = hand[i] || '00';
+      return { el: el, i: i, p: pips(t), dbl: t.charAt(0) === t.charAt(1) ? 0 : 1 };
+    });
+    items.sort(function(a, b){
+      if(a.p !== b.p) return a.p - b.p;
+      if(a.dbl !== b.dbl) return a.dbl - b.dbl;
+      return a.i - b.i;
+    });
+    var before = tiles.map(function(el){ return el.getAttribute('data-dom'); }).join(',');
+    items.forEach(function(x){ box.appendChild(x.el); });
+    var after = qa('.dom-t', box).map(function(el){ return el.getAttribute('data-dom'); }).join(',');
+    return before === after ? 0 : 1;
+  }
+  var _render = renderDom;
+  renderDom = function(){
+    var r = _render.apply(null, arguments);
+    try{ sortHand(); }catch(e){}
+    return r;
+  };
+  window.__sortDomHand = sortHand;
+})();
