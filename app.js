@@ -8179,3 +8179,73 @@ window.dateQuery = function(q){
   D.addEventListener('DOMContentLoaded', function(){ setTimeout(buildQrBtn, 1800); });
   setTimeout(buildQrBtn, 2600);
 })();
+
+/* ===== دفعة ٣٤: خلفيات تدرّج للبوست النصي (٧٧) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  var BGS = ['#f6e7d8,#f3d7c4', '#e6ecf5,#d6e0ee', '#efe6f2,#e2d4ec', '#e9f0e4,#d8e6cf'];
+  var bgPick = 0;
+  function marker(i){ return '⟦bg:' + i + '⟧'; }
+
+  function chips(){
+    var ta = $('cmpText');
+    if(!ta || $('bgChips')) return;
+    var row = D.createElement('div');
+    row.className = 'bg-chips'; row.id = 'bgChips';
+    var lab = D.createElement('span'); lab.className = 'bg-lbl'; lab.textContent = 'خلفية';
+    row.appendChild(lab);
+    BGS.forEach(function(g, i){
+      var b = D.createElement('button');
+      b.type = 'button'; b.className = 'bg-sw'; b.setAttribute('data-bg', String(i+1));
+      b.style.background = 'linear-gradient(135deg,' + g + ')';
+      b.setAttribute('aria-label', 'خلفية ' + (i+1));
+      b.addEventListener('click', function(){
+        bgPick = (bgPick === i + 1) ? 0 : i + 1;
+        paint();
+      });
+      row.appendChild(b);
+    });
+    ta.parentNode.insertBefore(row, ta.nextSibling);
+    paint();
+  }
+  function paint(){
+    qa('.bg-sw').forEach(function(b){
+      b.classList.toggle('on', Number(b.getAttribute('data-bg')) === bgPick);
+    });
+    var ta = $('cmpText');
+    if(!ta) return;
+    ta.classList.remove('bg-1','bg-2','bg-3','bg-4');
+    if(bgPick && !(typeof cmpMedia !== 'undefined' && cmpMedia.length)) ta.classList.add('bg-' + bgPick);
+  }
+  var _pub = cmpPublishNow;
+  cmpPublishNow = async function(){
+    var ta = $('cmpText');
+    var hasMedia = (typeof cmpMedia !== 'undefined' && cmpMedia.length);
+    if(bgPick && ta && ta.value.trim() && !hasMedia){
+      ta.value = marker(bgPick) + '\n' + ta.value;
+    }
+    var r = await _pub.apply(null, arguments);
+    bgPick = 0;
+    setTimeout(paint, 60);
+    return r;
+  };
+  function decorate(){
+    qa('.card[data-post] .body').forEach(function(el){
+      if(el.dataset.bg) return;
+      var t = el.textContent || '';
+      var m = t.match(/^⟦bg:([1-4])⟧\s*/);
+      if(!m) return;
+      el.dataset.bg = m[1];
+      el.innerHTML = el.innerHTML.replace(/⟦bg:[1-4]⟧\s*/, '');
+      el.classList.add('post-bg', 'bg-' + m[1]);
+    });
+  }
+  var _renderFeed = renderFeed;
+  renderFeed = function(){ _renderFeed.apply(null, arguments); decorate(); };
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(chips, 1800); });
+  setTimeout(chips, 2600);
+  setTimeout(decorate, 3200);
+})();
