@@ -8798,3 +8798,61 @@ window.dateQuery = function(q){
     ctl.appendChild(b);
   };
 })();
+
+/* ===== دفعة ٤٢: دعم صور HEIC من الآيفون (٧٥) ===== */
+(function(){
+  var D = document;
+  var libP = null;
+  function isHeic(f){
+    if(!f) return false;
+    return /heic|heif/i.test(f.type || '') || /\.(heic|heif)$/i.test(f.name || '');
+  }
+  function loadLib(){
+    if(window.heic2any) return Promise.resolve(true);
+    if(libP) return libP;
+    libP = new Promise(function(res){
+      var s = D.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+      s.onload = function(){ res(!!window.heic2any); };
+      s.onerror = function(){ res(false); };
+      D.head.appendChild(s);
+    });
+    return libP;
+  }
+  async function convert(file){
+    var ok = await loadLib();
+    if(!ok || !window.heic2any) throw new Error('مكتبة HEIC مش متاحة');
+    var out = await window.heic2any({ blob:file, toType:'image/jpeg', quality:0.86 });
+    var blob = Array.isArray(out) ? out[0] : out;
+    var name = String(file.name || 'photo').replace(/\.(heic|heif)$/i, '') + '.jpg';
+    return new File([blob], name, { type:'image/jpeg' });
+  }
+  window.__heicConvert = convert;
+  window.__isHeic = isHeic;
+
+  var _add = addCmpFiles;
+  addCmpFiles = async function(files, kind){
+    var arr = Array.prototype.slice.call(files || []);
+    var out = [], failed = 0;
+    for(var i = 0; i < arr.length; i++){
+      var f = arr[i];
+      if(kind === 'image' && isHeic(f)){
+        var st = document.getElementById('cmpState');
+        if(st) st.textContent = 'بحوّل صورة HEIC (' + (i+1) + '/' + arr.length + ')…';
+        try{ f = await convert(f); }
+        catch(e){ failed++; continue; }
+      }
+      out.push(f);
+    }
+    if(failed) alert(failed + ' صورة HEIC مش بتتحول — صدّرها JPG من الآيفون وجرّب');
+    var st2 = document.getElementById('cmpState');
+    if(st2 && !failed) st2.textContent = '';
+    return _add(out, kind);
+  };
+
+  var _uploadImage = uploadImage;
+  uploadImage = async function(file){
+    if(isHeic(file)) file = await convert(file);
+    return _uploadImage(file);
+  };
+})();
