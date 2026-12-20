@@ -8543,3 +8543,110 @@ window.dateQuery = function(q){
   renderChat = function(){ _rc.apply(null, arguments); decorate($('chatBody')); };
   setTimeout(function(){ decorate(); }, 3000);
 })();
+
+/* ===== دفعة ٣٩: فويس نوت في الشات (٩٠) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  var MARK = '[فويس]';
+  var rec = null, chunks = [], recording = false, startedAt = 0, tick = null, stream = null;
+
+  function paint(){
+    var b = $('chatMic');
+    if(!b) return;
+    b.classList.toggle('rec', recording);
+    b.textContent = recording ? '⏹' : '🎤';
+    var lab = $('micTime');
+    if(lab) lab.textContent = recording ? Math.round((Date.now() - startedAt) / 1000) + 'ث' : '';
+  }
+  async function start(){
+    if(recording) return;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      alert('المتصفح ده مش بيسجل صوت');
+      return;
+    }
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    }catch(e){
+      alert('محتاج إذن الميكروفون من إعدادات المتصفح');
+      return;
+    }
+    try{
+      rec = new MediaRecorder(stream);
+      chunks = [];
+      rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async function(){
+        try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+        var blob = new Blob(chunks, { type:'audio/webm' });
+        chunks = [];
+        if(blob.size < 1200) return;
+        try{
+          var key = await uploadBlob(blob, 'webm', 'audio/webm');
+          var r = await sb.from('messages').insert({ sender:me, body:MARK, image_path:key }).select().maybeSingle();
+          if(r.error) throw r.error;
+          if(r.data){ msgs.push(r.data); renderChat(true); }
+        }catch(e){
+          try{ console.error('voice', e); }catch(_e){}
+          alert('مش قدرت أبعت الفويس — جرّب تاني');
+        }
+      };
+      rec.start();
+      recording = true; startedAt = Date.now();
+      clearInterval(tick);
+      tick = setInterval(function(){
+        paint();
+        if(Date.now() - startedAt > 60000) stop();
+      }, 400);
+      paint();
+    }catch(e){
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(_e){}
+      alert('مش قدرت أبدأ التسجيل');
+    }
+  }
+  function stop(){
+    if(!recording) return;
+    recording = false;
+    clearInterval(tick);
+    try{ rec.stop(); }catch(e){}
+    paint();
+  }
+  function build(){
+    var pick = $('chatPick');
+    if(!pick || $('chatMic')) return;
+    var b = D.createElement('button');
+    b.className = 'att'; b.id = 'chatMic'; b.type = 'button';
+    b.setAttribute('aria-label', 'فويس نوت — اضغط مطوّل');
+    b.textContent = '🎤';
+    b.addEventListener('pointerdown', function(e){ e.preventDefault(); start(); });
+    b.addEventListener('pointerup', function(e){ e.preventDefault(); stop(); });
+    b.addEventListener('pointerleave', function(){ if(recording) stop(); });
+    pick.parentNode.insertBefore(b, pick);
+    paint();
+  }
+  function decorate(){
+    qa('#chatBody .msg').forEach(function(m){
+      if(m.dataset.voc) return;
+      var t = (m.textContent || '').trim();
+      if(t.indexOf(MARK) !== 0) return;
+      m.dataset.voc = '1';
+      m.classList.add('voice');
+      Array.prototype.slice.call(m.childNodes).forEach(function(n){
+        if(n.nodeType === 3 && n.nodeValue.indexOf(MARK) === 0) n.nodeValue = n.nodeValue.replace(MARK, '');
+      });
+      var img = m.querySelector('img.chatimg');
+      var src = img ? img.getAttribute('src') : null;
+      if(img && src){
+        var a = D.createElement('audio');
+        a.controls = true; a.preload = 'metadata'; a.src = src; a.className = 'voice-audio';
+        img.replaceWith(a);
+      }
+    });
+  }
+  var _rc = renderChat;
+  renderChat = function(){ _rc.apply(null, arguments); decorate(); };
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(build, 1800); });
+  setTimeout(build, 2600);
+  setTimeout(decorate, 3200);
+})();
