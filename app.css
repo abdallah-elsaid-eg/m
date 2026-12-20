@@ -698,3 +698,8 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
   -webkit-backdrop-filter:blur(7px) saturate(1.06)!important;
   backdrop-filter:blur(7px) saturate(1.06)!important}
 
+
+/* ===== دفعة ٥٥: مساحة لمس ٤٤px من غير تغيير الشكل (٢٢٤) ===== */
+.hdr-av{width:34px;height:34px;padding:5px;margin:-5px;box-sizing:content-box;background-clip:content-box}
+.send{width:38px;height:40px;padding:2px 3px;margin:-2px -3px;box-sizing:content-box;background-clip:content-box}
+.start-here{padding:11px 15px;margin:-1px;box-sizing:content-box;background-clip:content-box}
