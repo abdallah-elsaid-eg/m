@@ -9468,3 +9468,23 @@ window.dateQuery = function(q){
   window.paintLastTalk = function(){ kill(); return 0; };
   window.__killLastTalk = kill;
 })();
+
+/* ===== v5c11 — ١٨٢ شيمر على الصور وهي بتتحمل ===== */
+(function(){
+  function mark(im){
+    if(!im || im.tagName!=='IMG' || im.dataset.shim) return;
+    im.dataset.shim='1';
+    if(!im.complete || !im.naturalWidth){ im.classList.add('img-ld'); }
+    var done=function(){ im.classList.remove('img-ld'); };
+    im.addEventListener('load',done);
+    im.addEventListener('error',done);
+  }
+  function scan(){
+    var imgs=document.images||[];
+    for(var i=0;i<imgs.length;i++) mark(imgs[i]);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', scan);
+  else scan();
+  setTimeout(scan, 900); setTimeout(scan, 2600);
+  if(window.MutationObserver){ new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true}); }
+})();
