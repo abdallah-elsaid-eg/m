@@ -8114,7 +8114,7 @@ window.dateQuery = function(q){
   function buildSheet(){
     if($('qrSheet')) return $('qrSheet');
     var d = D.createElement('div');
-    d.className = 'csheet'; d.id = 'qrSheet'; d.hidden = true;
+    d.className = 'csheet'; d.id = 'qrSheet';
     d.innerHTML = '<div class="csheet-card">' +
       '<button class="csheet-close" type="button" data-qrx="1" aria-label="اقفل">✕</button>' +
       '<h3>كود الموقع</h3>' +
@@ -8124,13 +8124,13 @@ window.dateQuery = function(q){
       '</div>';
     D.body.appendChild(d);
     d.addEventListener('click', function(e){
-      if(e.target === d || (e.target.closest && e.target.closest('[data-qrx]'))) d.hidden = true;
+      if(e.target === d || (e.target.closest && e.target.closest('[data-qrx]'))) d.classList.remove('on');
     });
     return d;
   }
   async function openQR(){
     var d = buildSheet();
-    d.hidden = false;
+    d.classList.add('on');
     var box = $('qrBox');
     var url = siteUrl();
     $('qrUrl').textContent = url;
