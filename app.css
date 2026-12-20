@@ -655,3 +655,8 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
   font-weight:700;padding:8px 12px;border-radius:11px;min-height:36px;cursor:pointer}
 .cmp-mic.rec{background:var(--accent);color:#fff;border-color:var(--accent)}
 .post-audio{width:100%;max-width:320px;height:40px;border-radius:12px;margin:6px 0}
+
+/* ===== دفعة ٤١: ضغط الفيديو (٦٧) ===== */
+.shrink-btn{width:100%;margin-top:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  font:inherit;font-size:13px;font-weight:700;padding:10px;border-radius:12px;cursor:pointer;min-height:42px}
+.shrink-btn[disabled]{opacity:.6}
