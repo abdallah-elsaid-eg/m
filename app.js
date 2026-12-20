@@ -8249,3 +8249,96 @@ window.dateQuery = function(q){
   setTimeout(chips, 2600);
   setTimeout(decorate, 3200);
 })();
+
+/* ===== دفعة ٣٥: ملصقات من صورنا (١٠٦) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  var MARK = '[ملصق]';
+
+  function pool(){
+    var out = [], seen = {};
+    function add(pth){
+      if(!pth) return;
+      var k = parsePath(pth).key;
+      if(isVidPath(k) || seen[k]) return;
+      if(!signedCache[pth] && !signedCache[k]) return;
+      seen[k] = 1; out.push(pth);
+    }
+    postImages.forEach(function(pi){ add(pi.path); });
+    msgs.forEach(function(m){ add(m.image_path); });
+    return out.slice(0, 40);
+  }
+  function buildSheet(){
+    if($('stkSheet')) return $('stkSheet');
+    var d = D.createElement('div');
+    d.className = 'csheet'; d.id = 'stkSheet';
+    d.innerHTML = '<div class="csheet-card"><button class="csheet-close" type="button" data-stkx="1" aria-label="اقفل">✕</button>' +
+      '<h3>ملصقات</h3><p class="csheet-sub">من صوركم اللي في الموقع — دوس على واحدة تتبعت</p>' +
+      '<div class="stk-grid" id="stkGrid"></div></div>';
+    D.body.appendChild(d);
+    d.addEventListener('click', function(e){
+      if(e.target === d || (e.target.closest && e.target.closest('[data-stkx]'))) d.classList.remove('on');
+    });
+    return d;
+  }
+  function open(){
+    var d = buildSheet();
+    var g = $('stkGrid');
+    var list = pool();
+    if(!list.length){ g.innerHTML = '<p class="csheet-sub">لسه مفيش صور في الموقع.</p>'; }
+    else {
+      g.innerHTML = '';
+      list.forEach(function(pth){
+        var u = signedCache[pth] || signedCache[parsePath(pth).key];
+        var b = D.createElement('button');
+        b.type = 'button'; b.className = 'stk-it';
+        b.innerHTML = '<img src="' + esc(u) + '" alt="">';
+        b.addEventListener('click', function(){ d.classList.remove('on'); send(pth); });
+        g.appendChild(b);
+      });
+    }
+    d.classList.add('on');
+  }
+  async function send(path){
+    try{
+      var r = await sb.from('messages').insert({ sender:me, body:MARK, image_path:path }).select().maybeSingle();
+      if(r.error) throw r.error;
+      if(r.data){ msgs.push(r.data); renderChat(true); }
+    }catch(e){
+      try{ console.error('sticker', e); }catch(_e){}
+      alert('مش قدرت أبعت الملصق — جرّب تاني');
+    }
+  }
+  function decorate(){
+    qa('#chatBody .msg').forEach(function(m){
+      if(m.dataset.stk) return;
+      var t = (m.textContent || '').trim();
+      if(t.indexOf(MARK) !== 0) return;
+      m.dataset.stk = '1';
+      m.classList.add('sticker');
+      Array.prototype.slice.call(m.childNodes).forEach(function(n){
+        if(n.nodeType === 3 && n.nodeValue.indexOf(MARK) === 0){
+          n.nodeValue = n.nodeValue.replace(MARK, '');
+        }
+      });
+    });
+  }
+  function buildBtn(){
+    var pick = $('chatPick');
+    if(!pick || $('chatStk')) return;
+    var b = D.createElement('button');
+    b.className = 'att'; b.id = 'chatStk'; b.type = 'button';
+    b.setAttribute('aria-label', 'ملصقات');
+    b.textContent = '🏷';
+    b.addEventListener('click', open);
+    pick.parentNode.insertBefore(b, pick);
+  }
+  var _renderChat = renderChat;
+  renderChat = function(){ _renderChat.apply(null, arguments); decorate(); };
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(buildBtn, 1800); });
+  setTimeout(buildBtn, 2600);
+  setTimeout(decorate, 3200);
+})();
