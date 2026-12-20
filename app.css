@@ -685,3 +685,10 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
   background:var(--card);color:var(--ink)}
 .localmode.on{background:var(--accent-soft);color:var(--accent);border-color:rgba(176,48,77,.35)}
 .localmode:active{transform:scale(.985)}
+
+/* ===== دفعة ٥٠: ضغطة موحّدة على كل الأزرار (١٩٨) + أزرار الصور ٣٢px (٢٣٣) ===== */
+button:not([disabled]){transition:scale .09s ease}
+button:not([disabled]):active{scale:.97}
+@media (prefers-reduced-motion:reduce){button:not([disabled]){transition:none}button:not([disabled]):active{scale:1}}
+.cmp-item .x{width:32px;height:32px;font-size:16px;line-height:30px}
+.cmp-item .edit{min-height:32px;padding:0 12px}
