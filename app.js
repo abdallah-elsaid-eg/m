@@ -8650,3 +8650,84 @@ window.dateQuery = function(q){
   setTimeout(build, 2600);
   setTimeout(decorate, 3200);
 })();
+
+/* ===== دفعة ٤٠: بوست صوتي من الميكروفون (٣٩) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function qa(s,r){ return Array.prototype.slice.call((r||D).querySelectorAll(s)); }
+  var rec = null, chunks = [], stream = null, recording = false, startedAt = 0, tick = null;
+
+  function paint(){
+    var b = $('cmpMic');
+    if(!b) return;
+    b.classList.toggle('rec', recording);
+    b.textContent = recording ? ('⏹ ' + Math.round((Date.now() - startedAt) / 1000) + 'ث') : '🎤 فويس';
+  }
+  async function start(){
+    if(recording) return;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+      alert('المتصفح ده مش بيسجل صوت'); return;
+    }
+    try{ stream = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+    catch(e){ alert('محتاج إذن الميكروفون من إعدادات المتصفح'); return; }
+    rec = new MediaRecorder(stream);
+    chunks = [];
+    rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = async function(){
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      var blob = new Blob(chunks, { type:'audio/webm' });
+      chunks = [];
+      if(blob.size < 1200) return;
+      var st = $('cmpState');
+      try{
+        if(st) st.textContent = 'برفع الفويس…';
+        var key = await uploadBlob(blob, 'webm', 'audio/webm');
+        cmpMedia.push({ file:null, kind:'audio', url:URL.createObjectURL(blob), filter:'none',
+          trim:{ s:0, e:0 }, adj:{ b:1, c:1, s:1, w:0 }, crop:{ a:'orig', z:1, x:0, y:0 }, path:key });
+        renderCmpGrid();
+        if(st) st.textContent = 'الفويس اترفع ✓';
+      }catch(e){
+        if(st) st.textContent = 'فشل رفع الفويس — جرّب تاني';
+      }
+    };
+    rec.start();
+    recording = true; startedAt = Date.now();
+    clearInterval(tick);
+    tick = setInterval(function(){ paint(); if(Date.now() - startedAt > 90000) stop(); }, 400);
+    paint();
+  }
+  function stop(){
+    if(!recording) return;
+    recording = false; clearInterval(tick);
+    try{ rec.stop(); }catch(e){}
+    paint();
+  }
+  function build(){
+    var acts = q('.cmp-actions');
+    if(!acts || $('cmpMic')) return;
+    var b = D.createElement('button');
+    b.type = 'button'; b.id = 'cmpMic'; b.className = 'cmp-mic';
+    b.textContent = '🎤 فويس';
+    b.addEventListener('click', function(){ recording ? stop() : start(); });
+    acts.insertBefore(b, acts.firstChild);
+  }
+  /* عرض الفويس في الحي */
+  function decorate(){
+    qa('#feed img').forEach(function(img){
+      var src = img.getAttribute('src') || '';
+      if(!/\.webm(\?|#|$)/i.test(src)) return;
+      if(img.dataset.aud) return;
+      img.dataset.aud = '1';
+      var a = D.createElement('audio');
+      a.controls = true; a.preload = 'metadata'; a.src = src; a.className = 'post-audio';
+      img.replaceWith(a);
+    });
+  }
+  var _rf = renderFeed;
+  renderFeed = function(){ _rf.apply(null, arguments); decorate(); };
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(build, 2000); });
+  setTimeout(build, 3000);
+  setTimeout(decorate, 3600);
+})();
