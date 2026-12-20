@@ -9387,3 +9387,67 @@ window.dateQuery = function(q){
   }, true);
   window.__tabAnimGuard = guard;
 })();
+
+/* ===== دفعة ٥٦: سحب لتحت للتحديث (٢٣٥) ===== */
+(function(){
+  var startY = 0, pulling = false, dist = 0, MAX = 90, TRIG = 45, ind = null;
+  function indicator(){
+    if(ind) return ind;
+    ind = document.createElement('div');
+    ind.className = 'ptr';
+    ind.id = 'ptrInd';
+    ind.innerHTML = '<span>اسحب للتحديث</span>';
+    document.body.appendChild(ind);
+    return ind;
+  }
+  function feedVisible(){
+    var f = document.getElementById('feedPanel');
+    return !!f && getComputedStyle(f).display !== 'none';
+  }
+  function atTop(){
+    return (window.scrollY || document.documentElement.scrollTop || 0) <= 0;
+  }
+  function show(d){
+    var el = indicator();
+    el.classList.add('on');
+    el.style.transform = 'translate(-50%,' + Math.round(d) + 'px)';
+    el.style.opacity = String(Math.min(1, d / TRIG));
+    el.firstChild.textContent = d >= TRIG ? 'سيب للتحديث' : 'اسحب للتحديث';
+  }
+  function hide(){
+    if(!ind) return;
+    ind.classList.remove('on');
+    ind.style.transform = '';
+    ind.style.opacity = '';
+  }
+  async function doRefresh(){
+    var el = indicator();
+    el.classList.add('on');
+    el.style.transform = 'translate(-50%,' + TRIG + 'px)';
+    el.style.opacity = '1';
+    el.firstChild.textContent = 'بنحدّث…';
+    try{ if(typeof loadPosts === 'function') await loadPosts(); }catch(e){}
+    try{ if(typeof refreshTimes === 'function') refreshTimes(); }catch(e){}
+    setTimeout(hide, 500);
+    return true;
+  }
+  document.addEventListener('touchstart', function(e){
+    if(!feedVisible() || !atTop() || !e.touches || e.touches.length !== 1) return;
+    var t = e.target;
+    if(t && t.closest && t.closest('.sheet,.csheet,.vsheet,#imgStage,.chat-body')) return;
+    startY = e.touches[0].clientY; pulling = true; dist = 0;
+  }, { passive:true });
+  document.addEventListener('touchmove', function(e){
+    if(!pulling || !e.touches || !e.touches.length) return;
+    var dy = e.touches[0].clientY - startY;
+    if(dy <= 0){ pulling = false; hide(); return; }
+    dist = Math.min(MAX, dy * 0.5);
+    show(dist);
+  }, { passive:true });
+  document.addEventListener('touchend', function(){
+    if(!pulling) return;
+    pulling = false;
+    if(dist >= TRIG) doRefresh(); else hide();
+  }, { passive:true });
+  window.__ptr = { show: show, hide: hide, refresh: doRefresh };
+})();
