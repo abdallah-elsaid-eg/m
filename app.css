@@ -701,5 +701,6 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
 
 /* ===== دفعة ٥٥: مساحة لمس ٤٤px من غير تغيير الشكل (٢٢٤) ===== */
 .hdr-av{width:34px;height:34px;padding:5px;margin:-5px;box-sizing:content-box;background-clip:content-box}
-.send{width:38px;height:40px;padding:2px 3px;margin:-2px -3px;box-sizing:content-box;background-clip:content-box}
+.chat-in .send{width:40px;height:40px;padding:2px;margin:-2px;box-sizing:content-box;background-clip:content-box}
+.gchat-in .send{width:42px;height:42px;padding:1px;margin:-1px;box-sizing:content-box;background-clip:content-box}
 .start-here{padding:11px 15px;margin:-1px;box-sizing:content-box;background-clip:content-box}
