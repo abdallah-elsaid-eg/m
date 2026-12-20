@@ -698,8 +698,3 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
   -webkit-backdrop-filter:blur(7px) saturate(1.06)!important;
   backdrop-filter:blur(7px) saturate(1.06)!important}
 
-/* ===== دفعة ٥٤: مساحة لمس ٤٤×٤٤ للأزرار الصغيرة (٢٢٤) ===== */
-.hdr-av,.hdr-mem,.quickup,.feedSortBtn,.arc-btn,.mini,.chip{position:relative}
-.hdr-av::after,.hdr-mem::after,.quickup::after,.feedSortBtn::after,.arc-btn::after,.mini::after,.chip::after{
-  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:max(100%,44px);height:max(100%,44px);background:transparent}
