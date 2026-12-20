@@ -670,3 +670,11 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 /* ===== دفعة ٤٦: آخر حركة بلون مختلف في كل الألعاب (١٢٨) ===== */
 .xo-sq.lastmv,.c4-cell.lastmv,.dm-sq.lastmv{outline:3px solid #f2c14e;outline-offset:-3px}
 .dom-chain .dom-t.lastmv{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.85),0 2px 0 #b6a37f}
+
+/* ===== دفعة ٤٨: زرار ريماتش واضح بعد نهاية اللعبة (١٥٣) ===== */
+.rematch{width:100%;margin-top:8px;border:0;border-radius:14px;cursor:pointer;font:inherit;font-size:15px;
+  font-weight:800;color:#fff;padding:12px 14px;min-height:48px;
+  background:linear-gradient(135deg,#dd6280,#bd3d5e);
+  box-shadow:0 6px 16px rgba(176,48,77,.28),inset 0 1px 0 rgba(255,255,255,.28)}
+.rematch:active{transform:scale(.98)}
+.rematch[hidden]{display:none!important}
