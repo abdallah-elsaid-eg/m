@@ -8954,3 +8954,77 @@ window.dateQuery = function(q){
   };
   window.__paintDmMoves = paint;
 })();
+
+/* ===== دفعة ٤٦: آخر حركة بلون مختلف في كل الألعاب (١٢٨) ===== */
+(function(){
+  var prev = {};
+  function diff(p, n){
+    var out = [];
+    if(typeof p !== 'string' || p.length !== n.length) return out;
+    for(var i = 0; i < n.length; i++){ if(p.charAt(i) !== n.charAt(i)) out.push(i); }
+    if(out.length > 6) return out = [];      /* لعبة جديدة أو تحميل كامل — مش حركة */
+    return out;
+  }
+  function paint(sel, idxs){
+    var cells = document.querySelectorAll(sel);
+    var i;
+    for(i = 0; i < cells.length; i++) cells[i].classList.remove('lastmv');
+    for(i = 0; i < idxs.length; i++){ if(cells[idxs[i]]) cells[idxs[i]].classList.add('lastmv'); }
+  }
+  function track(key, now, sel){
+    now = String(now || '');
+    var p = prev[key];
+    prev[key] = now;
+    if(p === undefined) return;
+    paint(sel, diff(p, now));
+  }
+
+  var _xo = renderXo;
+  renderXo = function(){
+    var r = _xo.apply(null, arguments);
+    try{ if(XO_GAME) track('xo', XO_GAME.board, '#xoBoard [data-xo]'); }catch(e){}
+    return r;
+  };
+
+  var _c4 = renderC4;
+  renderC4 = function(){
+    var r = _c4.apply(null, arguments);
+    try{ if(C4) track('c4', C4.board, '#c4Board [data-c4]'); }catch(e){}
+    return r;
+  };
+
+  var _dm = renderDm;
+  renderDm = function(){
+    var r = _dm.apply(null, arguments);
+    try{ if(D) track('dm', dBoardNow(), '#dmBoard [data-dm]'); }catch(e){}
+    return r;
+  };
+
+  var _dom = renderDom;
+  renderDom = function(){
+    var r = _dom.apply(null, arguments);
+    try{
+      if(DOM){
+        var chain = domSet(DOM.chain);
+        var oldStr = prev.domchain;
+        prev.domchain = chain.join(' ');
+        if(oldStr !== undefined){
+          var old = domSet(oldStr);
+          var box = document.getElementById('domChain');
+          if(box){
+            var tiles = box.querySelectorAll('.dom-t');
+            for(var k = 0; k < tiles.length; k++) tiles[k].classList.remove('lastmv');
+            if(chain.length === old.length + 1){
+              var at = -1;
+              if(old.indexOf(chain[0]) < 0) at = 0;
+              else if(old.indexOf(chain[chain.length - 1]) < 0) at = chain.length - 1;
+              if(at >= 0 && tiles[at]) tiles[at].classList.add('lastmv');
+            }
+          }
+        }
+      }
+    }catch(e){}
+    return r;
+  };
+  window.__lastMoveState = prev;
+})();
