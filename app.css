@@ -703,4 +703,5 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
 .hdr-av{width:34px;height:34px;padding:5px;margin:-5px;box-sizing:content-box;background-clip:content-box}
 .chat-in .send{width:40px;height:40px;padding:2px;margin:-2px;box-sizing:content-box;background-clip:content-box}
 .gchat-in .send{width:42px;height:42px;padding:1px;margin:-1px;box-sizing:content-box;background-clip:content-box}
-.start-here{padding:11px 15px;margin:-1px;box-sizing:content-box;background-clip:content-box}
+.start-here{position:relative;padding:11px 15px;margin:-1px;box-sizing:content-box;background:transparent!important;box-shadow:none!important}
+.start-here::before{content:"";position:absolute;inset:1px;border-radius:16px;background:var(--accent);box-shadow:0 8px 22px rgba(23,17,19,.22)}
