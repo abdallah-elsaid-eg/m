@@ -9451,3 +9451,18 @@ window.dateQuery = function(q){
   }, { passive:true });
   window.__ptr = { show: show, hide: hide, refresh: doRefresh };
 })();
+
+/* ===== دفعة ٦١: شيل السطر المكرر «آخر مرة اتكلمتوا» (٢٨٣) ===== */
+(function(){
+  function kill(){
+    var e = document.getElementById('lastTalk');
+    if(e && e.parentNode) e.parentNode.removeChild(e);
+  }
+  kill();
+  try{
+    new MutationObserver(function(){ if(document.getElementById('lastTalk')) kill(); })
+      .observe(document.body, { childList:true, subtree:true });
+  }catch(e){}
+  window.paintLastTalk = function(){ kill(); return 0; };
+  window.__killLastTalk = kill;
+})();
