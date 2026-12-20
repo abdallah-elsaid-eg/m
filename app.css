@@ -704,3 +704,10 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
 .chat-in .send{width:40px;height:40px;padding:2px;margin:-2px;box-sizing:content-box;background-clip:content-box}
 .gchat-in .send{width:42px;height:42px;padding:1px;margin:-1px;box-sizing:content-box;background-clip:content-box}
 /* ٢٢٤: زر «ابدأ من هنا» اتساب زي ما هو — التوسيع لازم يبقى بحشو داخلي من غير ما الشكل يتغير، وده محتاج شغل على العنصر نفسه */
+
+/* ===== دفعة ٥٦: سحب لتحت للتحديث (٢٣٥) ===== */
+.ptr{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,0);
+  z-index:70;background:rgba(34,28,31,.92);color:#fff;font-size:12px;font-weight:700;
+  padding:7px 14px;border-radius:999px;opacity:0;pointer-events:none;
+  transition:opacity .18s ease,transform .18s ease;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.ptr.on{opacity:1}
