@@ -637,3 +637,9 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
 .share-look{display:flex;align-items:center;gap:8px;margin:12px 0 2px;padding:9px 11px;border-radius:12px;
   border:1px dashed var(--line);font-size:12.5px;font-weight:700;color:var(--ink);cursor:pointer}
 .share-look input{width:17px;height:17px;accent-color:var(--accent)}
+
+/* ===== دفعة ٣٧: ٦٤ · ٧٤ ===== */
+.cmp-retry{margin-top:8px;border:1px solid var(--accent);background:var(--accent-soft,#f6e9ee);color:var(--accent);
+  font:inherit;font-size:12.5px;font-weight:800;padding:8px 12px;border-radius:10px;cursor:pointer;min-height:36px}
+.grab-btn{width:100%;margin-top:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  font:inherit;font-size:13px;font-weight:700;padding:11px;border-radius:12px;cursor:pointer;min-height:44px}
