@@ -722,3 +722,13 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
 /* v5c9 — 155: التاب النشط في الشريط السفلي ياخد خلفية accent-soft + خط أعرض */
 .bnav .bn.on{background:var(--accent-soft);border-radius:14px;margin:6px 8px;height:47px;min-height:0;align-self:center}
 @media (prefers-reduced-motion: reduce){.bn svg{transition:none}}
+
+/* v5c10 — 219: لمسة لون مميزة لكل لعبة على عنوانها */
+.gcard[data-game="tabChess"] .gtx b{color:#7b5a2f}
+.gcard[data-game="tabXo"] .gtx b{color:#b0304d}
+.gcard[data-game="tabC4"] .gtx b{color:#a13a2f}
+.gcard[data-game="tabDm"] .gtx b{color:#2f6f4f}
+.gcard[data-game="tabDom"] .gtx b{color:#2f5d8a}
+.gcard[data-game="tabBg"] .gtx b{color:#6b4a8a}
+.gcard[data-game="tabMem"] .gtx b{color:#96601c}
+.gcard[data-game="tabOt"] .gtx b{color:#1f6f78}
