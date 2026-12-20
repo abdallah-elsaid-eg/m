@@ -8683,7 +8683,7 @@ window.dateQuery = function(q){
       var st = $('cmpState');
       try{
         if(st) st.textContent = 'برفع الفويس…';
-        var key = await uploadBlob(blob, 'webm', 'audio/webm');
+        var key = await uploadBlob(blob, 'weba', 'audio/webm');
         cmpMedia.push({ file:null, kind:'audio', url:URL.createObjectURL(blob), filter:'none',
           trim:{ s:0, e:0 }, adj:{ b:1, c:1, s:1, w:0 }, crop:{ a:'orig', z:1, x:0, y:0 }, path:key });
         renderCmpGrid();
@@ -8717,7 +8717,7 @@ window.dateQuery = function(q){
   function decorate(){
     qa('#feed img').forEach(function(img){
       var src = img.getAttribute('src') || '';
-      if(!/\.webm(\?|#|$)/i.test(src)) return;
+      if(!/\.(weba|m4a|mp3|ogg)(\?|#|$)/i.test(src)) return;
       if(img.dataset.aud) return;
       img.dataset.aud = '1';
       var a = D.createElement('audio');
