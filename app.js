@@ -9365,3 +9365,25 @@ window.dateQuery = function(q){
     return out;
   };
 })();
+
+/* ===== دفعة ٥٣: منع الأنيميشن المزدوج عند التبديل السريع (١٨٧) ===== */
+(function(){
+  var PANELS = ['feedPanel','chatPanel','gamesPanel','chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel'];
+  var last = 0;
+  function guard(){
+    var now = Date.now();
+    var quick = (now - last) < 250;
+    last = now;
+    PANELS.forEach(function(id){
+      var el = document.getElementById(id);
+      if(!el) return;
+      el.style.animation = quick ? 'none' : '';
+    });
+    return quick;
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('.tab, [data-go]') : null;
+    if(t) setTimeout(guard, 0);
+  }, true);
+  window.__tabAnimGuard = guard;
+})();
