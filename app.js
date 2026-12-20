@@ -9488,3 +9488,13 @@ window.dateQuery = function(q){
   setTimeout(scan, 900); setTimeout(scan, 2600);
   if(window.MutationObserver){ new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true}); }
 })();
+
+/* ===== v5c12 — ١٧٣ رجوع للحيط من الشات ===== */
+(function(){
+  var b=document.getElementById('chatBack');
+  if(!b) return;
+  b.addEventListener('click', function(){
+    var f=document.getElementById('bnFeed');
+    if(f) f.click();
+  });
+})();
