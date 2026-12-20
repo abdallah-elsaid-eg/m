@@ -9028,3 +9028,91 @@ window.dateQuery = function(q){
   };
   window.__lastMoveState = prev;
 })();
+
+/* ===== دفعة ٤٧: حركة القطعة بدل النقل الفوري (١٨٩) ===== */
+(function(){
+  var EASE = 'cubic-bezier(.2,.7,.3,1)';
+  function snap(sel){
+    var out = [];
+    var list = document.querySelectorAll(sel);
+    for(var i = 0; i < list.length; i++){
+      var r = list[i].getBoundingClientRect();
+      out.push({ k: list[i].className, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    }
+    return out;
+  }
+  function slide(prev, sel){
+    var list = document.querySelectorAll(sel);
+    var used = {};
+    var moved = 0;
+    for(var i = 0; i < list.length; i++){
+      var el = list[i];
+      var r = el.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var best = -1, bestD = 1e9;
+      for(var j = 0; j < prev.length; j++){
+        if(used[j] || prev[j].k !== el.className) continue;
+        var d = Math.abs(prev[j].x - cx) + Math.abs(prev[j].y - cy);
+        if(d < bestD){ bestD = d; best = j; }
+      }
+      if(best < 0) continue;
+      used[best] = 1;
+      var dx = prev[best].x - cx, dy = prev[best].y - cy;
+      if(Math.abs(dx) < 3 && Math.abs(dy) < 3) continue;
+      if(Math.abs(dx) > r.width * 3.5 || Math.abs(dy) > r.height * 3.5) continue;
+      try{
+        el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(0,0)' }],
+          { duration: 190, easing: EASE });
+        moved++;
+      }catch(e){}
+    }
+    return moved;
+  }
+
+  /* الشطرنج: القطعة بتزحف من مربعها القديم */
+  var _ch = renderChess;
+  renderChess = function(){
+    var dealing = !!document.querySelector('.ch-board.deal');
+    var prev = dealing ? [] : snap('[data-sq] .pc');
+    var r = _ch.apply(null, arguments);
+    try{ if(prev.length) slide(prev, '[data-sq] .pc'); }catch(e){}
+    return r;
+  };
+
+  /* الداما: نفس الحاجة */
+  var _dm = renderDm;
+  renderDm = function(){
+    var prev = snap('[data-dm] .dm-pc');
+    var r = _dm.apply(null, arguments);
+    try{ if(prev.length) slide(prev, '[data-dm] .dm-pc'); }catch(e){}
+    return r;
+  };
+
+  /* فور-إن-أ-رو: القطعة بتنزل من فوق بدل ما تظهر */
+  var _c4 = renderC4;
+  var c4Last = null;
+  renderC4 = function(){
+    var before = c4Last;
+    var nowBoard = (typeof C4 !== 'undefined' && C4) ? String(C4.board || '') : '';
+    var r = _c4.apply(null, arguments);
+    try{
+      if(before && before.length === 42 && nowBoard.length === 42){
+        var cells = document.querySelectorAll('#c4Board [data-c4]');
+        for(var i = 0; i < 42; i++){
+          if(before.charAt(i) !== '.' || nowBoard.charAt(i) === '.') continue;
+          var el = cells[i];
+          if(!el) continue;
+          var row = Math.floor(i / 7);
+          var h = el.getBoundingClientRect().height || 40;
+          try{
+            el.animate([{ transform: 'translateY(' + (-(row + 1) * h) + 'px)', opacity: .7 }, { transform: 'translateY(0)', opacity: 1 }],
+              { duration: 240, easing: EASE });
+          }catch(e){}
+        }
+      }
+    }catch(e){}
+    c4Last = nowBoard;
+    return r;
+  };
+  window.__flipSnap = snap;
+})();
