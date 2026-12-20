@@ -8917,3 +8917,40 @@ window.dateQuery = function(q){
   window.__moveLockMs = MS;
   window.__moveLockWrapped = wrapped;
 })();
+
+/* ===== دفعة ٤٥: تظليل القطع اللي ممكن تتحرك في الداما (١٣٧) ===== */
+(function(){
+  function paint(){
+    if(typeof D === 'undefined' || !D) return;
+    var el = document.getElementById('dmBoard');
+    if(!el) return;
+    var btns = el.querySelectorAll('[data-dm]');
+    var my = dMySlot();
+    var mine = D.status === 'active' && !!me && D.turn === my;
+    var i, j;
+    if(!mine){
+      for(i = 0; i < btns.length; i++){ btns[i].classList.remove('mv'); btns[i].classList.remove('nomv'); }
+      return;
+    }
+    var board = dBoardNow();
+    var all = dAllMoves(board, my);
+    var froms = {};
+    if(all.jumps.length){ all.jumps.forEach(function(m){ froms[m.from] = 1; }); }
+    else { all.steps.forEach(function(m){ froms[m.from] = 1; }); }
+    var sel = (typeof D_SEL === 'number') ? D_SEL : -1;
+    for(j = 0; j < btns.length; j++){
+      var idx = Number(btns[j].getAttribute('data-dm'));
+      btns[j].classList.remove('mv'); btns[j].classList.remove('nomv');
+      if(sel >= 0) continue;
+      if(dSlotOf(board.charAt(idx)) !== my) continue;
+      if(froms[idx]) btns[j].classList.add('mv'); else btns[j].classList.add('nomv');
+    }
+  }
+  var _r = renderDm;
+  renderDm = function(){
+    var out = _r.apply(null, arguments);
+    try{ paint(); }catch(e){}
+    return out;
+  };
+  window.__paintDmMoves = paint;
+})();
