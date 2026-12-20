@@ -678,3 +678,10 @@ html[data-contrast="high"] .card,html[data-contrast="high"] .sheet,html[data-con
   box-shadow:0 6px 16px rgba(176,48,77,.28),inset 0 1px 0 rgba(255,255,255,.28)}
 .rematch:active{transform:scale(.98)}
 .rematch[hidden]{display:none!important}
+
+/* ===== دفعة ٤٩: وضع على نفس الجهاز (١٣٦) ===== */
+.localmode{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:14px;cursor:pointer;
+  font:inherit;font-size:14px;font-weight:800;padding:11px 12px;min-height:46px;
+  background:var(--card);color:var(--ink)}
+.localmode.on{background:var(--accent-soft);color:var(--accent);border-color:rgba(176,48,77,.35)}
+.localmode:active{transform:scale(.985)}
