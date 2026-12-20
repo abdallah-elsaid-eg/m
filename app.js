@@ -9318,3 +9318,50 @@ window.dateQuery = function(q){
     }
   }, { passive:true });
 })();
+
+/* ===== دفعة ٥٢: الأرقام في شريط الإحصائيات تعد تصاعدي (١٨٤) ===== */
+(function(){
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function toLatin(s){
+    return String(s || '').replace(/[٠-٩]/g, function(d){ return String(AR.indexOf(d)); });
+  }
+  function countUp(el, to, dur){
+    var start = performance.now();
+    function frame(t){
+      var k = Math.min(1, (t - start) / dur);
+      var v = Math.round(to * (1 - Math.pow(1 - k, 3)));
+      el.textContent = arNum(v);
+      if(k < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  function run(){
+    var strip = document.getElementById('statsStrip');
+    if(!strip) return 0;
+    var bs = strip.querySelectorAll('b');
+    var n = 0;
+    Array.prototype.forEach.call(bs, function(el, i){
+      var v = Number(toLatin(el.textContent).replace(/[^0-9]/g, ''));
+      if(!isFinite(v) || v <= 0) return;
+      el.textContent = arNum(0);
+      setTimeout(function(){ countUp(el, v, 620); }, i * 70);
+      n++;
+    });
+    return n;
+  }
+  window.__statsCountUp = run;
+  var _paint = paintStats, lastSig = null;
+  paintStats = function(){
+    var out = _paint.apply(this, arguments);
+    try{
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches) return out;
+      var strip = document.getElementById('statsStrip');
+      if(!strip) return out;
+      var sig = Array.prototype.map.call(strip.querySelectorAll('b'), function(b){ return b.textContent; }).join('|');
+      if(sig === lastSig) return out;
+      lastSig = sig;
+      run();
+    }catch(e){}
+    return out;
+  };
+})();
