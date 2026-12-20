@@ -8342,3 +8342,84 @@ window.dateQuery = function(q){
   setTimeout(buildBtn, 2600);
   setTimeout(decorate, 3200);
 })();
+
+/* ===== دفعة ٣٦: شكل الشات لكل واحد لوحده + «شاركني شكلك» (١١٤) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  var myRow = null;
+  function shareOn(){ return lsGet('m_look_share') === '1'; }
+
+  var _load = loadChatLook;
+  loadChatLook = async function(){
+    applyLook(lookCacheGet());
+    try{
+      var r = await sb.from('chat_settings').select('*');
+      var rows = (r && r.data) || [];
+      var mine = rows.filter(function(x){ return x.user_id === me; })[0];
+      var shared = rows.filter(function(x){ return !x.user_id; })[0];
+      myRow = mine || null;
+      var use = mine || shared;
+      if(use){
+        chatLookRow = shared || use;
+        var st = lookFromRow(use);
+        applyLook(st); lookCacheSet(st);
+      }
+    }catch(e){}
+  };
+
+  var _save = saveLook;
+  saveLook = async function(patch){
+    var st = { theme: chatLook.theme, bg: chatLook.bg, img: chatLook.img };
+    for(var k in patch){ st[k] = patch[k]; }
+    if(st.img) st.bg = '';
+    applyLook(st); lookCacheSet(st);
+    var msg = $('csheetMsg');
+    var row = lookToRow(st);
+    row.user_id = me;
+    try{
+      if(myRow && myRow.id){
+        var u = await sb.from('chat_settings').update(row).eq('id', myRow.id);
+        if(u.error) throw u.error;
+        myRow = Object.assign({}, myRow, row);
+      } else {
+        var ins = await sb.from('chat_settings').insert(row).select().maybeSingle();
+        if(ins.error) throw ins.error;
+        myRow = ins.data;
+      }
+      if(shareOn()){
+        var sh = lookToRow(st);
+        if(chatLookRow && chatLookRow.id && !chatLookRow.user_id){
+          await sb.from('chat_settings').update(sh).eq('id', chatLookRow.id);
+        }
+      }
+      if(msg) msg.textContent = shareOn() ? 'اتحفظ — شكلك ليك، ومشارك مع منة' : 'اتحفظ — شكلك ليك لوحدك';
+    }catch(e){
+      if(msg) msg.textContent = 'اتحفظ على الجهاز بس — النت أو الجدول مش متاح دلوقتي';
+    }
+  };
+
+  function buildShare(){
+    var box = $('cbgs');
+    if(!box || $('shareLook')) return;
+    var lab = D.createElement('label');
+    lab.className = 'share-look'; lab.id = 'shareLook';
+    var cb = D.createElement('input');
+    cb.type = 'checkbox'; cb.checked = shareOn();
+    cb.addEventListener('change', function(){
+      lsSet('m_look_share', cb.checked ? '1' : '0');
+      var m = $('csheetMsg');
+      if(m) m.textContent = cb.checked ? 'شكلك هيتشارك مع منة لما تحفظ' : 'شكلك بقى ليك لوحدك';
+      if(cb.checked) saveLook({});
+    });
+    lab.appendChild(cb);
+    lab.appendChild(D.createTextNode(' شاركني شكلك — منة تشوف نفس الشكل'));
+    box.parentNode.insertBefore(lab, box.nextSibling);
+  }
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(buildShare, 2000); });
+  setTimeout(buildShare, 3000);
+  setTimeout(buildShare, 6000);
+})();
