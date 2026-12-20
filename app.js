@@ -8731,3 +8731,70 @@ window.dateQuery = function(q){
   setTimeout(build, 3000);
   setTimeout(decorate, 3600);
 })();
+
+/* ===== دفعة ٤١: ضغط الفيديو في المتصفح (٦٧) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function kb(n){ return Math.round(n / 1024) + ' ك.ب'; }
+
+  async function shrink(it, btn){
+    var st = $('cmpState');
+    var src = it.file || it.url;
+    if(!src) return;
+    if(btn) btn.disabled = true;
+    try{
+      if(st) st.textContent = 'بضغط الفيديو — سيب الشاشة مفتوحة…';
+      var url = it.file ? URL.createObjectURL(it.file) : it.url;
+      var v = D.createElement('video');
+      v.src = url; v.muted = true; v.playsInline = true; v.preload = 'auto';
+      await new Promise(function(res, rej){
+        v.onloadedmetadata = res;
+        v.onerror = function(){ rej(new Error('الفيديو مش بيتقرا')); };
+      });
+      if(!v.captureStream){ throw new Error('المتصفح مش بيدعم إعادة الترميز'); }
+      var cs = v.captureStream();
+      var rec = new MediaRecorder(cs, { mimeType:'video/webm', videoBitsPerSecond: 700000 });
+      var parts = [];
+      rec.ondataavailable = function(e){ if(e.data && e.data.size) parts.push(e.data); };
+      var done = new Promise(function(res){ rec.onstop = res; });
+      rec.start();
+      try{ await v.play(); }catch(e){}
+      var dur = Math.min(isFinite(v.duration) ? v.duration : 30, 120);
+      await new Promise(function(res){ setTimeout(res, Math.max(1200, dur * 1000)); });
+      v.pause();
+      rec.stop();
+      await done;
+      var blob = new Blob(parts, { type:'video/webm' });
+      if(it.file) URL.revokeObjectURL(url);
+      var before = it.file ? it.file.size : 0;
+      if(blob.size > 2000 && (!before || blob.size < before)){
+        it.file = new File([blob], 'small.webm', { type:'video/webm' });
+        it.url = URL.createObjectURL(blob);
+        it.path = null;
+        if(st) st.textContent = 'اتضغط: ' + (before ? kb(before) + ' → ' : '') + kb(blob.size) + ' — ارفع تاني';
+        if(typeof renderCmpGrid === 'function') renderCmpGrid();
+      } else {
+        if(st) st.textContent = 'مفيش فايدة من الضغط (' + kb(blob.size) + ') — سيبته زي ما هو';
+      }
+    }catch(e){
+      try{ console.error('shrink', e); }catch(_e){}
+      if(st) st.textContent = 'الضغط مش متاح هنا: ' + ((e && e.message) || 'سبب غير معروف');
+    }
+    if(btn) btn.disabled = false;
+  }
+  var _open = openEditor;
+  openEditor = function(i){
+    _open(i);
+    var it = cmpMedia[i];
+    if(!it || it.kind !== 'video') return;
+    var ctl = $('edControls');
+    if(!ctl || q('#shrinkBtn', ctl)) return;
+    var b = D.createElement('button');
+    b.type = 'button'; b.id = 'shrinkBtn'; b.className = 'shrink-btn';
+    b.textContent = '🗜 ضغط الفيديو';
+    b.addEventListener('click', function(){ shrink(it, b); });
+    ctl.appendChild(b);
+  };
+})();
