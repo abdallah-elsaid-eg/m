@@ -9116,3 +9116,53 @@ window.dateQuery = function(q){
   };
   window.__flipSnap = snap;
 })();
+
+/* ===== دفعة ٤٨: زرار ريماتش واضح بعد نهاية اللعبة (١٥٣) ===== */
+(function(){
+  var games = [
+    { nw:'chNew',  st:function(){ return CH_GAME ? CH_GAME.status : 'active'; }, fn:'chNewGame' },
+    { nw:'xoNew',  st:function(){ return XO_GAME ? XO_GAME.status : 'active'; }, fn:'xoNewGame' },
+    { nw:'c4New',  st:function(){ return C4 ? C4.status : 'active'; }, fn:'c4NewGame' },
+    { nw:'dmNew',  st:function(){ return D ? D.status : 'active'; }, fn:'dmNewGame' },
+    { nw:'domNew', st:function(){ return DOM ? DOM.status : 'active'; }, fn:'domNewGame' },
+    { nw:'bgNew',  st:function(){ return BG ? BG.status : 'active'; }, fn:'bgNewGame' },
+    { nw:'otNew',  st:function(){ return OT ? OT.status : 'active'; }, fn:'otNewGame' }
+  ];
+  games.forEach(function(g){
+    var anchor = document.getElementById(g.nw);
+    if(!anchor || !anchor.parentNode) return;
+    if(anchor.parentNode.querySelector('.rematch')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rematch';
+    b.hidden = true;
+    b.setAttribute('data-rematch', g.fn);
+    b.textContent = '🔁 ريماتش — نفس الألوان';
+    b.addEventListener('click', function(){
+      var fn = window[g.fn];
+      if(typeof fn === 'function') fn();
+    });
+    anchor.parentNode.insertBefore(b, anchor.nextSibling);
+    g.el = b;
+  });
+  function sync(){
+    games.forEach(function(g){
+      if(!g.el) return;
+      var s = 'active';
+      try{ s = g.st(); }catch(e){}
+      g.el.hidden = (s === 'active' || !s);
+    });
+  }
+  ['renderChess','renderXo','renderC4','renderDm','renderDom','renderBg','renderOt'].forEach(function(name){
+    var fn = window[name];
+    if(typeof fn !== 'function') return;
+    window[name] = function(){
+      var r = fn.apply(this, arguments);
+      try{ sync(); }catch(e){}
+      return r;
+    };
+  });
+  window.__syncRematch = sync;
+  window.__rematchButtons = games.map(function(g){ return { fn: g.fn, id: g.el ? g.el.getAttribute('data-rematch') : null }; });
+  try{ sync(); }catch(e){}
+})();
