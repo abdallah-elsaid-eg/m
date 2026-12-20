@@ -8423,3 +8423,74 @@ window.dateQuery = function(q){
   setTimeout(buildShare, 3000);
   setTimeout(buildShare, 6000);
 })();
+
+/* ===== دفعة ٣٧: طابور رفع بإعادة محاولة (٦٤) · لقطة من الفيديو (٧٤) ===== */
+(function(){
+  var D = document;
+  function $(id){ return D.getElementById(id); }
+  function q(s,r){ return (r||D).querySelector(s); }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  /* ---------- ٦٤: إعادة محاولة لكل ملف ---------- */
+  var _up = uploadBlob;
+  uploadBlob = async function(blob, ext, ct){
+    var last = null;
+    for(var i = 0; i < 3; i++){
+      try{ return await _up(blob, ext, ct); }
+      catch(e){
+        last = e;
+        var st = $('cmpState');
+        if(st) st.textContent = 'الشبكة قطعت — بحاول تاني (' + (i + 1) + '/3)…';
+        await sleep(700 * (i + 1));
+      }
+    }
+    throw last || new Error('الرفع فشل');
+  };
+  var _all = cmpUploadAll;
+  cmpUploadAll = async function(){
+    var r = await _all.apply(null, arguments);
+    var st = $('cmpState');
+    if(st && /فشل الرفع/.test(st.textContent || '')){
+      if(!$('cmpRetry')){
+        var b = D.createElement('button');
+        b.type = 'button'; b.id = 'cmpRetry'; b.className = 'cmp-retry';
+        b.textContent = 'جرّب الباقي تاني';
+        b.addEventListener('click', function(){ b.remove(); cmpUploadAll(); });
+        st.parentNode.insertBefore(b, st.nextSibling);
+      }
+    }
+    return r;
+  };
+
+  /* ---------- ٧٤: لقطة من الفيديو ---------- */
+  function grab(){
+    var v = $('edVid');
+    if(!v || !v.videoWidth){ alert('شغّل الفيديو ثانية وجرّب تاني'); return; }
+    try{
+      var c = D.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      var url = c.toDataURL('image/jpeg', 0.9);
+      cmpMedia.push({ file:null, kind:'image', url:url, filter:'none',
+        trim:{ s:0, e:0 }, adj:{ b:1, c:1, s:1, w:0 }, crop:{ a:'orig', z:1, x:0, y:0 }, path:null });
+      if(typeof closeEditor === 'function') closeEditor();
+      renderCmpGrid();
+    }catch(e){
+      try{ console.error('grab', e); }catch(_e){}
+      alert('مش قدرت آخد اللقطة — جرّب تاني');
+    }
+  }
+  var _openEditor = openEditor;
+  openEditor = function(i){
+    _openEditor(i);
+    var it = cmpMedia[i];
+    if(!it || it.kind !== 'video') return;
+    var ctl = $('edControls');
+    if(!ctl || q('#grabBtn', ctl)) return;
+    var b = D.createElement('button');
+    b.type = 'button'; b.id = 'grabBtn'; b.className = 'grab-btn';
+    b.textContent = '📸 خد لقطة من الفيديو';
+    b.addEventListener('click', grab);
+    ctl.appendChild(b);
+  };
+})();
