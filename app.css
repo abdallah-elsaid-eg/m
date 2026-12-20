@@ -711,3 +711,6 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
   padding:7px 14px;border-radius:999px;opacity:0;pointer-events:none;
   transition:opacity .18s ease,transform .18s ease;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .ptr.on{opacity:1}
+
+/* ===== دفعة ٥٧: سطر الحقوق ١٢px بدل ١٠.٥ (٢٠٩) ===== */
+.credit{font-size:12px}
