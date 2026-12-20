@@ -714,3 +714,7 @@ header.top,.bn,.sheet-head,.csheet-head,.vhead{
 
 /* ===== دفعة ٥٧: سطر الحقوق ١٢px بدل ١٠.٥ (٢٠٩) ===== */
 .credit{font-size:12px}
+
+/* ===== دفعة ٥٨: شريط الفلاتر يتسحب أفقياً بلا شريط تمرير (٢٣٤) ===== */
+.feed-sort{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.feed-sort::-webkit-scrollbar{display:none}
