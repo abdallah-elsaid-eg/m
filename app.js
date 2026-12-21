@@ -6103,6 +6103,13 @@ sb.auth.onAuthStateChange(function(ev, s){
     var score='';
     var sc=p.querySelector('.score,.gscore,[data-score]');
     if(sc) score=(sc.textContent||'').replace(/\s+/g,' ').trim();
+    if(!score){
+      /* ١٤٦: النقط في سطر اللاعبين مش في عنصر .score — نقراها من الـids بتاعة كل لعبة */
+      var PAIRS={xoPanel:['xoScoreX','xoScoreO'],c4Panel:['c4ScoreP1','c4ScoreP2'],dmPanel:['dmScoreP1','dmScoreP2'],
+                 domPanel:['domScoreP1','domScoreP2'],bgPanel:['bgScoreP1','bgScoreP2'],otPanel:['otScoreP1','otScoreP2']};
+      var pr=PAIRS[p.id];
+      if(pr){ var e1=$(pr[0]), e2=$(pr[1]); if(e1&&e2){ score=(e1.textContent||'').trim()+'–'+(e2.textContent||'').trim(); } }
+    }
     document.title = (score? score+' · ' : '') + 'ذكرياتنا';
     var turn=p.querySelector(TURNSEL);
     if(turn && /دورك/.test(turn.textContent||'')) startTimer(p); else stopTimer();
