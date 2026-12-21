@@ -847,3 +847,11 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 /* ٥٢: وسم قابل للفلترة */
 .htag{display:inline;border:0;background:var(--accent-soft,#fbe9ee);color:var(--accent,#b0304d);font:inherit;font-weight:700;font-size:.95em;padding:1px 6px;margin:0 2px;border-radius:8px;cursor:pointer}
 .htag:active{transform:scale(.97)}
+
+/* ٥٠: كارت المناسبات */
+.occ-card{display:block;padding:12px 14px;border-radius:var(--radius,18px);background:linear-gradient(135deg,var(--accent-soft,#fbe9ee),var(--card,#fff));border:1px solid var(--line,#ece7e4)}
+.occ{display:flex;align-items:center;gap:10px}
+.occ + .occ{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line,#ece7e4)}
+.occ-ico{font-size:22px;line-height:1}
+.occ-tx b{display:block;font-size:15px;color:var(--accent,#b0304d)}
+.occ-tx span{display:block;font-size:12.5px;color:var(--muted,#6b6467);margin-top:2px}

@@ -547,6 +547,29 @@ function coupleCard(){
     '<div class="couple-days">' + arNum(days) + '<i>يوم</i></div>' +
   '</div>';
 }
+/* ٥٠: كارت المناسبات — عيد الميلاد وذكرى أول يوم */
+function occasionCard(now){
+  now = now || new Date();
+  var m = now.getMonth() + 1, d = now.getDate(), parts = [];
+  if(m === 9 && d === 6){
+    parts.push('<div class="occ occ-bday"><span class="occ-ico">🎂</span><div class="occ-tx"><b>كل سنة وإنت طيب يا عبدالله</b><span>النهاردة عيد ميلادك</span></div></div>');
+  }
+  var list = (posts || []).filter(function(p){ return p && p.created_at; });
+  if(list.length){
+    var first = list.reduce(function(a,b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
+    var f = new Date(first.created_at);
+    if((f.getMonth() + 1) === m && f.getDate() === d){
+      var yrs = now.getFullYear() - f.getFullYear();
+      if(yrs > 0){
+        parts.push('<div class="occ occ-anniv"><span class="occ-ico">❤</span><div class="occ-tx"><b>ذكرى أول يوم لينا</b><span>' + arNum(yrs) + (yrs === 1 ? ' سنة' : ' سنين') + ' مع بعض</span></div></div>');
+      }
+    }
+  }
+  if(!parts.length) return '';
+  return '<div class="card occ-card">' + parts.join('') + '</div>';
+}
+window.__occasionCard = occasionCard;
+
 function renderFeed(){
   var items = [];
   var q = (typeof feedQuery === 'string' ? feedQuery : '').trim().toLowerCase();
@@ -572,7 +595,7 @@ function renderFeed(){
   });
   items.sort(function(a,b){ return feedOrder === 'old' ? (a.t - b.t) : (b.t - a.t); });
   paintSortBtn();
-  var top = (!q && !dq) ? coupleCard() : '';
+  var top = (!q && !dq) ? (occasionCard() + coupleCard()) : '';
   if(items.length){
     $('feed').innerHTML = top + items.map(function(i){ return i.html; }).join('');
   } else if(top){
