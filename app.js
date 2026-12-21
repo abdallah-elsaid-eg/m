@@ -9979,3 +9979,48 @@ window.dateQuery = function(q){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ===== ١٠٥: زرار «ابعت لينك الموقع» (قرار الأب 2026-12-21: (أ) لينك بس — مفيش لوكيشن) ===== */
+(function(){
+  var URL_SITE = 'https://abdallah-elsaid-eg.github.io/m/';
+  var ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V3.6"/><path d="M8.2 7.4 12 3.6l3.8 3.8"/><path d="M5 13.4v5.2a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-5.2"/></svg>';
+  function note(txt){
+    var m = document.getElementById('profMsg');
+    if(m){ m.textContent = txt; setTimeout(function(){ if(m.textContent === txt) m.textContent = ''; }, 4000); }
+  }
+  function copyFallback(){
+    var ta = document.createElement('textarea');
+    ta.value = URL_SITE; ta.setAttribute('readonly','');
+    ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.top = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    ta.remove();
+    note(ok ? 'اتنسخ لينك الموقع — ابعته لأي حد' : 'لينك الموقع: ' + URL_SITE);
+  }
+  function share(){
+    try{
+      if(navigator.share){
+        navigator.share({ title:'ذكرياتنا', text:'موقعنا — ذكرياتنا', url:URL_SITE })
+          .then(function(){ note('اتفتح اختيار المشاركة'); }, function(){ copyFallback(); });
+        return;
+      }
+    }catch(e){}
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(URL_SITE).then(function(){ note('اتنسخ لينك الموقع'); }, copyFallback);
+      return;
+    }
+    copyFallback();
+  }
+  function boot(){
+    var anchor = document.getElementById('aboutBtn');
+    if(!anchor || document.getElementById('shareSite')) return;
+    var b = document.createElement('button');
+    b.id = 'shareSite'; b.type = 'button'; b.className = 'prof-link';
+    b.innerHTML = ICON + '<span>ابعت لينك الموقع</span>';
+    b.addEventListener('click', share);
+    anchor.parentNode.insertBefore(b, anchor);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.__shareSite = share;
+})();
