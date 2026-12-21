@@ -10509,3 +10509,34 @@ window.dateQuery = function(q){
   /* لازم نسمع من الأول — مش لازم أكون كتبت حاجة عشان أعرف إنها بتكتب */
   setTimeout(function(){ try{ chan(); }catch(e){} }, 1200);
 })();
+
+/* ===== ٦٥: الرفع يكمل لو الشاشة اتقفلت أو خرجت من التاب ===== */
+(function(){
+  var busy = false;
+  function pending(){
+    return (window.cmpMedia || []).filter(function(x){ return x && !x.path; });
+  }
+  function stateEl(){ return document.getElementById('cmpState'); }
+  async function resume(){
+    if(busy) return false;
+    if(document.visibilityState && document.visibilityState !== 'visible') return false;
+    try{ if(navigator.onLine === false) return false; }catch(e){}
+    if(!pending().length) return false;
+    var st = stateEl();
+    if(st && /برفع|بضغط|بحوّل/.test(st.textContent || '')) return false;
+    busy = true;
+    try{
+      if(st) st.textContent = 'بكمّل الرفع اللي وقف…';
+      await window.cmpUploadAll();
+    }catch(e){}
+    busy = false;
+    return true;
+  }
+  window.__resumeUploads = resume;
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') setTimeout(resume, 900);
+  });
+  window.addEventListener('online', function(){ setTimeout(resume, 600); });
+  /* أول ما الصفحة تفتح وفيه حاجة ناقصة رفع (مثلًا الموبايل قتل التاب) */
+  setTimeout(function(){ try{ resume(); }catch(e){} }, 4000);
+})();
