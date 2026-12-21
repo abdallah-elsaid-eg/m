@@ -5733,10 +5733,20 @@ sb.auth.onAuthStateChange(function(ev, s){
   function paintHearts(){
     Array.prototype.forEach.call(document.querySelectorAll('#chatBody .msg'), function(m){
       if(m.dataset.hb) return; m.dataset.hb='1';
-      var txt=(m.textContent||'').replace(/\s+/g,'');
+      /* ٢٨٥: كان بيقرا نص الصف كله (الساعة + «رد») فمطابقة «رسالة قلب بس» مكانتش بتتحقق أبدًا */
+      var rec=null; try{ rec=msgById(m.getAttribute('data-msg')); }catch(e){}
+      var txt=((rec && rec.body) ? String(rec.body) : '').replace(/\s+/g,'');
       if(/^❤️?$|^♥️?$|^🩷$/.test(txt)){
+        /* ٢٨٥: الإيموجي في الشات بيتحوّل لصورة <img> — فمكانش فيه نص يتلوّن؛ بنستبدل الصورة بقلب كبير بينبض */
+        var im=m.querySelector('img.e');
+        if(im){
+          var sp=document.createElement('span'); sp.className='heart-big'; sp.textContent=String(rec.body).trim();
+          im.parentNode.replaceChild(sp, im);
+          return;
+        }
         var walker=document.createTreeWalker(m, NodeFilter.SHOW_TEXT, null);
         var n; while((n=walker.nextNode())){
+          if(n.parentNode && n.parentNode.closest && n.parentNode.closest('.meta,.rx,.tm')) continue;
           if(/❤|♥|🩷/.test(n.nodeValue)){
             var span=document.createElement('span'); span.className='heart-big'; span.textContent=n.nodeValue.trim();
             n.parentNode.replaceChild(span, n); break;
@@ -6069,6 +6079,8 @@ sb.auth.onAuthStateChange(function(ev, s){
 
   /* ١٤٦ النتيجة في عنوان التاب + ١٤٥ مؤقت الدور */
   var GAME_PANELS=['chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel'];
+  /* ١٤٥: سطر الدور في كل لعبة اسمه مختلف — كان السيلكتور بيدوّر على .turn فالمؤقت مبيظهرش خالص */
+  var TURNSEL='.ch-turn,.xo-turn,.c4-turn,.dm-turn,.dom-turn,.bg-turn,.ot-turn,[data-turn],[id$="Turn"]';
   var timerInt=null;
   function activeGame(){
     for(var i=0;i<GAME_PANELS.length;i++){ var p=$(GAME_PANELS[i]); if(p && !p.hidden && p.offsetParent!==null) return p; }
@@ -6082,7 +6094,7 @@ sb.auth.onAuthStateChange(function(ev, s){
     var sc=p.querySelector('.score,.gscore,[data-score]');
     if(sc) score=(sc.textContent||'').replace(/\s+/g,' ').trim();
     document.title = (score? score+' · ' : '') + 'ذكرياتنا';
-    var turn=p.querySelector('.turn,[data-turn],.chTurn');
+    var turn=p.querySelector(TURNSEL);
     if(turn && /دورك/.test(turn.textContent||'')) startTimer(p); else stopTimer();
   }
   function stopTimer(){ if(timerInt){ clearInterval(timerInt); timerInt=null; }
@@ -6090,7 +6102,7 @@ sb.auth.onAuthStateChange(function(ev, s){
   function startTimer(p){
     if(timerInt) return;
     var box=document.createElement('span'); box.className='turn-timer'; box.innerHTML='⏱ <b>٦٠</b>';
-    var host=p.querySelector('.turn,[data-turn],.chTurn') || p;
+    var host=p.querySelector(TURNSEL) || p;
     host.parentNode.insertBefore(box, host.nextSibling);
     var left=60;
     timerInt=setInterval(function(){
@@ -6100,6 +6112,7 @@ sb.auth.onAuthStateChange(function(ev, s){
     }, 1000);
   }
   window.paintTitleAndTimer=paintTitleAndTimer;
+  window.__stopTurnTimer=stopTimer;
   ['bnGames','tabChess','tabXo','tabC4','tabDm','tabDom','tabBg','tabOt','backGames'].forEach(function(id){
     var b=$(id); if(b) b.addEventListener('click', function(){ setTimeout(paintTitleAndTimer, 900); });
   });
@@ -7221,6 +7234,23 @@ window.dateQuery = function(q){
   }
   window.__confetti = confetti;
 
+  /* ١٤٨: الكونفيتي مع الفوز في أي لعبة — كان موجود ومحدش بيناديه غير كارت الـ١٠٠ يوم */
+  try{
+    var TSEL='.ch-turn,.xo-turn,.c4-turn,.dm-turn,.dom-turn,.bg-turn,.ot-turn';
+    var wonIn={};
+    function watchWin(panel){
+      if(!panel || panel.__cw) return; panel.__cw=1;
+      new MutationObserver(function(){
+        var t=panel.querySelector(TSEL);
+        var txt=t ? (t.textContent||'') : '';
+        var isWin=/كسبت/.test(txt);
+        if(isWin && !wonIn[panel.id]){ wonIn[panel.id]=1; confetti(); try{ if(window.__stopTurnTimer) window.__stopTurnTimer(); }catch(e){} }
+        if(!isWin && wonIn[panel.id]) delete wonIn[panel.id];
+      }).observe(panel,{childList:true,subtree:true,characterData:true});
+    }
+    ['chessPanel','xoPanel','c4Panel','dmPanel','domPanel','bgPanel','otPanel'].forEach(function(id){ watchWin(document.getElementById(id)); });
+  }catch(e){}
+
   setTimeout(async function(){
     moveLog();
     await load();
@@ -7798,7 +7828,14 @@ window.dateQuery = function(q){
     var acts = [
       ['اقتبس في الرد', function(){ addQuote(id); }],
       ['انسخ النص', function(){
-        try{ navigator.clipboard.writeText(m.textContent || ''); toast('اتنسخ ✓'); }catch(e){ toast('مش قدرت أنسخ'); }
+        /* ٩٦: كان بينسخ نص الصف كله (الساعة + «رد» + التفاعلات) — ننسخ نص الرسالة بس */
+        var txt='';
+        try{ var rec=msgById(id); if(rec && rec.body) txt=String(rec.body); }catch(e){}
+        if(!txt){
+          var b=m.querySelector('.mb,.bubble,.txt');
+          txt=((b?b.textContent:m.textContent)||'').trim();
+        }
+        try{ navigator.clipboard.writeText(txt); toast('اتنسخ ✓'); }catch(e){ toast('مش قدرت أنسخ'); }
       }],
       ['امسح عندي', function(){ hideMsg(id); }]
     ];
