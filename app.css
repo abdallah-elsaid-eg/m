@@ -770,3 +770,6 @@ img.img-ld{background-image:linear-gradient(100deg,#e2dad7 20%,#fdfbfa 45%,#e2da
 .ge-t{font-size:16px;font-weight:800;color:var(--ink)}
 .ge-s{font-size:13px;color:var(--muted);line-height:1.6}
 .ge-btn{min-height:48px;padding:0 26px;border:0;border-radius:999px;background:linear-gradient(180deg,var(--bub-me-a),var(--bub-me-b));color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px var(--bub-me-sh)}
+.to-bottom{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);bottom:calc(158px + env(safe-area-inset-bottom,0px));z-index:60;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:9px 15px;box-shadow:var(--shadow-2);opacity:0;pointer-events:none;transition:opacity var(--d1) var(--ease-out),transform var(--d1) var(--ease-out)}
+.to-bottom.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.first-msg{margin-top:10px;border:1px solid var(--line);background:var(--card);color:var(--accent);font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer}

@@ -539,7 +539,8 @@ function renderChat(forceBottom){
     lastSender = m.sender;
   });
   var older = msgsHasMore ? '<button class="load-old" id="loadOld" type="button">حمّل الأقدم</button>' : '';
-  body.innerHTML = older + (html || '<div class="empty">لسه مفيش كلام — ابدأ من هنا.</div>');
+  body.innerHTML = older + (html || '<div class="empty">لسه مفيش كلام بينكوا — أول رسالة بتكسر الجو.<br>'+
+      '<button type="button" class="first-msg" data-firstmsg="وحشتني ❤️">قولّها: وحشتني ❤️</button></div>');
   /* ١٩٣: حركة خفيفة على آخر رسالة لما توصل جديدة */
   (function(){
     var all = body.querySelectorAll('.msg');
@@ -4758,7 +4759,9 @@ sb.auth.onAuthStateChange(function(ev, s){
       if(b) b.addEventListener('click', function(){ if(typeof openCompose === 'function') openCompose(); });
       var check = function(){
         var busy = feed.querySelector('.skel');
-        box.classList.toggle('on', !busy && feed.children.length === 0);
+        /* ٢٤٣: renderFeed بيحط <div class="empty"> جوه الحيط، فكان الشرط عمره ما يتحقق */
+        var kids = Array.prototype.filter.call(feed.children, function(x){ return !x.classList.contains('empty'); });
+        box.classList.toggle('on', !busy && kids.length === 0);
       };
       new MutationObserver(check).observe(feed, { childList:true });
       setTimeout(check, 2500);
@@ -9710,4 +9713,41 @@ window.dateQuery = function(q){
   });
   window.__syncGameEmpty = sync;
   try { sync(); } catch(e) {}
+})();
+/* ===== ٨٩ زر «نزّل لآخر رسالة» · ٢٤٤ اقتراح أول رسالة · ١١٦ حالة زرار الإرسال ===== */
+(function(){
+  var D=document;
+  function $(id){ return D.getElementById(id); }
+  /* ٢٤٤: ضغطة على الاقتراح تحط النص في الحقل */
+  D.addEventListener('click', function(e){
+    var b=e.target.closest ? e.target.closest('[data-firstmsg]') : null;
+    if(!b) return;
+    var inp=$('chatInput'); if(!inp) return;
+    inp.value=b.getAttribute('data-firstmsg');
+    inp.dispatchEvent(new Event('input',{bubbles:true}));
+    inp.focus();
+  });
+  /* ٨٩: زرار ينزّلك لآخر الرسايل لما تكون فوق */
+  function bootToBottom(){
+    var body=$('chatBody'); if(!body || body.dataset.tb) return;
+    body.dataset.tb='1';
+    var b=D.createElement('button');
+    b.id='toBottom'; b.type='button'; b.className='to-bottom'; b.textContent='↓ آخر الرسايل';
+    (body.parentNode||D.body).appendChild(b);
+    function upd(){
+      var gap=body.scrollHeight - body.scrollTop - body.clientHeight;
+      b.classList.toggle('on', gap > 160);
+    }
+    body.addEventListener('scroll', upd, { passive:true });
+    b.addEventListener('click', function(){ body.scrollTop = body.scrollHeight; setTimeout(upd,60); });
+    setInterval(upd, 1500); upd();
+  }
+  /* ١١٦: زرار الإرسال مخفي من أول ما تفتح — قبل كده كان بيفضل باهت ٤٥٪ */
+  function syncSend(){
+    var inp=$('chatInput'), b=$('chatBtn');
+    if(inp && b) b.classList.toggle('hide-send', !inp.value.trim());
+  }
+  D.addEventListener('DOMContentLoaded', function(){ bootToBottom(); syncSend(); });
+  setTimeout(function(){ bootToBottom(); syncSend(); }, 1200);
+  setTimeout(function(){ bootToBottom(); syncSend(); }, 3000);
 })();
