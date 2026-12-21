@@ -9498,3 +9498,38 @@ window.dateQuery = function(q){
     if(f) f.click();
   });
 })();
+
+/* ===== v5c13 — ٩٣ معاينة صورة الشات قبل الإرسال ===== */
+(function(){
+  var inp=document.getElementById('chatInput');
+  var file=document.getElementById('chatFile');
+  if(!inp || !file) return;
+  var wrap=null;
+  function clear(){
+    if(wrap){ if(wrap._u){ try{ URL.revokeObjectURL(wrap._u); }catch(e){} } if(wrap.parentNode) wrap.remove(); wrap=null; }
+  }
+  function show(f){
+    clear();
+    if(!f || !/^image\//.test(f.type||'')) return;
+    wrap=document.createElement('div');
+    wrap.className='chat-prev';
+    var im=document.createElement('img'); im.alt='';
+    var u=URL.createObjectURL(f); wrap._u=u; im.src=u;
+    var x=document.createElement('button');
+    x.type='button'; x.className='chat-prev-x'; x.setAttribute('aria-label','شيل الصورة'); x.textContent='✕';
+    x.addEventListener('click', function(){
+      window.pendingChatImage=null;
+      inp.placeholder='اكتب رسالة…';
+      clear();
+    });
+    wrap.appendChild(im); wrap.appendChild(x);
+    var host=file.parentElement || inp.parentElement;
+    if(host && host.parentElement) host.parentElement.insertBefore(wrap, host);
+  }
+  file.addEventListener('change', function(){ setTimeout(function(){ show(window.pendingChatImage); }, 0); });
+  try{
+    new MutationObserver(function(){
+      if(wrap && (inp.placeholder||'').indexOf('صورة جاهزة')<0) clear();
+    }).observe(inp, {attributes:true, attributeFilter:['placeholder']});
+  }catch(e){}
+})();
