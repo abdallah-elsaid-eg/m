@@ -10024,3 +10024,27 @@ window.dateQuery = function(q){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.__shareSite = share;
 })();
+
+/* ===== ١٧٦: كود QR للموقع في البروفايل (اتولّد واتأكد إنه بيتقرا بـ OpenCV قبل الرفع) ===== */
+(function(){
+  var QR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" width="180" height="180" role="img" aria-label="كود QR للموقع" shape-rendering="crispEdges"><rect width="45" height="45" fill="#ffffff"/><path fill="#1b1517" d="M8 8h7v1h-7zM16 8h2v1h-2zM19 8h1v1h-1zM21 8h1v1h-1zM26 8h3v1h-3zM30 8h7v1h-7zM8 9h1v1h-1zM14 9h1v1h-1zM16 9h2v1h-2zM20 9h2v1h-2zM24 9h3v1h-3zM30 9h1v1h-1zM36 9h1v1h-1zM8 10h1v1h-1zM10 10h3v1h-3zM14 10h1v1h-1zM17 10h7v1h-7zM27 10h1v1h-1zM30 10h1v1h-1zM32 10h3v1h-3zM36 10h1v1h-1zM8 11h1v1h-1zM10 11h3v1h-3zM14 11h1v1h-1zM16 11h2v1h-2zM20 11h3v1h-3zM25 11h3v1h-3zM30 11h1v1h-1zM32 11h3v1h-3zM36 11h1v1h-1zM8 12h1v1h-1zM10 12h3v1h-3zM14 12h1v1h-1zM17 12h1v1h-1zM19 12h6v1h-6zM27 12h1v1h-1zM30 12h1v1h-1zM32 12h3v1h-3zM36 12h1v1h-1zM8 13h1v1h-1zM14 13h1v1h-1zM17 13h3v1h-3zM21 13h2v1h-2zM26 13h3v1h-3zM30 13h1v1h-1zM36 13h1v1h-1zM8 14h7v1h-7zM16 14h1v1h-1zM18 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM30 14h7v1h-7zM16 15h1v1h-1zM19 15h2v1h-2zM25 15h2v1h-2zM28 15h1v1h-1zM8 16h1v1h-1zM10 16h2v1h-2zM13 16h3v1h-3zM18 16h1v1h-1zM20 16h1v1h-1zM23 16h5v1h-5zM30 16h1v1h-1zM33 16h1v1h-1zM35 16h2v1h-2zM8 17h3v1h-3zM12 17h1v1h-1zM15 17h1v1h-1zM17 17h3v1h-3zM21 17h1v1h-1zM24 17h1v1h-1zM26 17h7v1h-7zM36 17h1v1h-1zM8 18h1v1h-1zM13 18h2v1h-2zM16 18h2v1h-2zM19 18h1v1h-1zM21 18h1v1h-1zM25 18h2v1h-2zM29 18h2v1h-2zM34 18h2v1h-2zM9 19h1v1h-1zM11 19h3v1h-3zM16 19h1v1h-1zM19 19h5v1h-5zM26 19h1v1h-1zM30 19h1v1h-1zM36 19h1v1h-1zM10 20h2v1h-2zM13 20h5v1h-5zM19 20h1v1h-1zM25 20h1v1h-1zM28 20h1v1h-1zM33 20h2v1h-2zM8 21h2v1h-2zM11 21h3v1h-3zM15 21h1v1h-1zM17 21h7v1h-7zM25 21h1v1h-1zM27 21h1v1h-1zM30 21h1v1h-1zM34 21h3v1h-3zM8 22h1v1h-1zM12 22h1v1h-1zM14 22h2v1h-2zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h4v1h-4zM29 22h1v1h-1zM34 22h3v1h-3zM8 23h2v1h-2zM12 23h2v1h-2zM15 23h1v1h-1zM18 23h1v1h-1zM21 23h1v1h-1zM28 23h2v1h-2zM31 23h2v1h-2zM35 23h1v1h-1zM8 24h2v1h-2zM14 24h2v1h-2zM19 24h1v1h-1zM27 24h3v1h-3zM31 24h3v1h-3zM35 24h1v1h-1zM10 25h2v1h-2zM15 25h2v1h-2zM21 25h1v1h-1zM23 25h1v1h-1zM25 25h1v1h-1zM28 25h1v1h-1zM31 25h1v1h-1zM33 25h3v1h-3zM8 26h1v1h-1zM14 26h1v1h-1zM18 26h1v1h-1zM23 26h3v1h-3zM28 26h2v1h-2zM34 26h1v1h-1zM11 27h1v1h-1zM13 27h1v1h-1zM15 27h1v1h-1zM19 27h1v1h-1zM24 27h2v1h-2zM29 27h1v1h-1zM31 27h1v1h-1zM34 27h1v1h-1zM9 28h2v1h-2zM12 28h1v1h-1zM14 28h1v1h-1zM17 28h1v1h-1zM19 28h3v1h-3zM25 28h10v1h-10zM16 29h1v1h-1zM20 29h3v1h-3zM24 29h1v1h-1zM26 29h1v1h-1zM28 29h1v1h-1zM32 29h5v1h-5zM8 30h7v1h-7zM16 30h6v1h-6zM26 30h3v1h-3zM30 30h1v1h-1zM32 30h2v1h-2zM35 30h1v1h-1zM8 31h1v1h-1zM14 31h1v1h-1zM16 31h1v1h-1zM18 31h3v1h-3zM24 31h1v1h-1zM26 31h1v1h-1zM28 31h1v1h-1zM32 31h2v1h-2zM35 31h1v1h-1zM8 32h1v1h-1zM10 32h3v1h-3zM14 32h1v1h-1zM17 32h2v1h-2zM22 32h1v1h-1zM25 32h1v1h-1zM28 32h5v1h-5zM34 32h1v1h-1zM8 33h1v1h-1zM10 33h3v1h-3zM14 33h1v1h-1zM16 33h1v1h-1zM19 33h1v1h-1zM22 33h3v1h-3zM27 33h3v1h-3zM31 33h3v1h-3zM36 33h1v1h-1zM8 34h1v1h-1zM10 34h3v1h-3zM14 34h1v1h-1zM16 34h1v1h-1zM18 34h1v1h-1zM20 34h1v1h-1zM22 34h1v1h-1zM24 34h1v1h-1zM28 34h1v1h-1zM31 34h1v1h-1zM34 34h1v1h-1zM36 34h1v1h-1zM8 35h1v1h-1zM14 35h1v1h-1zM17 35h1v1h-1zM20 35h5v1h-5zM28 35h6v1h-6zM35 35h1v1h-1zM8 36h7v1h-7zM16 36h2v1h-2zM20 36h3v1h-3zM24 36h1v1h-1zM26 36h1v1h-1zM28 36h1v1h-1zM31 36h1v1h-1zM35 36h1v1h-1z"/></svg>';
+  function boot(){
+    var card = document.querySelector('.prof-card');
+    /* الزرار القديم كان بيفتح شيت فاضي (مكتبة QR مش محمّلة) — بيتشال، والكود بقى ظاهر على طول */
+    [0, 1200, 2400, 4000, 6000].forEach(function(t){
+      setTimeout(function(){
+        var oldBtn = document.getElementById('qrBtn');
+        if(oldBtn && oldBtn.parentNode) oldBtn.parentNode.removeChild(oldBtn);
+      }, t);
+    });
+    if(!card || document.getElementById('qrSite')) return;
+    var box = document.createElement('div');
+    box.id = 'qrSite'; box.className = 'qr-site';
+    box.innerHTML = '<h4>امسح الكود تفتح الموقع</h4><div class="qr-img">' + QR + '</div>' +
+      '<p class="qr-cap">افتح الكاميرا من موبايلك وسيبه يقرا الكود</p>';
+    var anchor = document.getElementById('aboutBtn');
+    if(anchor && anchor.parentNode === card) card.insertBefore(box, anchor);
+    else card.appendChild(box);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
