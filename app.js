@@ -465,6 +465,16 @@ function postImagesHtml(p){
   }).join('') + '</div>';
 }
 
+/* ٥٢: وسوم #زي_كده قابلة للفلترة */
+function tagify(html){
+  try{
+    return String(html || '').replace(/(^|[\s(\u060C،.])#([\p{L}\p{N}_]{2,30})/gu, function(m, pre, tag){
+      return pre + '<button class="htag" type="button" data-tag="' + esc(tag) + '">#' + esc(tag) + '</button>';
+    });
+  }catch(e){ return html; }
+}
+window.tagify = tagify;
+
 function postCard(p){
   var ls = lovesFor(p.id), cs = commentsFor(p.id);
   var mine = ls.some(function(l){ return l.user_id === me; });
@@ -497,7 +507,7 @@ function postCard(p){
       '<div class="bar"><button class="act" data-saveedit="' + esc(p.id) + '" type="button">حفظ</button>' +
       '<button class="act" data-canceledit="1" type="button">إلغاء</button></div>';
   } else {
-    bodyBlock = '<div class="body">' + emoEsc(p.body) + '</div>';
+    bodyBlock = '<div class="body">' + tagify(emoEsc(p.body)) + '</div>';
   }
   /* ٢٨٩: توقيع بلون مختلف لكل واحد — كلاس باسم صاحب البوست */
   return '<div class="card ' + (isMine ? 'by-me' : 'by-her') + '" data-post="' + esc(p.id) + '">' +
@@ -1010,6 +1020,14 @@ document.addEventListener('click', function(e){
   if(cn){ editingPost = null; renderFeed(); return; }
   var dl = e.target.closest('[data-del]');
   if(dl){ deletePost(dl.getAttribute('data-del')); return; }
+  var hg = e.target.closest('[data-tag]');
+  if(hg){
+    feedQuery = '#' + hg.getAttribute('data-tag');
+    var si = $('feedSearch'); if(si) si.value = feedQuery;
+    renderFeed();
+    var fd = $('feed'); if(fd && fd.scrollIntoView) fd.scrollIntoView({block:'start'});
+    return;
+  }
   var cdl = e.target.closest('[data-cdel]');
   if(cdl){ deleteComment(cdl.getAttribute('data-cdel')); return; }
   var ced = e.target.closest('[data-cedit]');

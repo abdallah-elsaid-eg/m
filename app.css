@@ -843,3 +843,7 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .cedit-in{width:100%;border:1px solid var(--line,#ece7e4);background:var(--card,#fff);color:var(--ink,#221d1f);border-radius:10px;padding:7px 9px;font:inherit;font-size:14px;margin-top:4px;resize:vertical}
 .cedit-bar{display:flex;gap:8px;margin-top:6px}
 .cedit-in:focus{outline:2px solid var(--accent,#b0304d);outline-offset:1px;border-color:transparent}
+
+/* ٥٢: وسم قابل للفلترة */
+.htag{display:inline;border:0;background:var(--accent-soft,#fbe9ee);color:var(--accent,#b0304d);font:inherit;font-weight:700;font-size:.95em;padding:1px 6px;margin:0 2px;border-radius:8px;cursor:pointer}
+.htag:active{transform:scale(.97)}
