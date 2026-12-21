@@ -9751,3 +9751,28 @@ window.dateQuery = function(q){
   setTimeout(function(){ bootToBottom(); syncSend(); }, 1200);
   setTimeout(function(){ bootToBottom(); syncSend(); }, 3000);
 })();
+/* ===== ١٧٢ ضغط مطوّل على تاب الألعاب يفتح اختيار اللعبة ===== */
+(function(){
+  var D=document;
+  function init(){
+    var t=D.getElementById('tabGames');
+    if(!t || t.dataset.lp) return;
+    t.dataset.lp='1';
+    var timer=0;
+    t.addEventListener('pointerdown', function(){
+      clearTimeout(timer);
+      timer=setTimeout(function(){
+        var g=D.getElementById('gamesPanel');
+        if(g) g.style.display='block';
+        var list=g ? g.querySelector('.glist') : null;
+        if(list && list.scrollIntoView) list.scrollIntoView({behavior:'smooth', block:'center'});
+        try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+      }, 520);
+    }, { passive:true });
+    ['pointerup','pointercancel','pointermove','pointerleave'].forEach(function(ev){
+      t.addEventListener(ev, function(){ clearTimeout(timer); }, { passive:true });
+    });
+  }
+  D.addEventListener('DOMContentLoaded', init);
+  setTimeout(init, 1200); setTimeout(init, 3000);
+})();
