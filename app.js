@@ -10687,3 +10687,31 @@ window.dateQuery = function(q){
   setTimeout(swap, 1500);
   setInterval(swap, 8000);
 })();
+
+/* ===== ٢٧٧: تذكير لطيف بإضافة صورة للبروفايل ===== */
+(function(){
+  function tip(){
+    try{ if(localStorage.getItem('m_avatar_tip')) return; }catch(e){}
+    var p = (typeof profiles !== 'undefined' && profiles) ? profiles[ME_ID] : null;
+    if(p && (p.avatar_path || p.avatar_url)) return;   /* عنده صورة خلاص */
+    if(document.getElementById('avatarTip')) return;
+    var feed = document.getElementById('feed');
+    var host = document.querySelector('.wrap') || document.body;
+    if(!host) return;
+    var d = document.createElement('div');
+    d.id = 'avatarTip'; d.className = 'avatar-tip';
+    d.innerHTML = '<span>صورتك في البروفايل لسه فاضية — تحب تضيفها؟</span>' +
+      '<button type="button" id="avatarTipGo">أضيفها</button>' +
+      '<button type="button" id="avatarTipX" aria-label="اقفل">✕</button>';
+    host.insertBefore(d, host.firstChild);   /* فوق المحتوى كله — مش تحت الطية */
+    function close(){ try{ localStorage.setItem('m_avatar_tip','1'); }catch(e){} d.remove(); }
+    d.querySelector('#avatarTipGo').addEventListener('click', function(){
+      close();
+      try{ if(typeof openProfile === 'function') openProfile(ME_ID); }catch(e){}
+      setTimeout(function(){ var pk = document.getElementById('profPick'); if(pk) pk.click(); }, 400);
+    });
+    d.querySelector('#avatarTipX').addEventListener('click', close);
+  }
+  window.__avatarTip = tip;
+  setTimeout(tip, 5200);
+})();

@@ -855,3 +855,10 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .occ-ico{font-size:22px;line-height:1}
 .occ-tx b{display:block;font-size:15px;color:var(--accent,#b0304d)}
 .occ-tx span{display:block;font-size:12.5px;color:var(--muted,#6b6467);margin-top:2px}
+
+/* ٢٧٧: تذكير صورة البروفايل */
+.avatar-tip{display:flex;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--accent-soft,#fbe9ee);color:var(--ink,#221d1f);font-size:13.5px}
+.avatar-tip span{flex:1}
+.avatar-tip button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer}
+.avatar-tip #avatarTipGo{background:var(--accent,#b0304d);color:#fff}
+.avatar-tip #avatarTipX{background:transparent;color:var(--muted,#6b6467);font-size:15px;padding:2px 6px}
