@@ -7014,6 +7014,11 @@ window.dateQuery = function(q){
     row.appendChild(b);
   }
   setTimeout(btn, 3000);
+  /* سؤال النهاردة بيتعاد رسمه كتير — زرار الأرشيف لازم يرجع مع كل رسمة (٤٦) */
+  if(window.MutationObserver){
+    var _row = $('qdayRow');
+    if(_row) new MutationObserver(function(){ btn(); }).observe(_row, { childList:true });
+  }
   setTimeout(btn, 8000);
 })();
 
