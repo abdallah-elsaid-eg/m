@@ -4195,6 +4195,33 @@ if($('chatGear')) $('chatGear').addEventListener('click', function(){
   $('csheet').classList.add('on');
 });
 if($('csheetClose')) $('csheetClose').addEventListener('click', function(){ $('csheet').classList.remove('on'); });
+/* ١١٢: تصدير المحادثة كملف نصي */
+if($('chatExp')) $('chatExp').addEventListener('click', function(){
+  var body = $('chatBody'); if(!body) return;
+  var her = ($('herName') && $('herName').textContent.trim()) || 'منة';
+  var out = ['ذكرياتنا — نسخة من المحادثة', 'اتصدّرت: ' + new Date().toLocaleString('ar-EG'), ''];
+  Array.prototype.forEach.call(body.querySelectorAll('.daysep, .msg'), function(el){
+    if(el.classList.contains('daysep')){ out.push('', '— ' + (el.textContent || '').replace(/\s+/g,' ').trim() + ' —'); return; }
+    var at = el.getAttribute('data-at') || '', tm = '';
+    if(at){ var d = new Date(at); if(!isNaN(d)) tm = ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2); }
+    var mine = el.classList.contains('mine');
+    var c = el.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('.meta,.re,.quote,.tick'), function(x){ x.remove(); });
+    var hasImg = !!c.querySelector('img');
+    Array.prototype.forEach.call(c.querySelectorAll('img'), function(x){ x.remove(); });
+    var txt = (c.textContent || '').replace(/\s+/g, ' ').trim();
+    if(hasImg) txt = (txt ? txt + ' ' : '') + '[صورة]';
+    if(!txt) return;
+    out.push('[' + tm + '] ' + (mine ? 'عبدالله' : her) + ': ' + txt);
+  });
+  if(out.length < 4){ var m0 = $('csheetMsg'); if(m0) m0.textContent = 'مفيش كلام للتصدير'; return; }
+  var blob = new Blob(['\ufeff' + out.join('\n')], { type: 'text/plain;charset=utf-8' });
+  var u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = 'chat-' + new Date().toISOString().slice(0,10) + '.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+  var m = $('csheetMsg'); if(m) m.textContent = 'اتصدّرت ✓';
+});
 if($('csheet')) $('csheet').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('on'); });
 if($('cthemes')) $('cthemes').addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('[data-ctheme]') : null;
