@@ -1502,6 +1502,12 @@ function paintDailyQ(){
   var q = DAILY_Q[dayIndex() % DAILY_Q.length];
   var row = $('qdayRow');
   if(!row) return;
+  /* ٢٧٥: أول «سؤال النهاردة» يظهر بعد أول بوست — مش قبل ما حد يكتب حاجة */
+  if(!posts.length && !(window.qAnswers || []).length){
+    Array.prototype.forEach.call(row.querySelectorAll('.qday-q,.qday-b,.qday-both,.qday-wait,.qday-in,.qday-bar,span,#qdayBtn'), function(n){ n.remove(); });
+    row.style.display = row.children.length ? '' : 'none';
+    return;
+  }
   var answered = posts.some(function(p){
     return new Date(p.created_at).toDateString() === new Date().toDateString() && (p.body || '').indexOf(q) >= 0;
   });
