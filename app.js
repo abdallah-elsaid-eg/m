@@ -10183,3 +10183,60 @@ window.dateQuery = function(q){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* ===== ٤٠: مسوّدة البوست بتتسجّل لوحدها وإنت بتكتب ===== */
+(function(){
+  var KEY = 'm_draft_post';
+  var $ = function(id){ return document.getElementById(id); };
+  var t = null;
+  function read(){
+    try{ var d = JSON.parse(localStorage.getItem(KEY) || 'null'); return (d && d.body) ? d : null; }catch(e){ return null; }
+  }
+  function save(body){
+    try{
+      if(body && body.trim()) localStorage.setItem(KEY, JSON.stringify({ body:body, at:Date.now() }));
+      else localStorage.removeItem(KEY);
+    }catch(e){}
+  }
+  function hint(txt){
+    var st = $('cmpState');
+    if(!st) return;
+    var old = st.textContent;
+    st.textContent = txt;
+    setTimeout(function(){ if(st.textContent === txt) st.textContent = old === txt ? '' : old; }, 2600);
+  }
+  document.addEventListener('input', function(e){
+    var el = e.target;
+    if(!el || el.id !== 'cmpText') return;
+    clearTimeout(t);
+    t = setTimeout(function(){ save(el.value); }, 400);
+  }, true);
+  function restore(){
+    var panel = $('composePanel'), ta = $('cmpText');
+    if(!panel || !ta || panel.hidden) return;
+    var d = read();
+    if(!d) return;
+    if(ta.value && ta.value.trim() === d.body.trim()) return;
+    if(ta.value && ta.value.trim()) return;      /* مفيش دهس على اللي بيكتبه */
+    ta.value = d.body;
+    try{ ta.dispatchEvent(new Event('input', { bubbles:true })); }catch(e){}
+    hint('رجّعت مسودتك — لسه محفوظة');
+  }
+  function watch(){
+    var panel = $('composePanel');
+    if(!panel) return setTimeout(watch, 800);
+    new MutationObserver(function(){ if(!panel.hidden) setTimeout(restore, 60); })
+      .observe(panel, { attributes:true, attributeFilter:['hidden'] });
+    if(!panel.hidden) restore();
+  }
+  /* بعد النشر بنجاح: المسودة تتشال */
+  var _fin = window.cmpFinishPost;
+  if(typeof _fin === 'function'){
+    window.cmpFinishPost = function(){
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      return _fin.apply(this, arguments);
+    };
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  window.__draftSave = save; window.__draftRead = read;
+})();
