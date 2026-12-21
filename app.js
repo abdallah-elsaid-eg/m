@@ -9599,3 +9599,51 @@ window.dateQuery = function(q){
     }).observe(inp, {attributes:true, attributeFilter:['placeholder']});
   }catch(e){}
 })();
+
+/* ===== ٢٤٥: تاب لعبة من غير ماتش — حالة فاضية واضحة + زر «ابدأ لعبة» ===== */
+(function(){
+  var games = [
+    { p:'chessPanel', obj:function(){ return window.CH_GAME; }, fn:'chLoad' },
+    { p:'xoPanel',    obj:function(){ return window.XO_GAME; }, fn:'xoLoad' },
+    { p:'c4Panel',    obj:function(){ return window.C4; },      fn:'c4Load' },
+    { p:'dmPanel',    obj:function(){ return window.D; },       fn:'dmLoad' },
+    { p:'domPanel',   obj:function(){ return window.DOM; },     fn:'domLoad' },
+    { p:'bgPanel',    obj:function(){ return window.BG; },      fn:'bgLoad' },
+    { p:'otPanel',    obj:function(){ return window.OT; },      fn:'otLoad' }
+  ];
+  games.forEach(function(g){
+    var panel = document.getElementById(g.p);
+    if(!panel || panel.querySelector('.game-empty')) return;
+    var card = panel.querySelector('.card') || panel;
+    var box = document.createElement('div');
+    box.className = 'game-empty';
+    box.hidden = true;
+    var ico = document.createElement('div'); ico.className = 'ge-ico'; ico.textContent = '🎮';
+    var t = document.createElement('div'); t.className = 'ge-t'; t.textContent = 'لسه مفيش ماتش هنا';
+    var s = document.createElement('div'); s.className = 'ge-s'; s.textContent = 'ابدأ واحد وهتلاقي الخصم مستنيك';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'ge-btn'; b.textContent = 'ابدأ لعبة';
+    b.addEventListener('click', function(){
+      var fn = window[g.fn];
+      if(typeof fn === 'function') fn();
+    });
+    box.appendChild(ico); box.appendChild(t); box.appendChild(s); box.appendChild(b);
+    card.insertBefore(box, card.firstChild);
+    g.el = box;
+  });
+  function sync(){
+    games.forEach(function(g){
+      if(!g.el) return;
+      var has = false;
+      try { has = !!g.obj(); } catch(e) { has = false; }
+      g.el.hidden = has;
+    });
+  }
+  ['renderChess','renderXo','renderC4','renderDm','renderDom','renderBg','renderOt'].forEach(function(name){
+    var fn = window[name];
+    if(typeof fn !== 'function') return;
+    window[name] = function(){ var r = fn.apply(this, arguments); try{ sync(); }catch(e){} return r; };
+  });
+  window.__syncGameEmpty = sync;
+  try { sync(); } catch(e) {}
+})();
