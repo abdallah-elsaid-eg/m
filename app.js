@@ -164,6 +164,22 @@ function sayError(msg, e){
   try{ alert(msg); }catch(_e){}
 }
 function on(id, ev, fn){ var el = $(id); if(el) el.addEventListener(ev, fn); }
+function showLoadFail(failed){
+  var box = $('feed');
+  if(!box) return;
+  var old = box.querySelector('.load-fail');
+  if(old) old.remove();
+  var el = document.createElement('div');
+  el.className = 'empty load-fail';
+  var AR = {Memories:'الذكريات', Posts:'البوستات', Loves:'الإعجابات', Comments:'التعليقات', Messages:'الرسائل', PostImages:'الصور', Profiles:'الحسابات'};
+  var names = failed.map(function(f){ return AR[f] || f; });
+  el.innerHTML = 'فيه حاجة مش راضية تحمّل (' + names.join(' · ') + ').<br>جرّب تاني، ولو فضلت كده اقفل الموقع وافتحه.';
+  var b = document.createElement('button');
+  b.id = 'feedRetry'; b.type = 'button'; b.className = 'retry-btn'; b.textContent = 'جرّب تاني';
+  b.addEventListener('click', function(){ location.reload(); });
+  el.appendChild(b);
+  box.insertBefore(el, box.firstChild);
+}
 async function boot(){
   me = session.user.id;
   NAMES[me] = isMe(me) ? 'عبدالله' : 'منة';
@@ -177,12 +193,6 @@ async function boot(){
   }));
   var failed = [];
   res.forEach(function(r, i){ if(r.status === 'rejected') failed.push(first[i].name.replace('load','')); });
-  if(failed.length){
-    var box = $('feed');
-    if(box){
-      box.innerHTML = '<div class="empty">فيه حاجة مش راضية تحمّل (' + failed.join(' · ') + ').<br>جرّب تسحب الصفحة لتحت للتحديث، ولو فضلت كده اقفل الموقع وافتحه تاني.</div>';
-    }
-  }
   try{ await hydrateImages(); }catch(e){}
   try{ await hydrateAvatars(); }catch(e){}
   paintStaticAvatars();
@@ -190,7 +200,9 @@ async function boot(){
   [chLoad, xoLoad, c4Load, dmLoad, domLoad, bgLoad, otLoad].forEach(function(fn){
     try{ var r = fn(); if(r && r.catch) r.catch(function(){}); }catch(e){}
   });
-  renderFeed(); renderChat(); refreshTimes();
+  renderFeed();
+  if(failed.length) showLoadFail(failed);
+  renderChat(); refreshTimes();
   paintStats(); paintOnThisDay(); paintDailyQ();
   hydrateSigned();
   subscribe();

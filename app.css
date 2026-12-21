@@ -752,3 +752,8 @@ img.img-ld{background-image:linear-gradient(100deg,#e2dad7 20%,#fdfbfa 45%,#e2da
 .chat-in .att::after,.chat-in .emoji-btn::after{width:40px}
 .read-aloud::after,.share-card-btn::after,.quickup::after,.arc-btn::after,.break-btn::after,.export-wall::after{content:"";position:absolute;left:0;right:0;top:0;height:44px}
 .fchip.fchip{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
+/* 247 — فشل تحميل البيانات: رسالة + زر إعادة محاولة */
+.load-fail{padding:18px 16px;text-align:center;line-height:1.9}
+.load-fail .retry-btn{display:flex;width:max-content;margin:10px auto 0}
+.retry-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-top:10px;padding:0 18px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.retry-btn:active{filter:brightness(.94)}
