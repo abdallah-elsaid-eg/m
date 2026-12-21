@@ -420,7 +420,8 @@ function postCard(p){
   } else {
     bodyBlock = '<div class="body">' + emoEsc(p.body) + '</div>';
   }
-  return '<div class="card" data-post="' + esc(p.id) + '">' +
+  /* ٢٨٩: توقيع بلون مختلف لكل واحد — كلاس باسم صاحب البوست */
+  return '<div class="card ' + (isMine ? 'by-me' : 'by-her') + '" data-post="' + esc(p.id) + '">' +
     '<div class="post-head">' + avatarHtml(p.author) +
       '<div><div class="who">' + esc(nameOf(p.author)) + '</div>' +
       '<div class="when"><span data-rel="' + esc(p.created_at) + '">' + esc(relTime(p.created_at)) + '</span>' +
