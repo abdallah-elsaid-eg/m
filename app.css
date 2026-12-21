@@ -367,7 +367,7 @@ body.fab-right .fab{inset-inline-start:auto;inset-inline-end:16px}
 .welcome-note{background:var(--accent-soft);color:var(--ink);border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:13px;line-height:1.8;display:flex;gap:10px;align-items:flex-start}
 .welcome-note b{color:var(--accent)}
 .welcome-note button{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;line-height:1}
-.push-ask{position:fixed;bottom:96px;left:50%;right:auto;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;font-size:13px;display:flex;gap:10px;align-items:center;z-index:70;max-width:92vw}
+.push-ask{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:12px;right:12px;transform:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 12px;font-size:12.5px;display:flex;gap:8px;align-items:center;justify-content:center;z-index:70;max-width:none;box-shadow:0 4px 14px rgba(23,17,19,.18)}
 .push-ask button{border:0;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
 .push-ask .yes{background:var(--accent);color:#fff}
 .push-ask .no{background:rgba(255,255,255,.16);color:var(--bg)}
