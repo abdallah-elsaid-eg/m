@@ -1713,7 +1713,7 @@ function renderChess(anim){
   var turnName = CH.turn === 'w' ? nameOf(CH_GAME.white) : nameOf(CH_GAME.black);
   var line = '';
   if(CH_GAME.status === 'checkmate') line = 'كش مات — ' + (CH_GAME.winner ? nameOf(CH_GAME.winner) + ' كسب' : '');
-  else if(CH_GAME.status === 'resigned') line = 'استسلم — ' + (CH_GAME.winner ? nameOf(CH_GAME.winner) + ' كسب' : '');
+  else if(CH_GAME.status === 'resigned') line = 'انسحاب — ' + (CH_GAME.winner ? nameOf(CH_GAME.winner) + ' كسب' : '');
   else if(CH_GAME.status === 'stalemate' || CH_GAME.status === 'draw') line = 'تعادل';
   else if(st === 'check') line = 'كش! دور ' + turnName;
   else line = CH.turn === mine ? 'دورك' : 'دور ' + turnName;
@@ -1931,7 +1931,7 @@ async function chNewGame(){
 
 async function chResign(){
   if(!CH_GAME || CH_GAME.status !== 'active') return;
-  askConfirm('متأكد إنك عايز تستسلم؟', async function(){
+  askConfirm('متأكد إنك عايز تنسحب؟', async function(){
     var winner = me === CH_GAME.white ? CH_GAME.black : CH_GAME.white;
     var r = await sb.from('chess_games').update({ status:'resigned', winner:winner, updated_at:new Date().toISOString() }).eq('id', CH_GAME.id);
     if(!r.error){ CH_GAME.status = 'resigned'; CH_GAME.winner = winner; renderChess(); }
