@@ -10250,14 +10250,17 @@ window.dateQuery = function(q){
       .replace(/\*([^*\n]{1,160})\*/g, '<i>$1</i>');
   }
   function render(text){
-    var out = [], lines = String(text).split('\n');
+    var out = [], lines = String(text).split('\n'), prevBlock = false;
     for(var i=0;i<lines.length;i++){
       var t = lines[i].replace(/\s+$/,'');
+      var isBlock = /^#{1,3}\s+/.test(t) || /^[-•]\s+/.test(t);
+      if(i > 0 && !(isBlock || prevBlock)) out.push('<br>');
       if(/^#{1,3}\s+/.test(t)) out.push('<div class="fmt-h">' + inline(t.replace(/^#{1,3}\s+/,'')) + '</div>');
       else if(/^[-•]\s+/.test(t)) out.push('<div class="fmt-li">' + inline(t.replace(/^[-•]\s+/,'')) + '</div>');
       else out.push(inline(t));
+      prevBlock = isBlock;
     }
-    return out.join('<br>');
+    return out.join('');
   }
   function paint(){
     [].forEach.call(document.querySelectorAll('#feed .card[data-post] .body'), function(b){
