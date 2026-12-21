@@ -7506,7 +7506,10 @@ window.dateQuery = function(q){
   document.addEventListener('click', function(e){
     var t = e.target.closest ? e.target.closest('#bgRoll, [data-roll], .xo-sq, .c4-cell, .sq') : null;
     if(!t) return;
-    sfx(t.id === 'bgRoll' || t.hasAttribute('data-roll') ? 'dice' : 'move');
+    var kind = (t.id === 'bgRoll' || t.hasAttribute('data-roll')) ? 'dice' : 'move';
+    sfx(kind);
+    /* ١٤٢: اهتزاز خفيف مع نفس الحركة — إحساس لمسي إن النقلة حصلت */
+    try{ if(navigator.vibrate) navigator.vibrate(kind === 'dice' ? 18 : 12); }catch(_e){}
   }, true);
 
   /* ١٣٨: تحريك الزهر */
