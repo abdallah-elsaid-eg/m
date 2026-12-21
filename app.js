@@ -9139,7 +9139,7 @@ window.dateQuery = function(q){
       });
       if(!v.captureStream){ throw new Error('المتصفح مش بيدعم إعادة الترميز'); }
       var cs = v.captureStream();
-      var rec = new MediaRecorder(cs, { mimeType:'video/webm', videoBitsPerSecond: 700000 });
+      var rec = new MediaRecorder(cs, { mimeType:'video/webm', videoBitsPerSecond: 480000 });   /* ٦٧: ضغط أقوى — ٤٨٠kbps بدل ٧٠٠ */
       var parts = [];
       rec.ondataavailable = function(e){ if(e.data && e.data.size) parts.push(e.data); };
       var done = new Promise(function(res){ rec.onstop = res; });
@@ -10588,4 +10588,38 @@ window.dateQuery = function(q){
   window.addEventListener('online', function(){ setTimeout(resume, 600); });
   /* أول ما الصفحة تفتح وفيه حاجة ناقصة رفع (مثلًا الموبايل قتل التاب) */
   setTimeout(function(){ try{ resume(); }catch(e){} }, 4000);
+})();
+
+/* ===== ٨٠: تجديد روابط الصور الموقّعة قبل ما تنتهي ===== */
+(function(){
+  var EVERY = 20 * 60 * 1000;      /* نجدد كل ٢٠ دقيقة */
+  var busy = false;
+  async function refreshSigned(){
+    if(busy) return 0;
+    busy = true;
+    var keys = Object.keys(signedCache).filter(function(k){
+      var v = signedCache[k];
+      return v && String(v).indexOf('blob:') !== 0 && String(v).indexOf('data:') !== 0;
+    });
+    var n = 0;
+    for(var i = 0; i < keys.length; i++){
+      var k = keys[i];
+      try{
+        var raw = (typeof parsePath === 'function') ? parsePath(k).key : k;
+        var u = await signUrl('get', raw);
+        if(u){ signedCache[k] = u; signedCache[raw] = u; n++; }
+      }catch(e){}
+    }
+    busy = false;
+    if(n){ try{ renderFeed(); renderChat(); }catch(e){} }
+    return n;
+  }
+  window.__refreshSigned = refreshSigned;
+  setInterval(function(){ if(document.visibilityState === 'visible') refreshSigned(); }, EVERY);
+  var hidAt = 0;
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'hidden'){ hidAt = Date.now(); return; }
+    if(hidAt && Date.now() - hidAt > 10 * 60 * 1000) setTimeout(refreshSigned, 800);
+  });
+  setTimeout(function(){ try{ refreshSigned(); }catch(e){} }, 60000);
 })();
