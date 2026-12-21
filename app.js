@@ -6090,7 +6090,7 @@ sb.auth.onAuthStateChange(function(ev, s){
    و لازم تتضيّق لـ(select/insert/delete where user_id = auth.uid()). */
 (function(){
   var $=function(id){ return document.getElementById(id); };
-  var EMOJIS=['❤️','😂','🥹','😮'];
+  var EMOJIS=['❤️','😂','🥹','😮','👏'];   /* ٤٣: خمس أنواع تفاعل */
   var RX=[], PINNED=null;
   function sbClient(){ try{ return (typeof sb!=='undefined') ? sb : null; }catch(e){ return null; } }
   async function loadReactions(){
