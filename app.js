@@ -218,7 +218,10 @@ async function loadMemories(){
 }
 async function loadPosts(){
   var r = await sb.from('posts').select('*').order('created_at', { ascending:false }).limit(200);
-  posts = r.data || [];
+  var rows = r.data || [];
+  /* ٤٥: إجابات سؤال النهاردة بتتخزن كبوستات متعلّمة — بتتشال من الحيط خالص */
+  window.qAnswers = rows.filter(function(p){ return p && /^#qday:/.test(p.body || ''); });
+  posts = rows.filter(function(p){ return !(p && /^#qday:/.test(p.body || '')); });
 }
 async function loadLoves(){
   var r = await sb.from('post_loves').select('*');
@@ -997,6 +1000,11 @@ function applyRow(list, payload){
 function subscribe(){
   sb.channel('feed')
     .on('postgres_changes', { event:'*', schema:'public', table:'posts' }, function(payload){
+      var nrow = payload && payload.new;
+      if(nrow && /^#qday:/.test(nrow.body || '')){
+        window.qAnswers = applyRow(window.qAnswers || [], payload);
+        paintDailyQ(); return;
+      }
       posts = applyRow(posts, payload);
       renderFeed(); refreshTimes();
     })
@@ -1438,19 +1446,69 @@ function paintOnThisDay(){
   otdPrev = label;
 }
 
+/* ٤٥: إجابات سؤال النهاردة مخفية لحد ما الاتنين يردوا */
+function qdayKey(){ return '#qday:' + dayKey(new Date().toISOString()) + '|'; }
+function qdayOf(who){
+  var k = qdayKey(), list = window.qAnswers || [];
+  for(var i=0;i<list.length;i++){
+    var a = list[i];
+    if(!a || a.author !== who) continue;
+    var b = a.body || '';
+    if(b.indexOf(k) === 0) return { row:a, text:b.slice(k.length) };
+  }
+  return null;
+}
+function saveQday(text){
+  var body = qdayKey() + String(text || '').trim();
+  if(!String(text || '').trim()) return;
+  var row = { id:'qtmp-' + Date.now(), author:me, body:body, created_at:new Date().toISOString() };
+  window.qAnswers = (window.qAnswers || []).concat([row]);
+  paintDailyQ();
+  sb.from('posts').insert({ author:me, body:body }).select().maybeSingle().then(function(r){
+    if(r && r.data && r.data.id) row.id = r.data.id;
+    if(r && r.error){ window.qAnswers = window.qAnswers.filter(function(x){ return x !== row; }); paintDailyQ(); }
+  });
+}
 function paintDailyQ(){
   var q = DAILY_Q[dayIndex() % DAILY_Q.length];
   var row = $('qdayRow');
+  if(!row) return;
   var answered = posts.some(function(p){
     return new Date(p.created_at).toDateString() === new Date().toDateString() && (p.body || '').indexOf(q) >= 0;
   });
-  if(answered){ row.innerHTML = 'سؤال النهاردة اتجاوب ✓'; return; }
-  row.innerHTML = '<span>سؤال النهاردة: ' + esc(q) + '</span><button id="qdayBtn" type="button">ردّ</button>';
-  $('qdayBtn').onclick = function(){
-    openCompose();
-    var ct = $('cmpText');
-    if(ct){ ct.value = q; ct.focus(); }
-    paintCmpBtn();
+  var mine = qdayOf(me), hers = qdayOf(HER_ID);
+  row.style.display = (mine || hers) ? 'block' : '';
+  if(mine && hers){
+    row.innerHTML = '<div class="qday-q">سؤال النهاردة: ' + esc(q) + '</div>' +
+      '<div class="qday-both">' +
+        '<div class="qday-b mine"><b>إجابتك</b><span>' + emoEsc(mine.text) + '</span></div>' +
+        '<div class="qday-b hers"><b>' + esc(nameOf(HER_ID)) + '</b><span>' + emoEsc(hers.text) + '</span></div>' +
+      '</div>';
+    return;
+  }
+  if(mine){
+    row.innerHTML = '<div class="qday-q">سؤال النهاردة: ' + esc(q) + '</div>' +
+      '<div class="qday-b mine"><b>إجابتك</b><span>' + emoEsc(mine.text) + '</span></div>' +
+      '<div class="qday-wait">إجابتك مخفية لحد ما ' + esc(nameOf(HER_ID)) + ' ترد — مستنيينها.</div>';
+    return;
+  }
+  if(hers){
+    row.innerHTML = '<div class="qday-q">سؤال النهاردة: ' + esc(q) + '</div>' +
+      '<div class="qday-wait">' + esc(nameOf(HER_ID)) + ' ردّت — إجابتها مخفية لحد ما ترد إنت.</div>' +
+      '<button id="qdayBtn" type="button">ردّ عشان تشوفوا الاتنين</button>';
+  } else {
+    if(answered){ row.innerHTML = 'سؤال النهاردة اتجاوب ✓'; return; }
+    row.innerHTML = '<span>سؤال النهاردة: ' + esc(q) + '</span><button id="qdayBtn" type="button">ردّ</button>';
+  }
+  var b = $('qdayBtn');
+  if(b) b.onclick = function(){
+    row.innerHTML = '<div class="qday-q">سؤال النهاردة: ' + esc(q) + '</div>' +
+      '<textarea id="qdayIn" class="qday-in" rows="2" placeholder="اكتب إجابتك… (مخفية لحد ما الاتنين يردوا)"></textarea>' +
+      '<div class="qday-bar"><button class="act" id="qdaySave" type="button">ابعت إجابتي</button>' +
+      '<button class="act" id="qdayCancel" type="button">إلغاء</button></div>';
+    var ta = $('qdayIn'); if(ta) ta.focus();
+    $('qdaySave').onclick = function(){ var t = $('qdayIn').value; if(t && t.trim()) saveQday(t); else paintDailyQ(); };
+    $('qdayCancel').onclick = function(){ paintDailyQ(); };
   };
 }
 

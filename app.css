@@ -824,3 +824,14 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .post-typing i:nth-child(2){animation-delay:.15s}
 .post-typing i:nth-child(3){animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){.post-typing i{animation:none!important}}
+
+/* ٤٥: إجابات سؤال النهاردة مخفية لحد ما الاتنين يردوا */
+.qday-q{font-size:13px;color:var(--muted,#6b6467);margin:0 0 6px}
+.qday-b{display:block;margin:6px 0;padding:8px 10px;border-radius:12px;font-size:14px;line-height:1.5}
+.qday-b b{display:block;font-size:12px;opacity:.75;margin-bottom:2px}
+.qday-b.mine{background:var(--accent-soft,#fbe9ee);color:var(--ink,#221d1f)}
+.qday-b.hers{background:var(--card,#fff);border:1px solid var(--line,#ece7e4);color:var(--ink,#221d1f)}
+.qday-both{display:block}
+.qday-wait{font-size:12.5px;color:var(--muted,#6b6467);margin:6px 0 0}
+.qday-in{width:100%;border:1px solid var(--line,#ece7e4);background:var(--field,#f3f0ee);color:var(--ink,#221d1f);border-radius:12px;padding:9px 11px;font:inherit;font-size:14px;resize:vertical}
+.qday-bar{display:flex;gap:8px;margin-top:8px}
