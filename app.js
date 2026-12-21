@@ -10048,3 +10048,83 @@ window.dateQuery = function(q){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+/* ===== ١٣: أيقونات SVG موحّدة بدل الإيموجي في الأزرار ===== */
+(function(){
+  var S = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var MAP = {
+    '\u2B06': S+'<path d="M12 19V6"/><path d="M6.5 11.5 12 6l5.5 5.5"/></svg>',            /* ⬆ */
+    '\u2191': S+'<path d="M12 19V6"/><path d="M6.5 11.5 12 6l5.5 5.5"/></svg>',            /* ↑ */
+    '\u2B07': S+'<path d="M12 5v13"/><path d="M6.5 12.5 12 18l5.5-5.5"/></svg>',            /* ⬇ */
+    '\u2193': S+'<path d="M12 5v13"/><path d="M6.5 12.5 12 18l5.5-5.5"/></svg>',            /* ↓ */
+    '\u2192': S+'<path d="M5 12h13"/><path d="M12.5 6.5 18 12l-5.5 5.5"/></svg>',           /* → */
+    '\u2190': S+'<path d="M19 12H6"/><path d="M11.5 6.5 6 12l5.5 5.5"/></svg>',             /* ← */
+    '\u2715': S+'<path d="M6.5 6.5l11 11"/><path d="M17.5 6.5l-11 11"/></svg>',             /* ✕ */
+    '\u2B50': S+'<path d="m12 4.6 2.3 4.9 5.2.7-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 10.2l5.2-.7z"/></svg>', /* ⭐ */
+    '\u2606': S+'<path d="m12 4.6 2.3 4.9 5.2.7-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 10.2l5.2-.7z"/></svg>', /* ☆ */
+    '\u2699': S+'<circle cx="12" cy="12" r="3.1"/><path d="M12 3.4v2.2M12 18.4v2.2M20.6 12h-2.2M5.6 12H3.4M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6M18.1 18.1l-1.6-1.6M7.5 7.5 5.9 5.9"/></svg>', /* ⚙ */
+    '\uD83D\uDD0D': S+'<circle cx="11" cy="11" r="6.2"/><path d="m16.2 16.2 3.6 3.6"/></svg>', /* 🔍 */
+    '\uD83D\uDD0A': S+'<path d="M4.5 9.5h3l4-3.2v11.4l-4-3.2h-3z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>', /* 🔊 */
+    '\uD83D\uDD17': S+'<path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.6-2.6a3.6 3.6 0 1 0-5.1-5.1l-1.2 1.2"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.6 2.6a3.6 3.6 0 1 0 5.1 5.1l1.2-1.2"/></svg>', /* 🔗 */
+    '\uD83C\uDFF7': S+'<path d="M4.8 12.2 11 6h7.2v7.2L12 19.4z"/><circle cx="14.4" cy="9.6" r="1.1"/></svg>', /* 🏷 */
+    '\uD83C\uDFA4': S+'<rect x="9.2" y="3.4" width="5.6" height="10.4" rx="2.8"/><path d="M5.8 11.6a6.2 6.2 0 0 0 12.4 0"/><path d="M12 17.8v2.8"/></svg>', /* 🎤 */
+    '\uD83D\uDE42': S+'<circle cx="12" cy="12" r="8.2"/><path d="M9 14.4a3.6 3.6 0 0 0 6 0"/><path d="M9.2 9.6h.01M14.8 9.6h.01"/></svg>', /* 🙂 */
+    '\uD83D\uDCEC': S+'<path d="M21 4 3 11l7 2.6L12.6 21z"/><path d="M10 13.6 21 4"/></svg>', /* 📬 (placeholder, unused) */
+    '\u27A4': S+'<path d="M20.5 3.5 3.8 10.2l6.6 2.4 2.4 6.6z"/><path d="m10.4 12.6 10.1-9.1"/></svg>', /* ➤ */
+    '\u2615': S+'<path d="M4.6 8.6h11v6.2a4 4 0 0 1-4 4h-3a4 4 0 0 1-4-4z"/><path d="M15.6 10.4h1.8a2.4 2.4 0 0 1 0 4.8h-1.8"/><path d="M4 21h13"/></svg>', /* ☕ */
+    '\uD83D\uDDC2': S+'<path d="M3.6 7.2h6l1.6 2.2h9.2v9.4H3.6z"/><path d="M3.6 7.2V5.2h6l1.6 2"/></svg>', /* 🗂 */
+    '\uD83D\uDDBC': S+'<rect x="3.6" y="5.2" width="16.8" height="13.6" rx="2.2"/><circle cx="8.6" cy="10.2" r="1.5"/><path d="m4.4 17 4.8-4.6 3.4 3.2 2.8-2.6 4.4 4.2"/></svg>', /* 🖼 */
+    '\uD83C\uDFB2': S+'<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="3.4"/><path d="M8.4 8.4h.01M15.6 8.4h.01M12 12h.01M8.4 15.6h.01M15.6 15.6h.01"/></svg>', /* 🎲 */
+    '\uD83C\uDFAE': S+'<path d="M7.4 8.2h9.2a4.4 4.4 0 0 1 4.2 5.6l-.8 3a2.6 2.6 0 0 1-4.4 1.2l-1.4-1.6H9.8l-1.4 1.6a2.6 2.6 0 0 1-4.4-1.2l-.8-3a4.4 4.4 0 0 1 4.2-5.6z"/><path d="M8.2 11.4v2.4M7 12.6h2.4"/><path d="M15.4 11.8h.01M17.2 13.4h.01"/></svg>', /* 🎮 */
+    '\uD83D\uDC41': S+'<path d="M2.6 12S6.4 5.8 12 5.8 21.4 12 21.4 12 17.6 18.2 12 18.2 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/></svg>', /* 👁 */
+    '\uD83D\uDD14': S+'<path d="M6.4 16.4V11a5.6 5.6 0 0 1 11.2 0v5.4l1.6 2.2H4.8z"/><path d="M10 19.8a2 2 0 0 0 4 0"/></svg>', /* 🔔 */
+    '\uD83D\uDCAC': S+'<path d="M20.4 11.8a7.6 7.6 0 0 1-7.6 7.6H8.6L4.6 22.4v-4.2a7.6 7.6 0 0 1 8-11.9 7.6 7.6 0 0 1 7.8 5.5z"/></svg>', /* 💬 */
+    '\u2764': S+'<path d="M12 20.2s-7.6-4.7-7.6-9.6a4.3 4.3 0 0 1 7.6-2.7 4.3 4.3 0 0 1 7.6 2.7c0 4.9-7.6 9.6-7.6 9.6z" fill="currentColor" stroke="none"/></svg>', /* ❤ */
+    '\uD83E\uDD0D': S+'<path d="M12 20.2s-7.6-4.7-7.6-9.6a4.3 4.3 0 0 1 7.6-2.7 4.3 4.3 0 0 1 7.6 2.7c0 4.9-7.6 9.6-7.6 9.6z"/></svg>' /* 🤍 */,
+    '\u265E': S+'<path d="M7.6 20.4h8.8"/><path d="M9.2 20.4c0-3.6.6-6 2.4-7.6 1.4-1.3 2.4-2.2 2.4-3.4 0-1-.8-1.8-1.8-1.8-1.2 0-1.8.8-2.4 1.6L8 11.4l1.6-5.2 1.2.6 1-2.4 1.4.8c3 .8 4.6 3 4.6 6 0 2.6-1.2 4.4-3 5.8-1 .8-1.4 1.8-1.4 3.4"/></svg>', /* ♞ */
+    '\u26C0': S+'<circle cx="12" cy="9" r="4.6"/><path d="M4.8 19.2c0-2.6 3.2-4.4 7.2-4.4s7.2 1.8 7.2 4.4"/></svg>', /* ⛀ */
+    '\uD83C\uDC6B': S+'<rect x="4.4" y="4.4" width="15.2" height="15.2" rx="2.4"/><path d="M12 4.6v14.8"/><path d="M8.2 9.2h.01M8.2 14.6h.01M15.8 9.2h.01M15.8 14.6h.01"/></svg>', /* 🁫 */
+    '\u2682': S+'<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="3.4"/><path d="M8.4 8.4h.01M15.6 15.6h.01M12 12h.01"/></svg>', /* ⚂ */
+    '\uD83E\uDDE0': S+'<rect x="4" y="6.4" width="9.2" height="12" rx="2"/><path d="M13.2 9.6h6.4a1 1 0 0 1 1 1v7.4a1 1 0 0 1-1 1h-6.4"/><path d="M7.6 12.4h2.2"/></svg>', /* 🧠 */
+    '\u26AB': S+'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>', /* ⚫ */
+    '\uD83D\uDD34': S+'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>' /* 🔴 */
+  };
+  var SKIP = {INPUT:1, TEXTAREA:1, SCRIPT:1, STYLE:1, OPTION:1};
+  function replaceIn(el){
+    if(!el || SKIP[el.tagName]) return;
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    var nodes = [], n;
+    while((n = walker.nextNode())) nodes.push(n);
+    nodes.forEach(function(tn){
+      var txt = tn.nodeValue, hit = false;
+      for(var k in MAP){ if(txt.indexOf(k) !== -1){ hit = true; break; } }
+      if(!hit) return;
+      var frag = document.createDocumentFragment(), buf = '', i = 0;
+      while(i < txt.length){
+        var ch = txt[i], key = null;
+        if(ch === '\uFE0F'){ i++; continue; }
+        for(var k in MAP){ if(txt.startsWith(k, i)){ key = k; break; } }
+        if(key){
+          if(buf){ frag.appendChild(document.createTextNode(buf)); buf = ''; }
+          var wrap = document.createElement('span');
+          wrap.className = 'ico'; wrap.innerHTML = MAP[key];
+          frag.appendChild(wrap);
+          i += key.length;
+        } else { buf += ch; i++; }
+      }
+      if(buf) frag.appendChild(document.createTextNode(buf));
+      tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+  function sweep(root){
+    var els = (root || document).querySelectorAll('button, [role=button], .gcard, .fchip');
+    [].forEach.call(els, function(b){
+      if(b.dataset.icoDone) return;
+      if(b.querySelector('input, textarea')) { b.dataset.icoDone = '1'; return; }
+      replaceIn(b); b.dataset.icoDone = '1';
+    });
+  }
+  var mo = new MutationObserver(function(){ clearTimeout(mo._t); mo._t = setTimeout(function(){ sweep(document); }, 350); });
+  function boot(){ sweep(document); mo.observe(document.body, { childList:true, subtree:true }); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.__icons13 = sweep;
+})();
