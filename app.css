@@ -835,3 +835,11 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .qday-wait{font-size:12.5px;color:var(--muted,#6b6467);margin:6px 0 0}
 .qday-in{width:100%;border:1px solid var(--line,#ece7e4);background:var(--field,#f3f0ee);color:var(--ink,#221d1f);border-radius:12px;padding:9px 11px;font:inherit;font-size:14px;resize:vertical}
 .qday-bar{display:flex;gap:8px;margin-top:8px}
+
+/* ٥٦: تعديل التعليق من نفس مكانه */
+.cmt .bubble .cedit-btn{position:absolute;top:-8px;inset-inline-start:18px;width:22px;height:22px;line-height:20px;text-align:center;border:0;border-radius:50%;background:var(--field,#f3f0ee);color:var(--muted,#6b6467);font-size:12px;padding:0;cursor:pointer;opacity:.9;z-index:2}
+.cmt .bubble .cedit-btn::after{content:'';position:absolute;inset:-9px;border-radius:50%}
+.cmt .bubble.cedit{width:100%;max-width:100%}
+.cedit-in{width:100%;border:1px solid var(--line,#ece7e4);background:var(--card,#fff);color:var(--ink,#221d1f);border-radius:10px;padding:7px 9px;font:inherit;font-size:14px;margin-top:4px;resize:vertical}
+.cedit-bar{display:flex;gap:8px;margin-top:6px}
+.cedit-in:focus{outline:2px solid var(--accent,#b0304d);outline-offset:1px;border-color:transparent}

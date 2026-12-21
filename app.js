@@ -302,6 +302,20 @@ async function addComment(pid, input){
   else if(r.data){ row.id = r.data.id; }
 }
 
+/* ٥٦: تعديل التعليق من نفس مكانه */
+var editingComment = null;
+async function saveComment(cid){
+  var ta = $('ceditArea'); if(!ta) return;
+  var body = ta.value.trim();
+  var c = comments.find(function(x){ return String(x.id) === String(cid); });
+  if(!c || c.author !== me) return;
+  if(!body){ editingComment = null; renderFeed(); return; }
+  var old = c.body;
+  c.body = body; editingComment = null; renderFeed();
+  var r = await sb.from('post_comments').update({ body:body }).eq('id', cid);
+  if(r.error){ c.body = old; renderFeed(); sayError('مش قدرت أعدّل التعليق — جرّب تاني', r.error); }
+}
+
 /* ٢٩: حذف التعليق لصاحبه */
 function deleteComment(cid){
   var c = comments.find(function(x){ return String(x.id) === String(cid); });
@@ -434,8 +448,17 @@ function postCard(p){
       '<span>' + (cs.length ? arNum(cs.length) + ' تعليق' : 'بدون تعليقات') + '</span>' +
     '</div>';
   var cmts = cs.map(function(c){
-    /* ٢٩: صاحب التعليق بس هو اللي يقدر يحذفه */
-    var cd = (c.author === me && c.id) ? '<button class="cdel" type="button" data-cdel="' + esc(c.id) + '" aria-label="احذف تعليقي">×</button>' : '';
+    /* ٢٩: صاحب التعليق بس هو اللي يقدر يحذفه · ٥٦: والتعديل من نفس المكان */
+    var mineC = (c.author === me && c.id);
+    if(mineC && editingComment === String(c.id)){
+      return '<div class="cmt editing">' + avatarHtml(c.author, avClass(c.author) + ' small') +
+        '<div class="bubble cedit"><b>' + esc(nameOf(c.author)) + '</b>' +
+        '<textarea id="ceditArea" class="cedit-in" rows="2">' + esc(c.body) + '</textarea>' +
+        '<div class="cedit-bar"><button class="act" type="button" data-csave="' + esc(c.id) + '">حفظ</button>' +
+        '<button class="act" type="button" data-ccancel="1">إلغاء</button></div></div></div>';
+    }
+    var cd = mineC ? '<button class="cdel" type="button" data-cdel="' + esc(c.id) + '" aria-label="احذف تعليقي">×</button>' +
+      '<button class="cedit-btn" type="button" data-cedit="' + esc(c.id) + '" aria-label="عدّل تعليقي">✎</button>' : '';
     return '<div class="cmt">' + avatarHtml(c.author, avClass(c.author) + ' small') +
       '<div class="bubble">' + cd + '<b>' + esc(nameOf(c.author)) + '</b>' + emoEsc(c.body) + '</div></div>';
   }).join('');
@@ -963,6 +986,12 @@ document.addEventListener('click', function(e){
   if(dl){ deletePost(dl.getAttribute('data-del')); return; }
   var cdl = e.target.closest('[data-cdel]');
   if(cdl){ deleteComment(cdl.getAttribute('data-cdel')); return; }
+  var ced = e.target.closest('[data-cedit]');
+  if(ced){ editingComment = String(ced.getAttribute('data-cedit')); renderFeed(); var ea = $('ceditArea'); if(ea){ ea.focus(); try{ ea.setSelectionRange(ea.value.length, ea.value.length); }catch(err){} } return; }
+  var csv = e.target.closest('[data-csave]');
+  if(csv){ saveComment(csv.getAttribute('data-csave')); return; }
+  var cca = e.target.closest('[data-ccancel]');
+  if(cca){ editingComment = null; renderFeed(); return; }
   var rp = e.target.closest('[data-reply]');
   if(rp){ setReply(rp.getAttribute('data-reply')); $('chatInput').focus(); return; }
 });
