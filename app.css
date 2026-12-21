@@ -757,3 +757,7 @@ img.img-ld{background-image:linear-gradient(100deg,#e2dad7 20%,#fdfbfa 45%,#e2da
 .load-fail .retry-btn{display:flex;width:max-content;margin:10px auto 0}
 .retry-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin-top:10px;padding:0 18px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .retry-btn:active{filter:brightness(.94)}
+/* 224 (تكملة) — «ابدأ من هنا» وبانر «مفيش نت» 44px */
+.start-here{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+#offBanner{min-height:44px;display:flex;align-items:center;justify-content:center}
+#offBanner #offRetry{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-inline-start:4px}
