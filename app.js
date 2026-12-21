@@ -10335,3 +10335,52 @@ window.dateQuery = function(q){
   document.addEventListener('touchend', function(){ el = null; }, { passive:true });
   document.addEventListener('touchcancel', function(){ el = null; }, { passive:true });
 })();
+
+/* ===== مؤشر «بيكتب بوست…» للطرف التاني (٤١) ===== */
+(function(){
+  var ch = null, ind = null, hideT = null, lastPing = 0;
+  /* مؤشر عايم فوق الشاشة — مش جوه الحيط، عشان يبان حتى لو هو نازل تحت */
+  function ensure(){
+    if(!ind){
+      ind = document.createElement('div');
+      ind.id = 'postTyping'; ind.className = 'post-typing';
+    }
+    if(ind.parentNode !== document.body) document.body.appendChild(ind);
+    return ind;
+  }
+  function show(who, ms){
+    var el = ensure(); if(!el) return false;
+    var n = (typeof nameOf === 'function') ? nameOf(who) : 'منة';
+    el.innerHTML = '<span class="ptxt">' + esc(n) + ' بيكتب بوست…</span><i></i><i></i><i></i>';
+    el.classList.add('on');
+    clearTimeout(hideT);
+    hideT = setTimeout(function(){ el.classList.remove('on'); }, ms || 3000);
+    return true;
+  }
+  window.__postTyping = show;
+  function chan(){
+    if(ch) return ch;
+    if(typeof sb === 'undefined' || !sb) return null;
+    try{
+      ch = sb.channel('m-post-typing');
+      ch.on('broadcast', { event:'post-typing' }, function(msg){
+        var p = msg && msg.payload;
+        if(!p || !p.who || p.who === me) return;
+        show(p.who, 3000);
+      }).subscribe();
+    }catch(e){ ch = null; }
+    return ch;
+  }
+  document.addEventListener('input', function(e){
+    var t = e.target;
+    if(!t || t.id !== 'cmpText') return;
+    if(typeof me === 'undefined' || !me || !t.value.trim()) return;
+    var now = Date.now();
+    if(now - lastPing < 1200) return;
+    lastPing = now;
+    var c = chan();
+    if(c){ try{ c.send({ type:'broadcast', event:'post-typing', payload:{ who: me } }); }catch(err){} }
+  }, true);
+  /* لازم نسمع من الأول — مش لازم أكون كتبت حاجة عشان أعرف إنها بتكتب */
+  setTimeout(function(){ try{ chan(); }catch(e){} }, 1200);
+})();
