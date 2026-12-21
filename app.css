@@ -746,3 +746,9 @@ img.img-ld{background-image:linear-gradient(100deg,#e2dad7 20%,#fdfbfa 45%,#e2da
 .chat-prev{display:flex;align-items:center;gap:8px;padding:6px 10px;margin:6px 10px 0;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .chat-prev img{width:46px;height:46px;object-fit:cover;border-radius:9px;display:block}
 .chat-prev-x{border:0;background:var(--accent-soft);color:var(--accent);width:26px;height:26px;border-radius:50%;font:inherit;font-size:12px;line-height:1;cursor:pointer;margin-inline-start:auto;display:flex;align-items:center;justify-content:center}
+/* 224 — مساحة لمس 44×44 لكل زر */
+.chat-back,.chat-gear,.hdr-mem,.chat-in .att,.chat-in .emoji-btn,.send,.chat-prev-x,.read-aloud,.share-card-btn,.quickup,.arc-btn,.break-btn,.export-wall{position:relative}
+.chat-back::after,.chat-gear::after,.hdr-mem::after,.chat-in .att::after,.chat-in .emoji-btn::after,.send::after,.chat-prev-x::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px}
+.chat-in .att::after,.chat-in .emoji-btn::after{width:40px}
+.read-aloud::after,.share-card-btn::after,.quickup::after,.arc-btn::after,.break-btn::after,.export-wall::after{content:"";position:absolute;left:0;right:0;top:0;height:44px}
+.fchip.fchip{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
