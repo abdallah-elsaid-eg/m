@@ -776,3 +776,5 @@ img.img-ld{background-image:linear-gradient(100deg,#e2dad7 20%,#fdfbfa 45%,#e2da
 .card.by-me .who{color:#b0304d}
 .card.by-her .who{color:#6f5aa8}
 .card.by-me .post-head .av,.card.by-her .post-head .av{box-shadow:0 0 0 2px currentColor}
+/* ٢٤٢: التبديل كان بيحط الكلاس بس الزرار ما بيتحركش — القاعدة القديمة كانت inline فمش بتغلب left */
+body.fab-right .fab{left:auto!important;right:16px!important}
