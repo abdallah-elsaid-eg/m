@@ -6721,6 +6721,7 @@ window.dateQuery = function(q){
       '<div class="disp-row">' +
         '<button class="disp-btn" id="dispFont" type="button">حجم الخط: عادي</button>' +
         '<button class="disp-btn" id="dispContrast" type="button">تباين عالي: مقفول</button>' +
+        '<button class="disp-btn" id="dispTheme" type="button">الثيم: تلقائي</button>' +
       '</div>';
     card.appendChild(box);
     var fontOn = localStorage.getItem('m_font') === 'lg';
@@ -6735,6 +6736,20 @@ window.dateQuery = function(q){
     }
     $('dispFont').addEventListener('click', function(){ fontOn = !fontOn; localStorage.setItem('m_font', fontOn ? 'lg' : ''); paint(); });
     $('dispContrast').addEventListener('click', function(){ conOn = !conOn; localStorage.setItem('m_contrast', conOn ? 'high' : ''); paint(); });
+    /* ٢: الثيم بيد بإيدك — تلقائي (زي الموبايل) · غامق · فاتح */
+    var theme = localStorage.getItem('m_theme') || 'auto';
+    function paintTheme(){
+      var r = document.documentElement;
+      if(theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', theme);
+      var tb = $('dispTheme');
+      if(tb) tb.textContent = 'الثيم: ' + (theme === 'dark' ? 'غامق' : (theme === 'light' ? 'فاتح' : 'تلقائي'));
+    }
+    $('dispTheme').addEventListener('click', function(){
+      theme = (theme === 'auto') ? 'dark' : (theme === 'dark' ? 'light' : 'auto');
+      try{ localStorage.setItem('m_theme', theme); }catch(e){}
+      paintTheme();
+    });
+    paintTheme();
     paint();
   }
   setTimeout(dispBox, 2000);
@@ -9819,4 +9834,11 @@ window.dateQuery = function(q){
   }
   D.addEventListener('DOMContentLoaded', function(){ setTimeout(applyPin,1200); });
   setTimeout(applyPin, 2000); setTimeout(applyPin, 3500);
+})();
+/* ===== ٢: تطبيق الثيم المحفوظ من أول لحظة (قبل أي فتح للبروفايل) ===== */
+(function(){
+  try{
+    var t = localStorage.getItem('m_theme');
+    if(t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+  }catch(e){}
 })();
