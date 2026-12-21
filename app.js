@@ -509,6 +509,8 @@ function dayLabel(iso){
   if(diff === 1) return 'امبارح';
   var wd = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'][d.getDay()];
   if(diff < 7) return wd;
+  /* ١٠٢: رسالة من سنة تانية لازم تقول السنة — كان بيطلع «الأحد ١٦ نوفمبر» بس */
+  if(d.getFullYear() !== now.getFullYear()) return wd + ' ' + arDayMonth(iso) + ' ' + arNum(d.getFullYear());
   return wd + ' ' + arDayMonth(iso);
 }
 function renderChat(forceBottom){
@@ -2154,6 +2156,8 @@ document.addEventListener('click', function(e){
 var TAB_PANEL = {tabFeed:'feedPanel',tabChat:'chatPanel',tabGames:'gamesPanel',tabChess:'chessPanel',tabXo:'xoPanel',tabC4:'c4Panel',tabDm:'dmPanel',tabDom:'domPanel',tabBg:'bgPanel',tabOt:'otPanel'};
 function playIn(el){
   if(!el || !el.classList) return;
+  /* ١٨٧: تبديل سريع كان بيخلي أكتر من بانل بيتحرك في نفس الوقت */
+  document.querySelectorAll('section.anim-in').forEach(function(x){ if(x !== el) x.classList.remove('anim-in'); });
   el.classList.remove('anim-in');
   void el.offsetWidth;
   el.classList.add('anim-in');
