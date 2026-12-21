@@ -558,6 +558,11 @@ function occasionCard(now){
   if(list.length){
     var first = list.reduce(function(a,b){ return new Date(a.created_at) < new Date(b.created_at) ? a : b; });
     var f = new Date(first.created_at);
+    /* ٢٨١: احتفال كل ١٠٠ يوم */
+    var days = Math.floor((now.getTime() - f.getTime()) / 86400000) + 1;
+    if(days > 0 && days % 100 === 0){
+      parts.push('<div class="occ occ-mile"><span class="occ-ico">🎉</span><div class="occ-tx"><b>' + arNum(days) + ' يوم مع بعض</b><span>عقبال ١٠٠ كمان</span></div></div>');
+    }
     if((f.getMonth() + 1) === m && f.getDate() === d){
       var yrs = now.getFullYear() - f.getFullYear();
       if(yrs > 0){
