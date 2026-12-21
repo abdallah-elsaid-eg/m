@@ -4765,20 +4765,12 @@ sb.auth.onAuthStateChange(function(ev, s){
     off.id = 'offBanner';
     off.innerHTML = 'مفيش نت — بتشوف آخر نسخة محفوظة · <span style="text-decoration:underline;cursor:pointer" id="offRetry">حاول تاني</span>';
     document.body.appendChild(off);
-    function paintNet(){
-      var offline = navigator.onLine === false;
-      if(offline){
-        var cached = document.querySelectorAll('#feed .card[data-post]').length;
-        var msg = cached ? 'مفيش نت — بتشوف آخر نسخة محفوظة' : 'مفيش نت — الذكريات هتظهر لما النت يرجع';
-        off.innerHTML = msg + ' · <span style="text-decoration:underline;cursor:pointer" id="offRetry">حاول تاني</span>';
-        var rr = $('offRetry');
-        if(rr) rr.addEventListener('click', function(){ location.reload(); });
-      }
-      off.classList.toggle('on', offline);
-    }
+    function paintNet(){ off.classList.toggle('on', navigator.onLine === false); }
     window.addEventListener('online', paintNet);
     window.addEventListener('offline', paintNet);
     paintNet();
+    var r = $('offRetry');
+    if(r) r.addEventListener('click', function(){ location.reload(); });
 
     /* ٢٥٣: رسالة خطأ مفهومة بدل شاشة بيضا */
     var eb = document.createElement('div');
