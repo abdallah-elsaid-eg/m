@@ -9866,3 +9866,52 @@ window.dateQuery = function(q){
     if(t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
   }catch(e){}
 })();
+
+/* ===== ٧٤: استخراج صورة من الفيديو — تنزيل PNG بجودة الفريم الأصلي + تفتح في كومپوزر النشر ===== */
+(function(){
+  var ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5h3l1.4-2h8.2l1.4 2h3v10.5h-17z"/><circle cx="12" cy="13.4" r="3.2"/></svg>';
+  function frameShot(video){
+    var w = video.videoWidth || 0, h = video.videoHeight || 0;
+    if(!w || !h) return Promise.reject(new Error('no-frame'));
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(video, 0, 0, w, h);
+    return new Promise(function(res){ c.toBlob(function(b){ res({ blob:b, w:w, h:h }); }, 'image/png'); });
+  }
+  function openComposer(){
+    var fab = document.getElementById('fabCompose');
+    if(fab && fab.style.display !== 'none'){ fab.click(); return true; }
+    var bn = document.getElementById('bnFeed'); if(bn) bn.click();
+    setTimeout(function(){ var f2 = document.getElementById('fabCompose'); if(f2) f2.click(); }, 260);
+    return true;
+  }
+  async function grab(video){
+    try{
+      var f = await frameShot(video);
+      if(!f.blob) return;
+      var name = 'frame-' + Date.now() + '.png';
+      var url = URL.createObjectURL(f.blob);
+      var a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 30000);
+      var file = new File([f.blob], name, { type:'image/png' });
+      openComposer();
+      setTimeout(function(){ if(typeof addCmpFiles === 'function') addCmpFiles([file], 'image'); }, 520);
+      window.__lastFrame = { w:f.w, h:f.h, bytes:f.blob.size, name:name };
+    }catch(e){}
+  }
+  function addButtons(){
+    [].forEach.call(document.querySelectorAll('#feed video.pvid, #feed video'), function(v){
+      if(v.dataset.frameBtn) return;
+      v.dataset.frameBtn = '1';
+      var b = document.createElement('button');
+      b.type='button'; b.className='frame-btn';
+      b.innerHTML = ICON + '<span>صورة من الفيديو</span>';
+      b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); grab(v); });
+      (v.parentElement || v).appendChild(b);
+    });
+  }
+  var mo = new MutationObserver(function(){ clearTimeout(mo._t); mo._t = setTimeout(addButtons, 300); });
+  function boot(){ var f = document.getElementById('feed'); if(f) mo.observe(f, { childList:true, subtree:true }); addButtons(); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.__frameGrab = grab;
+})();

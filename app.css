@@ -788,3 +788,5 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .act.both.on{color:var(--accent);font-weight:700}
 #feed{padding-bottom:84px}
 #rndBtn{margin-inline-end:64px}
+.frame-btn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:8px 10px;border-radius:12px;min-height:44px;cursor:pointer}
+.frame-btn svg{flex:none}
