@@ -299,6 +299,21 @@ async function addComment(pid, input){
   else if(r.data){ row.id = r.data.id; }
 }
 
+/* ٢٩: حذف التعليق لصاحبه */
+function deleteComment(cid){
+  var c = comments.find(function(x){ return String(x.id) === String(cid); });
+  if(!c || c.author !== me) return;
+  askConfirm('متأكد إنك عايز تحذف التعليق؟', function(){ doDeleteComment(cid); });
+}
+
+async function doDeleteComment(cid){
+  var before = comments.slice();
+  comments = comments.filter(function(x){ return String(x.id) !== String(cid); });
+  renderFeed();
+  var r = await sb.from('post_comments').delete().eq('id', cid);
+  if(r.error){ comments = before; renderFeed(); sayError('مش قدرت أحذف التعليق — جرّب تاني', r.error); }
+}
+
 async function editPost(pid){
   var ta = $('editArea');
   if(!ta) return;
@@ -416,8 +431,10 @@ function postCard(p){
       '<span>' + (cs.length ? arNum(cs.length) + ' تعليق' : 'بدون تعليقات') + '</span>' +
     '</div>';
   var cmts = cs.map(function(c){
+    /* ٢٩: صاحب التعليق بس هو اللي يقدر يحذفه */
+    var cd = (c.author === me && c.id) ? '<button class="cdel" type="button" data-cdel="' + esc(c.id) + '" aria-label="احذف تعليقي">×</button>' : '';
     return '<div class="cmt">' + avatarHtml(c.author, avClass(c.author) + ' small') +
-      '<div class="bubble"><b>' + esc(nameOf(c.author)) + '</b>' + emoEsc(c.body) + '</div></div>';
+      '<div class="bubble">' + cd + '<b>' + esc(nameOf(c.author)) + '</b>' + emoEsc(c.body) + '</div></div>';
   }).join('');
   var ownerActions = isMine ? '<div class="post-mine">' +
       '<button data-edit="' + esc(p.id) + '" type="button">تعديل</button>' +
@@ -941,6 +958,8 @@ document.addEventListener('click', function(e){
   if(cn){ editingPost = null; renderFeed(); return; }
   var dl = e.target.closest('[data-del]');
   if(dl){ deletePost(dl.getAttribute('data-del')); return; }
+  var cdl = e.target.closest('[data-cdel]');
+  if(cdl){ deleteComment(cdl.getAttribute('data-cdel')); return; }
   var rp = e.target.closest('[data-reply]');
   if(rp){ setReply(rp.getAttribute('data-reply')); $('chatInput').focus(); return; }
 });

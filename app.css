@@ -809,3 +809,10 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .body .fmt-li{position:relative;padding-inline-start:16px;margin:0;line-height:inherit}
 .body .fmt-li:before{content:"•";position:absolute;inset-inline-start:2px;color:var(--accent);font-weight:800}
 .msg.swipe-reply{transition:transform .18s ease;transform:translateX(14px)}
+
+/* ٢٩: زر حذف التعليق لصاحبه */
+.cmt .bubble{position:relative}
+.cmt .bubble .cdel{position:absolute;top:-8px;inset-inline-start:-8px;width:22px;height:22px;line-height:20px;text-align:center;border:0;border-radius:50%;background:#e9d5da;color:#8a2b3e;font-size:14px;font-weight:700;padding:0;cursor:pointer;opacity:.85;z-index:2}
+.cmt .bubble .cdel::after{content:'';position:absolute;inset:-9px;border-radius:50%}
+.cmt .bubble .cdel:active{transform:scale(.9)}
+body.dark .cmt .bubble .cdel{background:#4a2b33;color:#ffc9d4}
