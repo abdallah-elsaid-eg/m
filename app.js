@@ -5509,6 +5509,8 @@ sb.auth.onAuthStateChange(function(ev, s){
       }
       /* اقرا المزيد */
       if(b.scrollHeight > 320){
+        /* ٣٧: كان فيه تنفيذين للقص — .clamp بيفضل قافل النص بعد ما الزرار التاني يشيل .clip، فالارتفاع ما بيتغيّرش */
+        if(b.classList.contains('clip') || (b.parentNode && b.parentNode.querySelector('.more-btn'))) return;
         b.classList.add('clamp');
         var btn=document.createElement('button');
         btn.type='button'; btn.className='readmore'; btn.textContent='اقرا المزيد';
