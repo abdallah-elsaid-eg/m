@@ -624,8 +624,8 @@ function paintSeen(){
   $('herSeen').textContent = last.read_at ? ('آخر ظهور ' + relTime(last.read_at)) : ('آخر رسالة ' + relTime(last.created_at));
 }
 function paintBadge(){ return; }
-async function sendMsg(){
-  var inp = $('chatInput'), body = inp.value.trim();
+async function sendMsg(forcedBody){
+  var inp = $('chatInput'), body = (typeof forcedBody === 'string' ? forcedBody : inp.value).trim();
   if(!body && !pendingChatImage) return;
   var payload = { sender:me, body:body };
   if(replyTo) payload.reply_to = replyTo;
@@ -7769,11 +7769,24 @@ window.dateQuery = function(q){
         if(!m) return null;
         return '> ' + nameOf(m.sender) + ': ' + String(m.body || (m.image_path ? 'صورة' : '')).replace(/\n/g, ' ').slice(0, 80);
       }).filter(Boolean);
-      if(lines.length && inp) inp.value = lines.join('\n') + '\n' + inp.value;
+      if(lines.length){
+        var _body = lines.join('\n') + (inp && inp.value.trim() ? '\n' + inp.value.trim() : '');
+        qs = []; paintQuoteBar();
+        if(inp) inp.value = '';
+        return _sendMsg(_body);
+      }
       qs = []; paintQuoteBar();
     }
     return _sendMsg.apply(null, arguments);
   };
+  /* ١١٩: زرار الإرسال كان متربط بالنسخة القديمة قبل الاستبدال — نعيد ربطه بالنسخة اللي بتضيف الاقتباسات */
+  try{
+    var _cb = $('chatBtn');
+    if(_cb){
+      _cb.removeEventListener('click', _sendMsg);
+      _cb.addEventListener('click', function(){ return sendMsg(); });
+    }
+  }catch(e){}
 
   /* ---------- قايمة الرسالة بالضغط المطوّل ---------- */
   function msgMenu(m, x, y){
