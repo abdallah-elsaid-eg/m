@@ -163,6 +163,28 @@ function sayError(msg, e){
   try{ if(e) console.error(msg, e); }catch(_e){}
   try{ alert(msg); }catch(_e){}
 }
+/* ٢٤٨: رسالة فشل الرفع تقول السبب الحقيقي واللي يتعمل */
+function uploadErrorText(e){
+  var s = (e && (e.status || e.statusCode)) || 0;
+  var m = String((e && (e.message || e.error_description || e.details)) || e || '');
+  var why;
+  try{ if(navigator.onLine === false) why = 'النت واقف — وصّل النت وجرّب تاني'; }catch(_e){}
+  if(!why){
+    if(/Failed to fetch|NetworkError|net::|Load failed|ERR_INTERNET/i.test(m)) why = 'النت قطع في نص الرفع — اتأكد من الشبكة وجرّب تاني';
+    else if(s === 401 || s === 403 || /jwt|unauthor|forbidden|permission/i.test(m)) why = 'الجلسة انتهت — اعمل خروج ودخول تاني وبعدها ارفع';
+    else if(s === 413 || /too large|payload too|exceeded the maximum/i.test(m)) why = 'الملف كبير أوي على الرفع — جرّب صورة أصغر';
+    else if(s === 429) why = 'رفعت كتير بسرعة — استنى دقيقة وجرّب تاني';
+    else if(s >= 500) why = 'السيرفر مش متاح دلوقتي — جرّب بعد شوية';
+    else if(/quota|storage limit|no space/i.test(m)) why = 'مساحة التخزين خلصت — امسح صور قديمة وجرّب';
+    else if(/timeout|aborted|ECONNRESET/i.test(m)) why = 'الرفع خد وقت طويل واتقطع — جرّب تاني';
+    else if(s) why = 'كود ' + s + ' — جرّب تاني';
+    else why = (m || 'سبب مش معروف') + (/جرّب|حاول/.test(m) ? '' : ' — جرّب تاني');
+  }
+  /* البادئة «فشل الرفع» ثابتة عشان زرار «جرّب الباقي تاني» (٦٤) يفضل يظهر */
+  return 'فشل الرفع — ' + why;
+}
+window.uploadErrorText = uploadErrorText;
+
 function on(id, ev, fn){ var el = $(id); if(el) el.addEventListener(ev, fn); }
 function showLoadFail(failed){
   var box = $('feed');
@@ -1148,7 +1170,7 @@ async function signUrl(action, key){
   var s = await sb.auth.getSession();
   var tok = (s.data && s.data.session) ? s.data.session.access_token : '';
   var r = await fetch(FN_URL, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + tok }, body: JSON.stringify({ action:action, key:key }) });
-  if(!r.ok) throw new Error('sign ' + r.status);
+  if(!r.ok){ var se = new Error('sign ' + r.status); se.status = r.status; throw se; }
   var j = await r.json();
   return j.url;
 }
@@ -1158,7 +1180,7 @@ async function uploadImage(file){
   var key = 'm/' + crypto.randomUUID() + '.jpg';
   var url = await signUrl('put', key);
   var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type':'image/jpeg' } });
-  if(!put.ok) throw new Error('upload ' + put.status);
+  if(!put.ok){ var ue = new Error('upload ' + put.status); ue.status = put.status; throw ue; }
   signedCache[key] = URL.createObjectURL(blob);
   return key;
 }
@@ -1205,7 +1227,7 @@ async function uploadPending(){
     st.textContent = 'برفع…';
     var url = await signUrl('put', key);
     var put = await fetch(url, { method:'PUT', body:blob, headers:{ 'Content-Type': isImg ? 'image/jpeg' : (file.type || 'application/octet-stream') } });
-    if(!put.ok) throw new Error('upload ' + put.status);
+    if(!put.ok){ var ue2 = new Error('upload ' + put.status); ue2.status = put.status; throw ue2; }
     st.textContent = 'بحفظ…';
     var row = { owner:me, storage_path:key, storage_backend:'b2', kind: isImg ? 'photo' : 'video',
                 caption: $('uplCap').value.trim() || null, taken_on: $('uplDate').value || null };
@@ -1218,7 +1240,7 @@ async function uploadPending(){
     renderFeed();
     setTimeout(function(){ st.textContent = ''; }, 2500);
   } catch(e){
-    st.textContent = 'فشل: ' + (e.message || e);
+    st.textContent = uploadErrorText(e);
   }
 }
 
@@ -3996,7 +4018,7 @@ async function cmpUploadAll(){
       renderCmpGrid();
     }
     st.textContent = 'اترفع ✓ — عاين قبل ما تنشر';
-  }catch(e){ st.textContent = 'فشل الرفع: ' + (e.message || e); }
+  }catch(e){ st.textContent = uploadErrorText(e); }
   paintCmpBtn();
 }
 var cmpDraft = null;
