@@ -456,7 +456,11 @@ function postImagesHtml(p){
     }
     if(!u) return '<div class="imgph"></div>';
     var alt = postAlt(p);
-    return '<div class="imgwrap"><img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')" src="' + esc(u) + '" alt="' + esc(alt) + '">' +
+    var m = pm.meta || {}, css = '';
+    if(m.f) css += vfilterCss(m.f);
+    if(m.b || m.c || m.s || m.w) css += ' brightness(' + (m.b || 1) + ') contrast(' + (m.c || 1) + ') saturate(' + (m.s || 1) + ') sepia(' + (m.w || 0) + ')';
+    var fstl = css ? ' style="filter:' + css.trim() + '"' : '';
+    return '<div class="imgwrap"><img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')"' + fstl + ' src="' + esc(u) + '" alt="' + esc(alt) + '">' +
       '<button class="imgbtn" type="button" data-dl="' + esc(u) + '" aria-label="نزّل الصورة الأصلية">⤓</button></div>';
   }).join('') + '</div>';
 }
@@ -3765,6 +3769,7 @@ function metaSuffix(it){
     if(it.trim && it.trim.s > 0.05) q.push('s=' + it.trim.s.toFixed(2));
     if(it.trim && it.trim.e > 0.05) q.push('e=' + it.trim.e.toFixed(2));
   } else {
+    if(it.filter && it.filter !== 'none') q.push('f=' + encodeURIComponent(it.filter));   /* ٨٣: الفلتر جزء من الصورة */
     if(it.crop && it.crop.a && it.crop.a !== 'orig') q.push('a=' + encodeURIComponent(it.crop.a));
     var a = it.adj || {};
     if(a.b && Math.abs(a.b-1) > 0.01) q.push('b=' + a.b.toFixed(2));
