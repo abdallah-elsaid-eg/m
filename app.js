@@ -6598,6 +6598,7 @@ window.dateQuery = function(q){
         '<button class="pm-btn" data-pm="edit" type="button">✎ تعديل</button>' +
         '<button class="pm-btn" data-pm="del" type="button">🗑 حذف</button>' +
         '<button class="pm-btn" data-pm="copy" type="button">🔗 نسخ اللينك</button>' +
+        '<button class="pm-btn" data-pm="pin" type="button" id="pmPin">📌 ثبّت فوق الحيط</button>' +
       '</div>';
     document.body.appendChild(menu);
     menu.addEventListener('click', function(e){
@@ -6607,6 +6608,13 @@ window.dateQuery = function(q){
       var pid = lpCard.getAttribute('data-post');
       var kind = b.getAttribute('data-pm');
       menu.hidden = true;
+      if(kind === 'pin'){
+        /* ٣١: تثبيت بوست فوق الحيط — محفوظ على الجهاز */
+        var cur = null; try{ cur = localStorage.getItem('m_pin'); }catch(e){}
+        try{ if(cur === pid) localStorage.removeItem('m_pin'); else localStorage.setItem('m_pin', pid); }catch(e){}
+        if(window.__applyPin) window.__applyPin();
+        return;
+      }
       if(kind === 'copy'){
         var link = location.origin + location.pathname + '#p=' + pid;
         if(navigator.clipboard) navigator.clipboard.writeText(link);
@@ -9783,4 +9791,32 @@ window.dateQuery = function(q){
   }
   D.addEventListener('DOMContentLoaded', init);
   setTimeout(init, 1200); setTimeout(init, 3000);
+})();
+/* ===== ٣١ تثبيت بوست فوق الحيط ===== */
+(function(){
+  var D=document;
+  function applyPin(){
+    var id=null; try{ id=localStorage.getItem('m_pin'); }catch(e){}
+    var feed=D.getElementById('feed'); if(!feed) return;
+    Array.prototype.forEach.call(feed.querySelectorAll('.card.pinned'), function(c){
+      c.classList.remove('pinned');
+      var b=c.querySelector('.pin-badge'); if(b) b.remove();
+    });
+    if(!id) return;
+    var card=feed.querySelector('.card[data-post="'+id+'"]');
+    if(!card) return;
+    card.classList.add('pinned');
+    var badge=D.createElement('div'); badge.className='pin-badge'; badge.textContent='📌 مثبّت';
+    card.insertBefore(badge, card.firstChild);
+    if(feed.firstElementChild!==card) feed.insertBefore(card, feed.firstElementChild);
+    var mb=D.getElementById('pmPin');
+    if(mb) mb.textContent='📌 شيل التثبيت';
+  }
+  window.__applyPin=applyPin;
+  var _rf=window.renderFeed;
+  if(typeof _rf==='function'){
+    window.renderFeed=function(){ var r=_rf.apply(null,arguments); setTimeout(applyPin,60); return r; };
+  }
+  D.addEventListener('DOMContentLoaded', function(){ setTimeout(applyPin,1200); });
+  setTimeout(applyPin, 2000); setTimeout(applyPin, 3500);
 })();
