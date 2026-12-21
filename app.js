@@ -454,13 +454,15 @@ function postImagesHtml(p){
       var stl = pm.meta.f ? ' style="filter:' + vfilterCss(pm.meta.f) + '"' : '';
       return '<video class="pvid" controls playsinline preload="metadata" src="' + esc(u) + '" data-s="' + (pm.meta.s || '') + '" data-e="' + (pm.meta.e || '') + '"' + stl + '></video>';
     }
-    if(!u) return '<div class="imgph"></div>';
     var alt = postAlt(p);
     var m = pm.meta || {}, css = '';
+    var thumbUrl = (m.t && signedCache[m.t]) ? signedCache[m.t] : null;
+    if(!u && !thumbUrl) return '<div class="imgph"></div>';
     if(m.f) css += vfilterCss(m.f);
     if(m.b || m.c || m.s || m.w) css += ' brightness(' + (m.b || 1) + ') contrast(' + (m.c || 1) + ') saturate(' + (m.s || 1) + ') sepia(' + (m.w || 0) + ')';
     var fstl = css ? ' style="filter:' + css.trim() + '"' : '';
-    return '<div class="imgwrap"><img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')"' + fstl + ' src="' + esc(u) + '" alt="' + esc(alt) + '">' +
+    var srcAttr = thumbUrl ? (' src="' + esc(thumbUrl) + '"' + (u ? ' data-full="' + esc(u) + '"' : '')) : (' src="' + esc(u) + '"');
+    return '<div class="imgwrap"><img loading="lazy" class="blurup" onload="this.classList.add(\'ok\')"' + fstl + srcAttr + ' alt="' + esc(alt) + '">' +
       '<button class="imgbtn" type="button" data-dl="' + esc(u) + '" aria-label="نزّل الصورة الأصلية">⤓</button></div>';
   }).join('') + '</div>';
 }
@@ -1242,7 +1244,14 @@ async function hydrateImages(){
   var todo = paths.filter(function(pth){ return pth && !signedCache[pth]; });
   if(!todo.length) return;
   for(var i=0;i<todo.length;i++){
-    try{ signedCache[todo[i]] = await signUrl('get', parsePath(todo[i]).key); }catch(e){}
+    try{
+      var pm = parsePath(todo[i]);
+      signedCache[todo[i]] = await signUrl('get', pm.key);
+      /* ٦١: رابط المصغّرة كمان */
+      if(pm.meta && pm.meta.t && !signedCache[pm.meta.t]){
+        try{ signedCache[pm.meta.t] = await signUrl('get', pm.meta.t); }catch(e){}
+      }
+    }catch(e){}
   }
   renderFeed(); renderChat();
 }
@@ -3855,8 +3864,36 @@ function ensureUplBar(){
   }
   return bar.firstChild;
 }
+/* ٦١: صورة مصغّرة تتحمّل الأول — ٣٢٠px JPEG */
+async function makeThumb(blob, maxDim){
+  maxDim = maxDim || 320;
+  var bmp;
+  try{ bmp = await createImageBitmap(blob); }catch(e){ return null; }
+  var w = bmp.width, h = bmp.height;
+  if(w <= maxDim && h <= maxDim){ try{ bmp.close && bmp.close(); }catch(e){} return null; }
+  var k = Math.min(maxDim / w, maxDim / h);
+  var cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+  var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  cv.getContext('2d').drawImage(bmp, 0, 0, cw, ch);
+  try{ bmp.close && bmp.close(); }catch(e){}
+  return await new Promise(function(res){ cv.toBlob(res, 'image/jpeg', 0.72); });
+}
+window.makeThumb = makeThumb;
+
 async function uploadBlob(blob, ext, ct){
   var key = 'm/' + crypto.randomUUID() + '.' + ext;
+  /* ٦١: لو صورة، ارفع معاها نسخة مصغّرة وحدّدها في المسار */
+  var thumbKey = null;
+  if(ct && String(ct).indexOf('image/') === 0){
+    try{
+      var tb = await makeThumb(blob, 320);
+      if(tb && tb.size && tb.size < blob.size){
+        thumbKey = key.replace(/\.[^.]+$/, '-t.jpg');
+        var tu = await signUrl('put', thumbKey);
+        await putBlob(tu, tb, 'image/jpeg');
+      }
+    }catch(e){ thumbKey = null; }
+  }
   var url = await signUrl('put', key);
   var fill = ensureUplBar();
   await putBlob(url, blob, ct, function(p){
@@ -3866,7 +3903,7 @@ async function uploadBlob(blob, ext, ct){
   });
   if(fill) fill.style.width = '100%';
   signedCache[key] = URL.createObjectURL(blob);
-  return key;
+  return thumbKey ? (key + '#t=' + thumbKey) : key;
 }
 function aspectVal(a, w, h){
   if(a === '1:1') return 1;
@@ -10622,4 +10659,31 @@ window.dateQuery = function(q){
     if(hidAt && Date.now() - hidAt > 10 * 60 * 1000) setTimeout(refreshSigned, 800);
   });
   setTimeout(function(){ try{ refreshSigned(); }catch(e){} }, 60000);
+})();
+
+/* ===== ٦١: بعد ما المصغّرة تظهر، الصورة الكاملة تتحمّل في الخلفية وتتبدّل ===== */
+(function(){
+  var pending = {};
+  function swap(){
+    var imgs = document.querySelectorAll('img[data-full]');
+    for(var i = 0; i < imgs.length; i++){
+      (function(img){
+        var full = img.getAttribute('data-full');
+        if(!full || img.__fullBusy) return;
+        img.__fullBusy = true;
+        var pre = pending[full] || (pending[full] = new Image());
+        var done = function(){ img.src = full; img.removeAttribute('data-full'); };
+        if(pre.complete && pre.naturalWidth) return done();
+        pre.onload = done;
+        pre.src = full;
+      })(imgs[i]);
+    }
+  }
+  window.__swapThumbs = swap;
+  if(window.renderFeed){
+    var _rf = window.renderFeed;
+    window.renderFeed = function(){ var r = _rf.apply(null, arguments); setTimeout(swap, 120); return r; };
+  }
+  setTimeout(swap, 1500);
+  setInterval(swap, 8000);
 })();
