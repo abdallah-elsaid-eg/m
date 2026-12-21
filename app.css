@@ -761,3 +761,5 @@ img.img-ld{background-image:linear-gradient(100deg,#e2dad7 20%,#fdfbfa 45%,#e2da
 .start-here{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 #offBanner{min-height:44px;display:flex;align-items:center;justify-content:center}
 #offBanner #offRetry{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-inline-start:4px}
+.iview-dl{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-start:14px;z-index:2;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.iview-dl:disabled{opacity:.55}

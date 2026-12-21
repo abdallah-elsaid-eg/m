@@ -786,6 +786,33 @@ document.addEventListener('click', function(e){
   }
   window.openImgViewer = open;
   if(x) x.addEventListener('click', close);
+  var dl = $('iviewDl');
+  if(dl) dl.addEventListener('click', function(ev){
+    if(ev) ev.stopPropagation();
+    var src = img.getAttribute('src');
+    if(!src) return;
+    var ext = '.jpg';
+    var m = src.split('?')[0].match(/\.(jpe?g|png|webp|gif|heic|avif|bmp)$/i);
+    if(m) ext = '.' + m[1].toLowerCase();
+    var name = 'memory-' + Date.now() + ext;
+    dl.disabled = true;
+    function done(){ dl.disabled = false; }
+    if(window.fetch && window.URL && URL.createObjectURL){
+      fetch(src, { credentials: 'omit' }).then(function(r){
+        if(!r.ok) throw new Error('bad');
+        return r.blob();
+      }).then(function(b){
+        var u = URL.createObjectURL(b);
+        var a = document.createElement('a');
+        a.href = u; a.download = name; a.rel = 'noopener';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+        done();
+      }).catch(function(){ done(); try{ window.open(src, '_blank', 'noopener'); }catch(e){} });
+    } else {
+      done(); try{ window.open(src, '_blank', 'noopener'); }catch(e){}
+    }
+  });
   v.addEventListener('click', function(e){ if(e.target === stage || e.target === v) close(); });
   function dist(a, b){ var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY; return Math.sqrt(dx*dx + dy*dy); }
   function mid(a, b){ return { x:(a.clientX + b.clientX)/2, y:(a.clientY + b.clientY)/2 }; }
