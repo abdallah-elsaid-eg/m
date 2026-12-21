@@ -5843,7 +5843,8 @@ sb.auth.onAuthStateChange(function(ev, s){
       b.remove();
       var fab=document.querySelector('.fab'); if(fab) fab.click();
     });
-    document.body.appendChild(b);
+    var host=$('feedPanel'), anchor=$('feed');
+    if(host && anchor) host.insertBefore(b, anchor); else document.body.appendChild(b);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   setTimeout(function(){ maybeTour(); maybeStartHere(); }, 1200);

@@ -296,7 +296,7 @@ img.e{height:1.15em;width:1.15em;vertical-align:-.18em;display:inline-block;obje
 @keyframes mHeartBeat{0%,100%{transform:scale(1)}30%{transform:scale(1.35)}60%{transform:scale(.95)}}
 .msg .heart-big{display:inline-block;font-size:34px;animation:mHeartBeat 1.1s ease-in-out infinite}
 .share-card-btn{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:0 6px;cursor:pointer}
-.start-here{position:fixed;bottom:150px;inset-inline-start:16px;background:var(--accent);color:#fff;border:0;border-radius:16px;padding:10px 14px;font:inherit;font-size:13px;box-shadow:0 8px 22px rgba(23,17,19,.22);z-index:60;cursor:pointer}
+.start-here{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:10px 0 2px;background:var(--accent);color:#fff;border:0;border-radius:16px;padding:12px 14px;font:inherit;font-size:13.5px;box-shadow:0 6px 16px rgba(23,17,19,.14);cursor:pointer}
 .tour{position:fixed;inset:0;background:rgba(12,9,10,.62);display:flex;align-items:center;justify-content:center;padding:22px;z-index:140}
 .tour-card{background:var(--card);color:var(--ink);border-radius:20px;padding:20px;max-width:320px;text-align:center}
 .tour-card h3{margin:6px 0 8px;font-size:17px}
@@ -759,7 +759,7 @@ img.img-ld{background-image:linear-gradient(100deg,#e2dad7 20%,#fdfbfa 45%,#e2da
 .retry-btn:active{filter:brightness(.94)}
 /* 224 (تكملة) — «ابدأ من هنا» وبانر «مفيش نت» 44px */
 .start-here{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-#offBanner{min-height:44px;display:flex;align-items:center;justify-content:center}
+#offBanner.on{min-height:44px;display:flex;align-items:center;justify-content:center}
 #offBanner #offRetry{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;margin-inline-start:4px}
 .iview-dl{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline-start:14px;z-index:2;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .iview-dl:disabled{opacity:.55}
@@ -781,3 +781,5 @@ body.fab-right .fab{left:auto!important;right:16px!important}
 /* ٢: تفاصيل الوضع الغامق اللي كانت فاضلة — شريط الإشعارات · فاصل اليوم · ألوان الأسماء */
 html[data-theme="dark"] .push-ask{background:var(--field);color:var(--ink);border:1px solid var(--line)}html[data-theme="dark"] .push-ask .no{background:rgba(255,255,255,.1);color:var(--ink)}html[data-theme="dark"] .push-ask .yes{background:var(--accent);color:#fff}html[data-theme="dark"] .daysep{background:rgba(255,255,255,.08);color:var(--muted)}html[data-theme="dark"] .card.by-me .who{color:#f095ab}html[data-theme="dark"] .card.by-her .who{color:#b3a2e0}html[data-theme="dark"] .sig-hers{border-inline-start-color:#b3a2e0}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .push-ask{background:var(--field);color:var(--ink);border:1px solid var(--line)}html:not([data-theme="light"]) .push-ask .no{background:rgba(255,255,255,.1);color:var(--ink)}html:not([data-theme="light"]) .push-ask .yes{background:var(--accent);color:#fff}html:not([data-theme="light"]) .daysep{background:rgba(255,255,255,.08);color:var(--muted)}html:not([data-theme="light"]) .card.by-me .who{color:#f095ab}html:not([data-theme="light"]) .card.by-her .who{color:#b3a2e0}html:not([data-theme="light"]) .sig-hers{border-inline-start-color:#b3a2e0}}
+html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) #offBanner{background:#5b3f13;color:#f7e2bd}}
