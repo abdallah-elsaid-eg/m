@@ -378,6 +378,16 @@ function postAlt(p){
   if(t.length > 90) t = t.slice(0, 90).trim() + '…';
   return t || ('صورة من بوست ' + nameOf(p.author));
 }
+/* ٥٨: علامة «فيه الاتنين» — في المتصفح بس (قرار 2026-12-21) */
+function bothList(){ try{ var a = JSON.parse(localStorage.getItem('m_both') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function bothMarked(id){ return bothList().indexOf(String(id)) !== -1; }
+function bothToggle(id){
+  var a = bothList(), i = a.indexOf(String(id)), now;
+  if(i === -1){ a.push(String(id)); now = true; } else { a.splice(i, 1); now = false; }
+  try{ localStorage.setItem('m_both', JSON.stringify(a)); }catch(e){}
+  return now;
+}
+
 function postImagesHtml(p){
   var imgs = postImages.filter(function(i){ return i.post_id === p.id; });
   if(!imgs.length) return '';
@@ -430,6 +440,7 @@ function postCard(p){
     '<div class="bar">' +
       '<button class="act ' + (mine?'loved':'') + (popLove === p.id ? ' pop' : '') + '" data-love="' + esc(p.id) + '">' + (mine?'❤️':'🤍') + ' لاڤ</button>' +
       '<button class="act" data-cfocus="' + esc(p.id) + '">تعليق</button>' +
+      '<button class="act both' + (bothMarked(p.id) ? ' on' : '') + '" data-both="' + esc(p.id) + '" type="button">' + (bothMarked(p.id) ? '✓ فيه الاتنين' : 'فيه الاتنين') + '</button>' +
     '</div>' +
     '<div class="cmts">' + cmts +
       '<div class="cmt-in">' + avatarHtml(me, avClass(me) + ' small') +
@@ -6540,7 +6551,8 @@ window.dateQuery = function(q){
     chips.innerHTML = '<button class="fchip on" data-ff="all" type="button">الكل</button>' +
       '<button class="fchip" data-ff="img" type="button">صور</button>' +
       '<button class="fchip" data-ff="me" type="button">أنا</button>' +
-      '<button class="fchip" data-ff="her" type="button">منة</button>';
+      '<button class="fchip" data-ff="her" type="button">منة</button>' +
+      '<button class="fchip" data-ff="both" type="button">أنا ومنة</button>';
     sort.appendChild(chips);
     mi.addEventListener('change', function(){
       if(typeof feedQuery !== 'undefined'){
@@ -6555,6 +6567,16 @@ window.dateQuery = function(q){
       feedFilter = b.getAttribute('data-ff');
       applyFilter();
     });
+    document.addEventListener('click', function(e){
+      var t = e.target.closest ? e.target.closest('[data-both]') : null;
+      if(!t) return;
+      e.preventDefault();
+      var id = t.getAttribute('data-both');
+      var now = bothToggle(id);
+      t.classList.toggle('on', now);
+      t.textContent = now ? '✓ فيه الاتنين' : 'فيه الاتنين';
+      if(feedFilter === 'both') applyFilter();
+    });
   }
   var feedFilter = 'all';
   function applyFilter(){
@@ -6566,6 +6588,7 @@ window.dateQuery = function(q){
       if(feedFilter === 'img') ok = !!c.querySelector('.media img, .imgs img, img');
       else if(feedFilter === 'me') ok = !!p && p.author === me;
       else if(feedFilter === 'her') ok = !!p && p.author !== me;
+      else if(feedFilter === 'both'){ var pics = (typeof postImages !== 'undefined' ? postImages : []).filter(function(i){ return i && i.post_id === id && !isVidPath(parsePath(i.path).key); }); ok = bothMarked(id) || pics.length >= 2; }
       c.hidden = !ok;
     });
   }
