@@ -1079,6 +1079,7 @@ function subscribe(){
       }
       renderChat();
       if(chatOpen && payload.new && payload.new.sender !== me) markRead();
+      try{ if(window.__chatBadgePaint) window.__chatBadgePaint(); }catch(e){}
     })
     .subscribe();
 }
@@ -9914,4 +9915,67 @@ window.dateQuery = function(q){
   function boot(){ var f = document.getElementById('feed'); if(f) mo.observe(f, { childList:true, subtree:true }); addButtons(); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.__frameGrab = grab;
+})();
+
+/* ===== ١٠٤: شارة رقم على تاب الشات (قرار الأب 2026-12-21: (ب) شارة بس · صفر عند فتح التاب) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function ar(n){ return String(n).replace(/\d/g, function(d){ return AR[+d]; }); }
+  function other(){ return (typeof HER_ID !== 'undefined' && HER_ID) ? HER_ID : null; }
+  function seenAt(){
+    try{ var v = parseInt(localStorage.getItem('m_chat_seen_at') || '0', 10); return isNaN(v) ? 0 : v; }catch(e){ return 0; }
+  }
+  function markSeen(){
+    var t = Date.now();
+    try{
+      var list = (typeof msgs !== 'undefined' && msgs) ? msgs : [];
+      list.forEach(function(m){
+        if(!m || !m.created_at) return;
+        var ts = new Date(m.created_at).getTime();
+        if(ts > t) t = ts + 1;      /* رسالة ختمها في المستقبل ما تفضلش عالقة في العدّاد */
+      });
+    }catch(e){}
+    try{ localStorage.setItem('m_chat_seen_at', String(t)); }catch(e){}
+  }
+  function count(){
+    try{
+      var o = other(); if(!o) return 0;
+      var since = seenAt(); if(!since) return 0;
+      var list = (typeof msgs !== 'undefined' && msgs) ? msgs : [];
+      return list.filter(function(m){
+        return m && m.sender === o && m.created_at && new Date(m.created_at).getTime() > since;
+      }).length;
+    }catch(e){ return 0; }
+  }
+  function hide(){
+    var b = $('chatBadge'); if(b && b.parentNode) b.parentNode.removeChild(b);
+  }
+  function paint(){
+    var bn = $('bnChat'); if(!bn) return;
+    var n = count();
+    if(!n){ hide(); return; }
+    var b = $('chatBadge');
+    if(!b){
+      b = document.createElement('span');
+      b.id = 'chatBadge'; b.className = 'chat-badge';
+      b.setAttribute('aria-label', 'رسايل جديدة');
+      bn.appendChild(b);
+    }
+    b.textContent = n > 9 ? '٩+' : ar(n);
+  }
+  window.__chatBadgePaint = paint;
+  window.__chatBadgeCount = count;
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('#bnChat') : null;
+    if(!t) return;
+    markSeen();                    /* الرقم يتصفّر أول ما التاب يتفتح (مش لما تتقرا الرسالة) */
+    hide();
+    setTimeout(paint, 900);
+  }, true);
+  function boot(){
+    if(!seenAt()) markSeen();      /* أول زيارة: اللي فات مش جديد */
+    paint(); setTimeout(paint, 1500); setTimeout(paint, 4000);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
