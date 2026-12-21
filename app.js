@@ -10240,3 +10240,46 @@ window.dateQuery = function(q){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
   window.__draftSave = save; window.__draftRead = read;
 })();
+
+/* ===== ٥١: تنسيق بسيط في البوست (عنوان ## · عريض ** · مايل * · نقط -) ===== */
+(function(){
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function inline(s){
+    return esc(s)
+      .replace(/\*\*([^*\n]{1,160})\*\*/g, '<b>$1</b>')
+      .replace(/\*([^*\n]{1,160})\*/g, '<i>$1</i>');
+  }
+  function render(text){
+    var out = [], lines = String(text).split('\n');
+    for(var i=0;i<lines.length;i++){
+      var t = lines[i].replace(/\s+$/,'');
+      if(/^#{1,3}\s+/.test(t)) out.push('<div class="fmt-h">' + inline(t.replace(/^#{1,3}\s+/,'')) + '</div>');
+      else if(/^[-•]\s+/.test(t)) out.push('<div class="fmt-li">' + inline(t.replace(/^[-•]\s+/,'')) + '</div>');
+      else out.push(inline(t));
+    }
+    return out.join('<br>');
+  }
+  function paint(){
+    [].forEach.call(document.querySelectorAll('#feed .card[data-post] .body'), function(b){
+      var walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT, null), n;
+      var nodes = [];
+      while((n = walker.nextNode())) nodes.push(n);
+      nodes.forEach(function(tn){
+        var t = tn.nodeValue || '';
+        if(!/[#*]|^[-•]\s/m.test(t)) return;
+        var span = document.createElement('span');
+        span.innerHTML = render(t);
+        tn.parentNode.replaceChild(span, tn);
+      });
+    });
+  }
+  var mo = new MutationObserver(function(){ clearTimeout(mo._t); mo._t = setTimeout(paint, 240); });
+  function boot(){
+    var f = document.getElementById('feed');
+    if(f) mo.observe(f,{childList:true,subtree:true});
+    paint();
+    setInterval(paint, 1500);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.__fmt51 = render;
+})();
