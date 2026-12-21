@@ -10128,3 +10128,58 @@ window.dateQuery = function(q){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.__icons13 = sweep;
 })();
+
+/* ===== ١٢٦: زر «اطلب تعادل» — تعادل بالاتفاق عبر شات اللعبة (قرار الأب 2026-12-21: (أ)) ===== */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var OFFER = 'أنا عارض تعادل';
+  function insertBtn(){
+    var acts = document.querySelector('.ch-actions');
+    if(!acts || $('chDraw')) return;
+    var b = document.createElement('button');
+    b.id = 'chDraw'; b.type = 'button';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15"/><path d="M7 5h9.2l-1.8 3.2 1.8 3.2H7"/><path d="M4.2 19.5h5.6"/></svg><span>تعادل</span>';
+    b.addEventListener('click', function(){
+      try{
+        if(typeof CH_GAME === 'undefined' || !CH_GAME || CH_GAME.status !== 'active'){ return; }
+      }catch(e){ return; }
+      var fab = $('chatBtn');
+      /* العرض بيتسجل كرسالة في شات اللعبة — من غير أي تغيير في الـschema */
+      var payload = { sender: (typeof me !== 'undefined' ? me : null), body: OFFER + ' ♟ — تقبل؟' };
+      Promise.resolve(sb.from('messages').insert(payload).select().maybeSingle()).then(function(r){
+        if(r && r.error){ if(typeof sayError === 'function') sayError('مش قدرت أبعت الطلب', r.error); return; }
+        if(r && r.data && typeof msgs !== 'undefined'){ msgs.push(r.data); if(typeof renderChat === 'function') renderChat(); }
+        if(typeof toast === 'function') toast('اتبعت طلب التعادل في شات اللعبة');
+      }, function(){});
+    });
+    acts.appendChild(b);
+  }
+  /* زرار «اقبل التعادل» جنب آخر عرض تعادل من الطرف التاني */
+  function acceptWatcher(){
+    var boxes = document.querySelectorAll('.gchat');
+    [].forEach.call(boxes, function(box){
+      var bd = box.querySelector('[data-gcbd]');
+      if(!bd) return;
+      var txt = (bd.textContent || '');
+      var has = txt.indexOf(OFFER) !== -1;
+      var btn = box.querySelector('.gchat-accept');
+      if(has && !btn){
+        btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'gchat-accept'; btn.textContent = 'اقبل التعادل';
+        btn.addEventListener('click', async function(){
+          try{
+            if(typeof CH_GAME === 'undefined' || !CH_GAME) return;
+            var r = await sb.from('chess_games').update({ status:'draw', winner:null, updated_at:new Date().toISOString() }).eq('id', CH_GAME.id);
+            if(!r.error){ CH_GAME.status = 'draw'; CH_GAME.winner = null; if(typeof renderChess === 'function') renderChess(); btn.remove(); }
+          }catch(e){}
+        });
+        bd.parentNode.appendChild(btn);
+      } else if(!has && btn){ btn.remove(); }
+    });
+  }
+  function boot(){
+    insertBtn();
+    setInterval(function(){ insertBtn(); acceptWatcher(); }, 1500);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

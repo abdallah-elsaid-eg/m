@@ -803,3 +803,5 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .act .ico, .att .ico{margin-inline-end:4px}
 .gico .ico{margin:0}
 .gico .ico svg{width:24px;height:24px}
+#chDraw{display:inline-flex;align-items:center;gap:6px}
+.gchat-accept{margin-top:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;min-height:34px;cursor:pointer}
