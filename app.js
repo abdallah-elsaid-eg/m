@@ -9503,6 +9503,7 @@ window.dateQuery = function(q){
     var t = e.changedTouches && e.changedTouches[0];
     if(!t) return;
     var dx = t.clientX - sx, dy = t.clientY - sy;
+    if(window.__msgSwiped && Date.now() - window.__msgSwiped < 500) return;   /* سحب رد على رسالة مش تبديل تاب */
     if(dx > 70 && Math.abs(dy) < 55){
       var f = document.getElementById('tabFeed');
       if(f) f.click();
@@ -10286,4 +10287,32 @@ window.dateQuery = function(q){
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.__fmt51 = render;
+})();
+
+/* ===== ٩٥: سحب الرسالة لليمين = رد عليها ===== */
+(function(){
+  var el = null, sx = 0, sy = 0, fired = false;
+  document.addEventListener('touchstart', function(e){
+    var m = e.target && e.target.closest ? e.target.closest('.msg[data-msg]') : null;
+    if(!m || !e.touches || !e.touches.length){ el = null; return; }
+    el = m; sx = e.touches[0].clientX; sy = e.touches[0].clientY; fired = false;
+  }, { passive:true });
+  document.addEventListener('touchmove', function(e){
+    if(!el || fired || !e.touches || !e.touches.length) return;
+    var dx = e.touches[0].clientX - sx, dy = Math.abs(e.touches[0].clientY - sy);
+    if(dy > 45){ el = null; return; }
+    if(dx > 55){
+      fired = true;
+      window.__msgSwiped = Date.now();
+      var id = el.getAttribute('data-msg');
+      var target = el;
+      el = null;
+      target.classList.add('swipe-reply');
+      setTimeout(function(){ target.classList.remove('swipe-reply'); }, 320);
+      try{ if(typeof setReply === 'function') setReply(id); }catch(err){}
+      try{ if(navigator.vibrate) navigator.vibrate(10); }catch(err){}
+    }
+  }, { passive:true });
+  document.addEventListener('touchend', function(){ el = null; }, { passive:true });
+  document.addEventListener('touchcancel', function(){ el = null; }, { passive:true });
 })();

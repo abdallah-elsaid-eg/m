@@ -808,3 +808,4 @@ html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 .body .fmt-h{margin:4px 0 2px;font-size:16.5px;font-weight:800;line-height:1.35;color:var(--ink)}
 .body .fmt-li{position:relative;padding-inline-start:16px;margin:0;line-height:inherit}
 .body .fmt-li:before{content:"•";position:absolute;inset-inline-start:2px;color:var(--accent);font-weight:800}
+.msg.swipe-reply{transition:transform .18s ease;transform:translateX(14px)}
