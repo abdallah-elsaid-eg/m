@@ -4570,7 +4570,7 @@ sb.auth.onAuthStateChange(function(ev, s){
     var btn = document.createElement('button');
     btn.id = 'memBtn'; btn.type = 'button'; btn.className = 'hdr-mem';
     btn.setAttribute('aria-label', 'افتكرني');
-    btn.textContent = '✨';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l1.9 4.6 4.6 1.9-4.6 1.9L12 16.2l-1.9-4.6L5.5 9.7l4.6-1.9z"/><path d="M18.6 15.4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
     btn.addEventListener('click', function(){
       var cards = document.querySelectorAll('#feed .card');
       if(!cards.length){ toast('لسه مفيش ذكريات'); return; }
@@ -5837,7 +5837,7 @@ sb.auth.onAuthStateChange(function(ev, s){
     try{ if(localStorage.getItem('m_started')) return; }catch(e){}
     if($('startHere')) return;
     var b=document.createElement('button');
-    b.id='startHere'; b.type='button'; b.className='start-here'; b.textContent='👋 ابدأ من هنا';
+    b.id='startHere'; b.type='button'; b.className='start-here'; b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l1.9 4.6 4.6 1.9-4.6 1.9L12 16.2l-1.9-4.6L5.5 9.7l4.6-1.9z"/></svg><span>ابدأ من هنا</span>';
     b.addEventListener('click', function(){
       try{ localStorage.setItem('m_started','1'); }catch(e){}
       b.remove();

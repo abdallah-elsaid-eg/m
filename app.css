@@ -783,3 +783,5 @@ html[data-theme="dark"] .push-ask{background:var(--field);color:var(--ink);borde
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) .push-ask{background:var(--field);color:var(--ink);border:1px solid var(--line)}html:not([data-theme="light"]) .push-ask .no{background:rgba(255,255,255,.1);color:var(--ink)}html:not([data-theme="light"]) .push-ask .yes{background:var(--accent);color:#fff}html:not([data-theme="light"]) .daysep{background:rgba(255,255,255,.08);color:var(--muted)}html:not([data-theme="light"]) .card.by-me .who{color:#f095ab}html:not([data-theme="light"]) .card.by-her .who{color:#b3a2e0}html:not([data-theme="light"]) .sig-hers{border-inline-start-color:#b3a2e0}}
 html[data-theme="dark"] #offBanner{background:#5b3f13;color:#f7e2bd}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #offBanner{background:#5b3f13;color:#f7e2bd}}
+.start-here svg{width:16px;height:16px;flex:none}
+.hdr-mem svg{width:18px;height:18px;display:block}
